@@ -39,11 +39,11 @@ with its own Docker daemon. Steps run as root, without `sudo`, and the image
 has no Node.js: `actions/setup-node` installs it, as on Blacksmith.
 `actions/cache` uses GitHub's cache there, not Blacksmith's, so the pnpm store
 counts against the repository's cache quota, as the tree pass markers do; an
-evicted marker only means a full run. The store's path is given to it relative
-to the workspace there, since its absolute path differs per runner and the
-cache keeps one entry per path. A job sees far more cores than it may
-use, so the step `Cap Vitest workers on self-hosted runners` gives Vitest at
-most 8 workers there (2 per package in `verify-workspace`, where pnpm runs
-four packages at once), only when `QBIT_RUNNER_ISOLATED` is 1. `node --test`
-(a process per test file) and webpack's minifier (a worker per chunk) are not
+evicted marker only means a full run. The store's absolute path differs from
+one runner to another, and the cache keeps an entry per path, so one key can
+have several entries there. A job sees far more cores than it may use, so
+the step `Cap Vitest workers on self-hosted runners` gives Vitest at most 8
+workers there (2 per package in `verify-workspace`, where pnpm runs four
+packages at once), only when `QBIT_RUNNER_ISOLATED` is 1. `node --test` (a
+process per test file) and webpack's minifier (a worker per chunk) are not
 capped: only their command line or the build configuration sets that number.
