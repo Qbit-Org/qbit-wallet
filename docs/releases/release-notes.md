@@ -21,10 +21,14 @@ pays (#188).
   every combining transaction has confirmed.
 - "Transaction Sent" after such a payment now shows the payment's steps
   above the result, all done: "Signing", "Combining your funds",
-  "Sending the payment" and "Payment sent". "Combining your funds" says
+  "Sending the payment" and "Payment sent". "Signing" says how many of the
+  payment's transactions the wallet signed, as "3 signed" for two combining
+  transactions and the payment. "Combining your funds" says
   "N of N confirmed" when every combining transaction has confirmed, and
   shows no count otherwise, as for a payment that another transaction
-  completed. An ordinary payment's "Transaction Sent" is unchanged.
+  completed; that other transaction is not counted as signed.
+- The bar at the top of "Transaction Sent" now reads "Transaction Sent",
+  for every payment. It was empty.
 - The English text on "Transaction Sent" said "waitting for confirmation".
   It now says "waiting for confirmation".
 
