@@ -277,7 +277,7 @@ either: `Record tree pass` does not run, and its covered jobs never report
 ### Lanes of `Typecheck, test, and build`
 
 `ci.yml` runs the work of `Typecheck, test, and build` in four lanes at once,
-each on its own `blacksmith-2vcpu-ubuntu-2404` runner:
+each on a runner of its own ([CI runners](ci-runners.md)):
 
 | Lane (job ID)                                                          | What it runs after checkout, install and the two prepare steps                                                                                                                                                        |
 | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -302,7 +302,7 @@ another lane's output or the order in which `pnpm -r` runs packages.
   how, and each lane sets the plain `tested` that `Record tree pass` reads.
 - **`Typecheck, test, and build`** (job `verify`) is the required check. It
   is not a matrix job, needs `Tree pass marker` and the four lanes with
-  `if: ${{ always() }}`, runs on Blacksmith like the lanes, and has
+  `if: ${{ always() }}`, runs on Blacksmith, and has
   `permissions: {}`: it reads only `needs`. After the same gate, its check
   step requires each lane's result to be `success` on every run, a marker hit
   included. Unless the gate said "skip", it also requires each lane's
@@ -727,7 +727,8 @@ These are not prevented, and are accepted:
 
 ## Why the marker jobs run on GitHub-hosted runners
 
-The other jobs here run on Blacksmith. Their logs print
+The jobs they cover run on Blacksmith when they are not self-hosted
+([CI runners](ci-runners.md)). Blacksmith's logs print
 `Enabling Blacksmith transparent cache`, and on 2026-11-10 GitHub's cache API
 listed no entries for this repository although every job saves the pnpm store.
 So `actions/cache` on a Blacksmith runner stores entries with Blacksmith, under
