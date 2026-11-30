@@ -364,7 +364,7 @@ that run in parallel, with `playwright.config.ts` unchanged:
   GitHub does not record an empty output, so a leg leaves the others' alone.
 - **`Playwright G3 scenarios`** (job `playwright-release-gate`) is the
   required check. It is not a matrix job, needs `Tree pass marker` and the
-  shards with `if: ${{ always() }}`, runs on Blacksmith, and
+  shards with `if: ${{ always() }}`, runs on Blacksmith like the shards, and
   has `permissions: {}`: it reads only `needs`, with no checkout and no
   token. After the same gate, its check step requires the
   shards' combined result to be `success` on every run, a marker hit

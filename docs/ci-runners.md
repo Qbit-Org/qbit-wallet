@@ -1,21 +1,20 @@
 # CI Runners
 
-The Linux jobs that build, test, lint or check, and read no secret but the
-workflow's own token, run on the organization's self-hosted runners (labels
-`self-hosted`, `linux`, `x64`, `qbit-trusted-ci`). Every other job runs where
-it did before.
+The jobs below build, test, lint or check on Linux and read no secret but the
+workflow's own token. They run on the organization's self-hosted runners
+(labels `self-hosted`, `linux`, `x64`, `qbit-trusted-ci`). Every other job,
+the G3 shards included, runs where it did before.
 
-| Key                                           | Workflow                      | Job                                                                    |
-| --------------------------------------------- | ----------------------------- | ---------------------------------------------------------------------- |
-| `ci-lint`                                     | `ci.yml`                      | `Lint` (`lint`)                                                        |
-| `ci-dependency-policy`                        | `ci.yml`                      | `Dependency policy` (`dependency-policy`)                              |
-| `ci-verify-extension-tests`                   | `ci.yml`                      | `Unit tests: qbit-extension` (`verify-extension-tests`)                |
-| `ci-verify-wallet-background-tests`           | `ci.yml`                      | `Unit tests: wallet-background` (`verify-wallet-background-tests`)     |
-| `ci-verify-workspace`                         | `ci.yml`                      | `Typecheck, security checks and other unit tests` (`verify-workspace`) |
-| `ci-verify-package`                           | `ci.yml`                      | `Build and reproduce the extension` (`verify-package`)                 |
-| `playwright-release-gate-playwright-g3-shard` | `playwright-release-gate.yml` | `Playwright G3 shard <n> of 5` (`playwright-g3-shard`)                 |
-| `qbit-conformance-conformance-smoke`          | `qbit-conformance.yml`        | `conformance-smoke`                                                    |
-| `pqc-pqc`                                     | `pqc.yml`                     | `Verify @qbit-oss/pqc` (`pqc`)                                         |
+| Key                                  | Workflow               | Job                                                                    |
+| ------------------------------------ | ---------------------- | ---------------------------------------------------------------------- |
+| `ci-lint`                            | `ci.yml`               | `Lint` (`lint`)                                                        |
+| `ci-dependency-policy`               | `ci.yml`               | `Dependency policy` (`dependency-policy`)                              |
+| `ci-verify-extension-tests`          | `ci.yml`               | `Unit tests: qbit-extension` (`verify-extension-tests`)                |
+| `ci-verify-wallet-background-tests`  | `ci.yml`               | `Unit tests: wallet-background` (`verify-wallet-background-tests`)     |
+| `ci-verify-workspace`                | `ci.yml`               | `Typecheck, security checks and other unit tests` (`verify-workspace`) |
+| `ci-verify-package`                  | `ci.yml`               | `Build and reproduce the extension` (`verify-package`)                 |
+| `qbit-conformance-conformance-smoke` | `qbit-conformance.yml` | `conformance-smoke`                                                    |
+| `pqc-pqc`                            | `pqc.yml`              | `Verify @qbit-oss/pqc` (`pqc`)                                         |
 
 **When.** A job in the table runs self-hosted for a push, a schedule, a run
 started by hand, a merge queue (no workflow here has one yet) and a pull
@@ -38,8 +37,7 @@ the jobs back.
 
 **What differs there.** Each job gets a fresh container, removed after it,
 with its own Docker daemon. Steps run as root, without `sudo`, and the image
-has no Node.js or browsers: `actions/setup-node` and
-`playwright install --with-deps` install them, as on Blacksmith.
+has no Node.js: `actions/setup-node` installs it, as on Blacksmith.
 `actions/cache` uses GitHub's cache there, not Blacksmith's, so the pnpm store
 counts against the repository's cache quota, as the tree pass markers do; an
 evicted marker only means a full run. The store's path is given to it relative
