@@ -910,3 +910,158 @@ describe('a wall clock moved back before the deadline while a minute is owed', (
     }
   )
 })
+
+// Codex on #261: the ordinary signing's limit, AUTO_LOCK_SIGNING_GRACE_MS
+// past the deadline, runs out by a timer armed with the hold, and it locked
+// once no plan's signing held, though the send plans' minute owed in its last
+// minute was within the plan's ceiling: that minute got a few seconds.
+describe('the send plans’ minute across the ordinary signing’s limit', () => {
+  /**
+   * A plan's signing, expected to sign for `estimatedSigningMs`, held the
+   * auto-lock from before its deadline, and its hold ends `before` the
+   * ordinary limit (ten seconds by default). Resolves to the deadline.
+   */
+  async function planHoldEndsBeforeTheLimit(
+    before = 10_000,
+    estimatedSigningMs = PLAN_SIGNING_MS
+  ): Promise<number> {
+    await wallet.setLastActiveTime()
+    const deadline = Date.now() + DEFAULT_LOCK_MS
+    const release = (wallet as any).holdAutoLockForQbitSendPlan(estimatedSigningMs)
+    await vi.advanceTimersByTimeAsync(DEFAULT_LOCK_MS + GRACE_MS - before)
+    expect(wallet.isUnlocked()).toBe(true)
+    release()
+    await vi.advanceTimersByTimeAsync(0)
+    return deadline
+  }
+
+  it('locks a minute after the plan’s hold ends ten seconds before the limit, not at the limit', async () => {
+    const deadline = await planHoldEndsBeforeTheLimit()
+    await vi.advanceTimersByTimeAsync(AUTO_LOCK_SIGNING_HANDOFF_MS - 1)
+    expect(wallet.isUnlocked()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wallet.isUnlocked()).toBe(false)
+    expect(autoLocks).toEqual([deadline + GRACE_MS + 50_000])
+  })
+
+  it('locks a minute after the plan completes in that minute, past the limit', async () => {
+    const deadline = await planHoldEndsBeforeTheLimit()
+    await vi.advanceTimersByTimeAsync(30_000)
+    expect(wallet.isUnlocked()).toBe(true)
+    planCompletes()
+    await vi.advanceTimersByTimeAsync(AUTO_LOCK_SIGNING_HANDOFF_MS - 1)
+    expect(wallet.isUnlocked()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wallet.isUnlocked()).toBe(false)
+    expect(autoLocks).toEqual([deadline + GRACE_MS + 80_000])
+  })
+
+  it('still locks at the limit when a page’s signing ends ten seconds before it, with no plan', async () => {
+    await wallet.setLastActiveTime()
+    const deadline = Date.now() + DEFAULT_LOCK_MS
+    const page = pageSigning()
+    await vi.advanceTimersByTimeAsync(DEFAULT_LOCK_MS + GRACE_MS - 10_000)
+    expect(wallet.isUnlocked()).toBe(true)
+    await page.finish()
+    await vi.advanceTimersByTimeAsync(10_000 - 1)
+    expect(wallet.isUnlocked()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wallet.isUnlocked()).toBe(false)
+    expect(autoLocks).toEqual([deadline + GRACE_MS])
+  })
+
+  it('locks at the plan’s ceiling when it falls in that minute', async () => {
+    // Expected to sign for fifteen seconds: its ceiling is thirty seconds
+    // past the ordinary limit.
+    const deadline = await planHoldEndsBeforeTheLimit(10_000, 15_000)
+    await vi.advanceTimersByTimeAsync(40_000 - 1)
+    expect(wallet.isUnlocked()).toBe(true)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(wallet.isUnlocked()).toBe(false)
+    expect(autoLocks).toEqual([deadline + GRACE_MS + 30_000])
+  })
+
+  // A page's signing that starts in the minute holds nothing past the limit,
+  // and its own minute, owed past it, ends no later; the minutes' shared
+  // timer runs a minute after it, so only the plans' minute's own timer ends
+  // that minute when the wall clock moved back.
+  it.each([
+    ['an hour', 60 * MINUTES],
+    ['nothing (the control)', 0],
+  ])(
+    'ends that minute by its own timer when a page’s signing ends in it past the limit, the clock moved back by %s',
+    async (_name, back) => {
+      const deadline = await planHoldEndsBeforeTheLimit()
+      await vi.advanceTimersByTimeAsync(5_000)
+      const page = pageSigning()
+      await vi.advanceTimersByTimeAsync(10_000)
+      vi.setSystemTime(Date.now() - back)
+      await vi.advanceTimersByTimeAsync(5_000)
+      // At D+10 min 10 s: the auto-lock is worked out again from the moved clock.
+      await page.finish()
+      expect(wallet.isUnlocked()).toBe(true)
+      await vi.advanceTimersByTimeAsync(40_000 - 1)
+      expect(wallet.isUnlocked()).toBe(true)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(wallet.isUnlocked()).toBe(false)
+      expect(autoLocks).toEqual([deadline + GRACE_MS + 50_000 - back])
+    }
+  )
+
+  // The same past the limit, where only a plan's signing held: the base
+  // locked thirty seconds late with the clock moved back, at the end of the
+  // page's minute; this test fails on the base as well.
+  it.each([
+    ['ten minutes', 10 * MINUTES],
+    ['nothing (the control)', 0],
+  ])(
+    'ends the minute after a plan’s hold ending past the limit by its own timer when a page’s minute is owed after it, the clock moved back by %s',
+    async (_name, back) => {
+      await wallet.setLastActiveTime()
+      const deadline = Date.now() + DEFAULT_LOCK_MS
+      const release = planSigning()
+      await vi.advanceTimersByTimeAsync(DEFAULT_LOCK_MS + 13 * MINUTES)
+      const page = pageSigning()
+      await vi.advanceTimersByTimeAsync(MINUTES)
+      // At D+14 min the plan's hold ends; its minute ends at D+15 min.
+      release()
+      await vi.advanceTimersByTimeAsync(10_000)
+      vi.setSystemTime(Date.now() - back)
+      await vi.advanceTimersByTimeAsync(20_000)
+      await page.finish()
+      await vi.advanceTimersByTimeAsync(30_000 - 1)
+      expect(wallet.isUnlocked()).toBe(true)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(wallet.isUnlocked()).toBe(false)
+      expect(autoLocks).toEqual([deadline + 15 * MINUTES - back])
+    }
+  )
+
+  // The plans' minute ended before the limit, but stays recorded until the
+  // minutes' shared timer runs out, a minute after a page's minute owed
+  // later: only a minute still running holds past the limit.
+  it.each([
+    ['an hour', 60 * MINUTES],
+    ['nothing (the control)', 0],
+  ])(
+    'still locks at the limit when the plans’ minute ended before it and a page’s minute runs on, the clock moved back by %s',
+    async (_name, back) => {
+      const deadline = await planHoldEndsBeforeTheLimit(70_000)
+      await vi.advanceTimersByTimeAsync(10_000)
+      const page = pageSigning()
+      await vi.advanceTimersByTimeAsync(30_000)
+      await page.finish()
+      await vi.advanceTimersByTimeAsync(10_000)
+      vi.setSystemTime(Date.now() - back)
+      await vi.advanceTimersByTimeAsync(5_000)
+      // At D+9 min 45 s: a popup closes, and the auto-lock is worked out
+      // again from the moved clock.
+      await wallet.onUiPortDisconnected('popup:9')
+      await vi.advanceTimersByTimeAsync(15_000 - 1)
+      expect(wallet.isUnlocked()).toBe(true)
+      await vi.advanceTimersByTimeAsync(1)
+      expect(wallet.isUnlocked()).toBe(false)
+      expect(autoLocks).toEqual([deadline + GRACE_MS - back])
+    }
+  )
+})

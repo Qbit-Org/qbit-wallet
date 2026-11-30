@@ -14177,9 +14177,10 @@ export class WalletController extends BaseController {
   /**
    * The timer of the ordinary signing's limit, AUTO_LOCK_SIGNING_GRACE_MS
    * past the deadline, armed with the hold and never moved by a send plan's
-   * ceiling, and whether it ran out: from then on only a plan's signing
-   * holds the auto-lock, and once none does what is left locks, whatever
-   * the wall clock did. See `holdAutoLockForSigning` and `endLocalSigning`.
+   * ceiling, and whether it ran out: from then on only a plan's signing, or
+   * the send plans' minute while its timer runs, holds the auto-lock, and
+   * once neither does what is left locks, whatever the wall clock did. See
+   * `holdAutoLockForSigning`, `endLocalSigning` and `lockPastAutoLockGrace`.
    */
   private autoLockGraceTimer: ReturnType<typeof setTimeout> | undefined
   private autoLockGraceExpired = false
@@ -14216,6 +14217,16 @@ export class WalletController extends BaseController {
    * must not stretch them.
    */
   private autoLockMinutesTimer: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * The timer of the send plans' minute, armed again with each one owed
+   * (`oweQbitSendPlansAutoLockMinute`) for AUTO_LOCK_SIGNING_HANDOFF_MS: it
+   * runs out after the plans' latest minute, where `autoLockMinutesTimer`
+   * runs out after the latest minute of any. Past the ordinary signing's
+   * limit, the plans' minute holds the auto-lock while this runs, whatever
+   * the wall clock did. See `lockPastAutoLockGrace`.
+   */
+  private autoLockPlansMinuteTimer: ReturnType<typeof setTimeout> | undefined
 
   /**
    * Start a local signing call for the wallet page `page`, from its first
@@ -14417,8 +14428,8 @@ export class WalletController extends BaseController {
   /**
    * Arm the timer of the ordinary signing's limit, `ms` from now, unless one
    * is armed already (see `autoLockGraceTimer`); at once when that is not
-   * ahead. When it runs out with no send plan's signing holding, the
-   * auto-lock locks.
+   * ahead. When it runs out, the auto-lock locks unless a send plan's
+   * signing or the send plans' minute holds it (`lockPastAutoLockGrace`).
    */
   private armAutoLockGraceExpiry = (ms: number): void => {
     if (this.autoLockGraceTimer !== undefined || this.autoLockGraceExpired) return
@@ -14429,7 +14440,7 @@ export class WalletController extends BaseController {
     this.autoLockGraceTimer = setTimeout(() => {
       this.autoLockGraceTimer = undefined
       this.autoLockGraceExpired = true
-      if (!this.planSigningHoldsAutoLock()) this.autoLockNow()
+      this.lockPastAutoLockGrace()
     }, ms)
   }
 
@@ -14438,6 +14449,22 @@ export class WalletController extends BaseController {
     [...this.localSignings].some(
       signing => signing.planGraceMs !== undefined && this.signingHoldsAutoLock(signing)
     )
+
+  /**
+   * Past the ordinary signing's limit (`autoLockGraceExpired`), only a send
+   * plan's signing holds the auto-lock, or the send plans' minute while its
+   * timer runs (`autoLockPlansMinuteTimer`): with neither, it locks. The end
+   * the hold has for good, a plan's ceiling, locks by its own timer.
+   */
+  private lockPastAutoLockGrace = (): void => {
+    if (
+      this.autoLockGraceExpired &&
+      !this.planSigningHoldsAutoLock() &&
+      this.autoLockPlansMinuteTimer === undefined
+    ) {
+      this.autoLockNow()
+    }
+  }
 
   /**
    * Move the end of the hold, armed already, to `ms` from now when that is
@@ -14488,6 +14515,8 @@ export class WalletController extends BaseController {
     this.autoLockHoldPages.clear()
     clearTimeout(this.autoLockMinutesTimer)
     this.autoLockMinutesTimer = undefined
+    clearTimeout(this.autoLockPlansMinuteTimer)
+    this.autoLockPlansMinuteTimer = undefined
   }
 
   /**
@@ -14520,8 +14549,9 @@ export class WalletController extends BaseController {
    * `settleAutoLockAfterSignings` keeps. The latest event's minute replaces
    * an earlier one, so the minutes of several plans never add up past one
    * minute after the latest; and its end is a timer's
-   * (`autoLockMinutesTimer`), so moving the wall clock back cannot stretch
-   * it. Nothing is owed while a wallet removal or
+   * (`autoLockMinutesTimer`, and its own `autoLockPlansMinuteTimer` past
+   * the ordinary signing's limit), so moving the wall clock back cannot
+   * stretch it. Nothing is owed while a wallet removal or
    * reset is under way: it ends plans, their holds with them, and what they
    * would have shown. Returns whether the minute is owed.
    */
@@ -14543,6 +14573,11 @@ export class WalletController extends BaseController {
       this.now() + AUTO_LOCK_SIGNING_HANDOFF_MS
     )
     this.armAutoLockMinutesTimer()
+    clearTimeout(this.autoLockPlansMinuteTimer)
+    this.autoLockPlansMinuteTimer = setTimeout(() => {
+      this.autoLockPlansMinuteTimer = undefined
+      this.lockPastAutoLockGrace()
+    }, AUTO_LOCK_SIGNING_HANDOFF_MS)
     return true
   }
 
