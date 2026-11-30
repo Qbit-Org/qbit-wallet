@@ -594,9 +594,9 @@ interface PlanSession {
    */
   missed: Map<string, { since: number; last: number }>
   /**
-   * By txid: the last lifecycle read of it, and when it was made, `state`
-   * undefined when it had no answer. A read within `QBIT_SEND_PLAN_TICK_MS`
-   * of it is answered from here (see `lookup`).
+   * By txid: the last lifecycle read of it (the one begun last), and when it
+   * was made, `state` undefined when it had no answer. A read within
+   * `QBIT_SEND_PLAN_TICK_MS` of it is answered from here (see `lookup`).
    */
   lookups: Map<string, { at: number; state: 'confirmed' | 'pending' | 'gone' | undefined }>
   /**
@@ -3189,7 +3189,13 @@ export class QbitSendPlanEngine {
       const state = await this.lookup(record, session, txid, { fresh: true })
       if (state === undefined || state === 'gone') continue
       if (state === 'pending' && status === 'broadcast') continue
-      await this.recordFound(record.id, txid, state)
+      // Found pending, a merge is written sent only while it is still stored
+      // `unknown`, as `record` had it: one stored confirmed (or anything
+      // else) since is left as it is. This read can answer after a pass or
+      // the advance stored a later one, or a later read can reach a backend
+      // that has not seen the block yet. A reorganisation that takes a
+      // confirmed merge back is read by the waiting plan, not here.
+      await this.recordFound(record.id, txid, state, state === 'pending' ? { from: status } : {})
     }
     for (const merge of mergesOf(this.store.get(record.id) ?? record)) {
       const replaced = pendingReplaced(merge)
@@ -6410,11 +6416,14 @@ export class QbitSendPlanEngine {
   /**
    * Store what a lookup or an accepted broadcast found of step or carried
    * merge `txid`. A payment found is the plan completed: its signed bytes go.
+   * With `from`, a step is written only while it is stored with that status,
+   * checked against the record each write is decided on, a retry's too.
    */
   private async recordFound(
     planId: string,
     txid: string,
-    state: 'pending' | 'confirmed'
+    state: 'pending' | 'confirmed',
+    { from }: { from?: QbitSendPlanStepRecord['status'] } = {}
   ): Promise<void> {
     const session = this.session(planId)
     this.noteSeen(session, txid)
@@ -6434,6 +6443,7 @@ export class QbitSendPlanEngine {
       }
       const step = record.steps.find(item => item.txid === txid)
       if (!step || isVoid(step)) return undefined
+      if (from !== undefined && step.status !== from) return undefined
       const status = state === 'confirmed' ? 'confirmed' : 'broadcast'
       if (step.kind === 'payment') {
         // Completed, a payment found as it stands changes nothing, and one
@@ -6662,8 +6672,9 @@ export class QbitSendPlanEngine {
    * Ask the explorer where `txid` stands, as one of `session`'s reads of it
    * that are out (`PlanSession.reading`) until the answer lands; then,
    * before anyone who asked hears it, the read is no longer out and its
-   * answer is the last read of `txid` (`PlanSession.lookups`), with the run
-   * of misses noted. Never rejects: a read that fails has no answer.
+   * answer is the last read of `txid` (`PlanSession.lookups`), unless one
+   * begun later has landed already, with the run of misses noted. Never
+   * rejects: a read that fails has no answer.
    */
   private requestLifecycle(
     record: QbitSendPlanRecord,
@@ -6682,7 +6693,8 @@ export class QbitSendPlanEngine {
     const read = asked.then(state => {
       out.delete(read)
       if (out.size === 0) session.reading.delete(txid)
-      session.lookups.set(txid, { at, state })
+      const last = session.lookups.get(txid)
+      if (last === undefined || last.at <= at) session.lookups.set(txid, { at, state })
       if (state === 'gone') this.noteMiss(session, txid, at)
       else if (state !== undefined) this.noteSeen(session, txid)
       return state
