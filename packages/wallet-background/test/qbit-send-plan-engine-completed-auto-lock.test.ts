@@ -163,4 +163,51 @@ describe('a send plan’s completion and the auto-lock', () => {
     expect(completed).toHaveBeenCalledTimes(1)
     expect(completed).toHaveBeenCalledWith(world.storedPlanId())
   })
+
+  it('tells the wallet only once the completed write’s holds followed it and its change was announced', async () => {
+    world.fund(150, 100_000)
+    await world.open()
+    await world.startPlan({ target: { kind: 'amount', amount: 12_000_000 } })
+    const engine = world.engine as unknown as {
+      syncHolds(record: { phase: string }, previous?: unknown): Promise<void>
+      changed(record: { phase: string }): void
+      onLock(): void
+    }
+    // What happens around the completed write, in order.
+    const order: string[] = []
+    const syncHolds = engine.syncHolds.bind(engine)
+    vi.spyOn(engine, 'syncHolds').mockImplementation(async (record, previous) => {
+      await syncHolds(record, previous)
+      if (record.phase === 'completed') order.push('holds followed')
+    })
+    const changed = engine.changed.bind(engine)
+    vi.spyOn(engine, 'changed').mockImplementation(record => {
+      changed(record)
+      if (record.phase === 'completed') order.push('change announced')
+    })
+    const onLock = engine.onLock.bind(engine)
+    vi.spyOn(engine, 'onLock').mockImplementation(() => {
+      order.push('plans told of the lock')
+      onLock()
+    })
+    // A host whose answer to the completion is to lock the wallet: the lock
+    // reaches the plans at once (`lockWallet` tells them before it waits).
+    let locking: Promise<void> | undefined
+    vi.spyOn(plansHost(), 'completed').mockImplementation(() => {
+      order.push('completed')
+      locking = world.wallet.lockWallet()
+    })
+
+    world.mine()
+    await world.tick()
+    await locking
+    expect(world.storedPlans()[0]).toMatchObject({ phase: 'completed' })
+    expect(order).toEqual([
+      'holds followed',
+      'change announced',
+      'completed',
+      'plans told of the lock',
+    ])
+    expect(lockState.isUnlocked).toBe(false)
+  })
 })
