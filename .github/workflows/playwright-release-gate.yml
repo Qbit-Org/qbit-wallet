@@ -189,7 +189,12 @@ jobs:
         # name, the outputs, `Playwright G3 scenarios` and
         # TREE_PASS_COVERED_JOBS follow it; the wiring test checks each one.
         shard: [1, 2, 3, 4, 5]
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists this job's key,
+    # playwright-release-gate-playwright-g3-shard (docs/ci-runners.md).
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',playwright-release-gate-playwright-g3-shard,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     # The longest shard takes about 12.5 minutes with its setup. The longest
     # test timeout is the wipe/restore scenario's 15 minutes: that test
     # failing at its timeout and again on its retry, with the rest of its
