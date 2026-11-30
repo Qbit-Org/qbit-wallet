@@ -18,11 +18,14 @@ export function Footer(props: FooterProps) {
   const { style: $styleOverride, ...rest } = props;
   const { isSidePanel } = getUiType();
 
+  // No surface sets a width: the footer is a block in the column layout, or
+  // placed with left and right, so it spans the window with its padding
+  // inside. A width of 100% added the padding to it, and in the side panel
+  // pushed the footer and its buttons past the window's right edge.
   const footerStyle = useMemo(() => {
     return {
       ...$footerBaseStyle,
-      backgroundColor: isSidePanel ? colors.surface : undefined,
-      width: isSidePanel ? '100%' : undefined
+      backgroundColor: isSidePanel ? colors.surface : undefined
     };
   }, [isSidePanel]);
 
