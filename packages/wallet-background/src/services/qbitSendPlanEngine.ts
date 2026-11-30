@@ -377,6 +377,14 @@ export interface QbitSendPlanEngineHost {
    * (`QbitSendPlanEngine.backgroundId`), which `revision` is of.
    */
   announce(planId: string, revision: number): void
+  /**
+   * Plan `planId` was just stored `completed` over a revision that was not:
+   * the network accepted its payment, or the plan found it, or what paid in
+   * its place. Called once for each such write, once it landed, before the
+   * holds follow it and the pages hear of it, so that neither failing keeps
+   * it back. Must not throw.
+   */
+  completed(planId: string): void
   /** After a signing: refresh the account's signature counter on display. */
   afterSigning(address: string): Promise<void>
   /**
@@ -7934,6 +7942,12 @@ export class QbitSendPlanEngine {
           return { deleted: true }
         }
         const written = await this.store.put(next, record.revision)
+        // The plan is completed once stored: the wallet hears of it before
+        // the holds follow and the pages hear of it, so neither failing
+        // keeps the notice back.
+        if (written.phase === 'completed' && record.phase !== 'completed') {
+          this.host.completed(written.id)
+        }
         await this.syncHolds(written, record)
         this.changed(written)
         return { record: written }
