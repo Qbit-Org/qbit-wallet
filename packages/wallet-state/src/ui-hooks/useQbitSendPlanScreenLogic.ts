@@ -24,6 +24,7 @@ import {
   isQbitSendPlanUnreadable,
   qbitSendPlanActionLayout,
   qbitSendPlanAmount,
+  qbitSendPlanCarriedStages,
   qbitSendPlanCountFormat,
   qbitSendPlanErrorMessage,
   qbitSendPlanFundsText,
@@ -33,6 +34,7 @@ import {
   qbitSendPlanPaymentMayConfirm,
   qbitSendPlanRefusalText,
   qbitSendPlanSentAnything,
+  type QbitSendPlanCarriedStages,
 } from '../utils/qbit-send-plan'
 import {
   feeRateBelowMinimumError,
@@ -52,12 +54,16 @@ export interface QbitSendPlanStage {
 }
 
 /**
- * The stages a completed plan with `merges` merge transactions went
- * through, every one done: the stages its progress screen shows, with
- * combining only for a plan that had merges, all of them confirmed by the
- * time its payment was sent.
+ * The stages a completed plan went through, every one done: the stages its
+ * progress screen shows, with combining only for a plan that had merges.
+ * Combining counts its merges as confirmed only when every one has: a plan
+ * paid by a transaction made elsewhere completes with its merges as they
+ * were, and its combining shows done without a count.
  */
-export function qbitSendPlanCompletedStages(merges: number, t: Translate): QbitSendPlanStage[] {
+export function qbitSendPlanCompletedStages(
+  { merges, mergesConfirmed }: Pick<QbitSendPlanCarriedStages, 'merges' | 'mergesConfirmed'>,
+  t: Translate
+): QbitSendPlanStage[] {
   const stages: QbitSendPlanStage[] = [
     { key: 'signing', label: t('send_plan_stage_signing'), state: 'done' },
   ]
@@ -66,7 +72,9 @@ export function qbitSendPlanCompletedStages(merges: number, t: Translate): QbitS
       key: 'combining',
       label: t('send_plan_stage_combining'),
       state: 'done',
-      detail: t('send_plan_combine_progress', [String(merges), String(merges)]),
+      ...(mergesConfirmed
+        ? { detail: t('send_plan_combine_progress', [String(merges), String(merges)]) }
+        : {}),
     })
   }
   stages.push(
@@ -74,22 +82,6 @@ export function qbitSendPlanCompletedStages(merges: number, t: Translate): QbitS
     { key: 'done', label: t('send_plan_stage_done'), state: 'done' }
   )
   return stages
-}
-
-/**
- * The stages `state` carries for the success screen of plan `planId`, as a
- * count of merges: undefined unless they are for that plan and the count is
- * a whole number. Route state can come from an earlier version, which
- * carried none, or from another plan's screen, whose stages are not this
- * plan's.
- */
-export function qbitSendPlanRouteMerges(state: unknown, planId: string): number | undefined {
-  if (typeof state !== 'object' || state === null) return undefined
-  const { planId: carriedId, merges } = state as { planId?: unknown; merges?: unknown }
-  if (carriedId !== planId) return undefined
-  return typeof merges === 'number' && Number.isSafeInteger(merges) && merges >= 0
-    ? merges
-    : undefined
 }
 
 export interface QbitSendPlanSigningView {
@@ -324,11 +316,11 @@ export function useQbitSendPlanScreenLogic(): QbitSendPlanScreenLogic {
   const completedTxid = plan?.phase === 'completed' ? plan.paymentTxid : undefined
   const completedPlanId = plan?.phase === 'completed' ? plan.id : undefined
   // The success screen shows the stages this screen showed, all done, from
-  // its first paint: a plan that cannot be read shows none here, nor there.
-  const completedMerges =
-    plan?.phase === 'completed' && !isQbitSendPlanUnreadable(plan)
-      ? qbitSendPlanMerges(plan).length
-      : undefined
+  // its first paint (a completed plan is never one that cannot be read:
+  // that one is paused).
+  const completedStages = plan?.phase === 'completed' ? qbitSendPlanCarriedStages(plan) : undefined
+  const completedMerges = completedStages?.merges
+  const completedMergesConfirmed = completedStages?.mergesConfirmed
   useEffect(() => {
     if (leftRef.current) return
     if (noPlan) {
@@ -340,11 +332,17 @@ export function useQbitSendPlanScreenLogic(): QbitSendPlanScreenLogic {
         txid: completedTxid,
         sendPlanId: completedPlanId,
         ...(completedMerges !== undefined
-          ? { sendPlanStages: { planId: completedPlanId, merges: completedMerges } }
+          ? {
+              sendPlanStages: {
+                planId: completedPlanId,
+                merges: completedMerges,
+                mergesConfirmed: completedMergesConfirmed === true,
+              },
+            }
           : {}),
       })
     }
-  }, [nav, noPlan, completedPlanId, completedTxid, completedMerges])
+  }, [nav, noPlan, completedPlanId, completedTxid, completedMerges, completedMergesConfirmed])
 
   // The signer's pace, from the counts this page sees change while the plan
   // signs, timed when it sees them.

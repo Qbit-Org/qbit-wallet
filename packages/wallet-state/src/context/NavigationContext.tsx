@@ -9,7 +9,7 @@ import {
 import { ChainType } from '@qbit/wallet-types'
 import React, { useContext } from 'react'
 
-import type { QbitSendPlanRevised } from '../utils/qbit-send-plan'
+import type { QbitSendPlanCarriedStages, QbitSendPlanRevised } from '../utils/qbit-send-plan'
 
 export type RouteParamList = {
   WelcomeScreen: undefined
@@ -132,11 +132,12 @@ export type RouteParamList = {
     sendPlanId?: string
     /**
      * The stages of that plan, shown all done above the result from the
-     * screen's first paint: the plan they belong to, and how many merge
-     * transactions it had. Missing from an earlier version, which carried
-     * none: the stages then wait for the plan's read.
+     * screen's first paint: the plan they belong to, how many merge
+     * transactions it had, and whether every one has confirmed. Missing
+     * from an earlier version, which carried none: the stages then wait for
+     * the plan's read.
      */
-    sendPlanStages?: { planId: string; merges: number }
+    sendPlanStages?: QbitSendPlanCarriedStages
   }
   TxFailScreen: {
     result: QbitBroadcastFailure

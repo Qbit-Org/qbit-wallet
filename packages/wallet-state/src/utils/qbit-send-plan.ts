@@ -526,6 +526,56 @@ export function qbitSendPlanMerges(plan: Pick<QbitSendPlanView, 'steps'>): QbitS
 }
 
 /**
+ * What the "Transaction Sent" screen of a completed plan's payment is
+ * opened with (route state `sendPlanStages`), so that it shows the plan's
+ * stages from its first paint: the plan, how many merge transactions it
+ * had, and whether every one of them has confirmed. A plan can complete
+ * without that: when a transaction made elsewhere paid the recipient in
+ * its place, its merges stay as they were (planned, sent or unknown).
+ */
+export interface QbitSendPlanCarriedStages {
+  planId: string
+  merges: number
+  /** Every merge has confirmed: only then does the screen count them as confirmed. */
+  mergesConfirmed: boolean
+}
+
+/**
+ * The stages of `plan` for its "Transaction Sent" screen, as every screen
+ * that opens it carries them: the plan's own screen, the home screen's
+ * card, and an unlock that returns to the plan.
+ */
+export function qbitSendPlanCarriedStages(
+  plan: Pick<QbitSendPlanView, 'id' | 'steps'>
+): QbitSendPlanCarriedStages {
+  const merges = qbitSendPlanMerges(plan)
+  return {
+    planId: plan.id,
+    merges: merges.length,
+    mergesConfirmed: merges.every(step => step.status === 'confirmed'),
+  }
+}
+
+/**
+ * The stages route state `state` carries for the "Transaction Sent" screen
+ * of plan `planId`: undefined unless they are for that plan and the count
+ * of merges is a whole number. Route state can come from an earlier
+ * version, which carried no stages, or stages without `mergesConfirmed`:
+ * those count no merge as confirmed, since nothing says they all were.
+ */
+export function readQbitSendPlanCarriedStages(
+  state: unknown,
+  planId: string
+): QbitSendPlanCarriedStages | undefined {
+  if (typeof state !== 'object' || state === null) return undefined
+  const carried = state as { planId?: unknown; merges?: unknown; mergesConfirmed?: unknown }
+  if (carried.planId !== planId) return undefined
+  const { merges } = carried
+  if (typeof merges !== 'number' || !Number.isSafeInteger(merges) || merges < 0) return undefined
+  return { planId, merges, mergesConfirmed: carried.mergesConfirmed === true }
+}
+
+/**
  * Whether anything of `plan` may have reached the network, as the
  * background says (`QbitSendPlanView.sent`): a transaction of the plan, or
  * one a fee raise replaced that may still confirm, was sent or may have
