@@ -16,13 +16,15 @@ pays (#188).
   transaction as confirmed within about 15 seconds of its confirmation, also
   while the wallet is still signing the transactions that follow. Before,
   "N of M confirmed" stayed where it was until all signing had ended, or
-  until the wallet was locked and unlocked. The step also stays marked as
-  under way from the first confirmation until every combining transaction
-  has confirmed.
+  until the wallet was locked and unlocked. While the wallet signs, the
+  step also stays marked as under way from the first confirmation until
+  every combining transaction has confirmed.
 - "Transaction Sent" after such a payment now shows the payment's steps
-  above the result, all done: "Signing", "Combining your funds" with
-  "N of N confirmed", "Sending the payment" and "Payment sent". An ordinary
-  payment's "Transaction Sent" is unchanged.
+  above the result, all done: "Signing", "Combining your funds",
+  "Sending the payment" and "Payment sent". "Combining your funds" says
+  "N of N confirmed" when every combining transaction has confirmed, and
+  shows no count otherwise, as for a payment that another transaction
+  completed. An ordinary payment's "Transaction Sent" is unchanged.
 - The English text on "Transaction Sent" said "waitting for confirmation".
   It now says "waiting for confirmation".
 
@@ -48,11 +50,13 @@ pays (#188).
 - After an unlock, the wallet returns to the progress view of such a
   payment, or to its "Transaction Sent", when the lock took the window away
   from it, as it returns to the send form since 1.0.9. Any other unlock
-  that leads to the home screen opens that view on top of it when the
-  account has such a payment in progress, paused, or finished and not yet
-  dismissed, so nothing on the home screen has to be pressed; Back leads to
-  the home screen. A wallet window opened while the wallet is unlocked
-  still shows the home screen with the payment's card.
+  that leads to the home screen, such as the unlock of a wallet window
+  opened while the wallet was locked, opens that view on top of it when
+  the account has such a payment in progress, paused, or finished and not
+  yet dismissed, so nothing on the home screen has to be pressed; Back
+  leads to the home screen. The wallet waits at most a second for this,
+  with the home screen showing. A wallet window opened while the wallet is
+  unlocked still shows the home screen with the payment's card.
 - A lock while "Transaction Sent" shows such a payment no longer removes
   the payment from the home screen. Before, the lock dismissed it, and
   after the unlock neither the screen nor the card was there. Leaving
