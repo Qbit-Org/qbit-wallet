@@ -14281,12 +14281,17 @@ export class WalletController extends BaseController {
     // from `lockKeyring` before it waits, or from the keyring's own `lock`
     // event), while the deadline is cleared, so none is left to end in a
     // later session.
-    const planOwed =
+    const planMinuteDue =
       signing.planGraceMs !== undefined &&
       signing.locksBefore === this.lockRequests &&
       dueAt !== undefined &&
-      (this.autoLockOverdue() || dueAt - now < AUTO_LOCK_SIGNING_HANDOFF_MS) &&
-      this.oweQbitSendPlansAutoLockMinute()
+      (this.autoLockOverdue() || dueAt - now < AUTO_LOCK_SIGNING_HANDOFF_MS)
+    // Owing the minute records it and arms its timer now, before anything
+    // below, which may return while another signing still holds the
+    // auto-lock: the minute stays owed all the same. It is not owed while
+    // the wallet is locked, or a wallet removal or reset is under way.
+    let plansMinuteOwed = false
+    if (planMinuteDue) plansMinuteOwed = this.oweQbitSendPlansAutoLockMinute()
     if (this.signingsHoldingAutoLock() > 0) {
       // A send plan's ceiling held an overdue auto-lock; what still holds it
       // is held as its own signings are, an ordinary one no longer than
@@ -14300,7 +14305,7 @@ export class WalletController extends BaseController {
       ) {
         return
       }
-      if (!planOwed) {
+      if (!plansMinuteOwed) {
         this.autoLockNow()
         return
       }

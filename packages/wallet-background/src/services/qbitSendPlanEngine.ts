@@ -380,9 +380,9 @@ export interface QbitSendPlanEngineHost {
   /**
    * Plan `planId` was just stored `completed` over a revision that was not:
    * the network accepted its payment, or the plan found it, or what paid in
-   * its place. Called once for each such write, once it landed, before the
-   * holds follow it and the pages hear of it, so that neither failing keeps
-   * it back. Must not throw.
+   * its place. Called once for each such write, once it landed and after the
+   * holds followed it and the pages heard of it, whether or not those
+   * failed. Must not throw.
    */
   completed(planId: string): void
   /** After a signing: refresh the account's signature counter on display. */
@@ -8141,14 +8141,17 @@ export class QbitSendPlanEngine {
           return { deleted: true }
         }
         const written = await this.store.put(next, record.revision)
-        // The plan is completed once stored: the wallet hears of it before
-        // the holds follow and the pages hear of it, so neither failing
-        // keeps the notice back.
-        if (written.phase === 'completed' && record.phase !== 'completed') {
-          this.host.completed(written.id)
+        const completedNow = written.phase === 'completed' && record.phase !== 'completed'
+        try {
+          await this.syncHolds(written, record)
+          this.changed(written)
+        } finally {
+          // The plan is completed once stored: the wallet hears of it after
+          // the holds followed the write and the pages heard of it, whether
+          // or not those failed, so neither keeps the notice back and
+          // nothing the wallet does on it (a lock) comes between them.
+          if (completedNow) this.host.completed(written.id)
         }
-        await this.syncHolds(written, record)
-        this.changed(written)
         return { record: written }
       } catch (error) {
         if (error instanceof QbitSendPlanStoreError && error.code === 'stale_revision') continue
