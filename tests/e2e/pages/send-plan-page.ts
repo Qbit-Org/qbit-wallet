@@ -200,6 +200,16 @@ export class SendPlanPage extends ExtensionPageObject {
     await expect(this.progress).toBeVisible()
   }
 
+  get successDoneButton(): Locator {
+    return this.byTestId('tx-success-done-button')
+  }
+
+  /** Done on the success screen: the user leaves it, which ends a plan it shows, for Home. */
+  async leaveSuccess(): Promise<void> {
+    await this.successDoneButton.click()
+    await this.waitForHashRoute('/main')
+  }
+
   /** The success screen's transaction id, once the progress screen hands over to it. */
   async successTxid(options: { timeout?: number } = {}): Promise<string> {
     await expect(this.page).toHaveURL(/#\/wallet\/tx\/success(?:$|\?)/, options)

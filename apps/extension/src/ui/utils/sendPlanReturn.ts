@@ -9,13 +9,17 @@ import {
   useWallet
 } from '@qbit/wallet-state';
 
+import { shownHistoryEntry } from './sendFormReturn';
+
 /**
  * How long the read of the account's send plan may take, after an unlock
- * that put Home in the unlock screen's place, before the page stays Home. The
- * read is one request to the background, answered within milliseconds; a
- * second is far past that, also on a busy page, and short enough that a
- * screen does not open over a Home the user has started to use. Home is shown
- * meanwhile: the read keeps no one on the unlock screen or on a spinner.
+ * that put Home in the unlock screen's place, before the page stays Home:
+ * the read and, on a page that shows no account yet, the wait for the one
+ * its start-up reads load after the unlock. Each is a request or two to the
+ * background, answered within milliseconds; a second is far past that, also
+ * on a busy page, and short enough that a screen does not open over a Home
+ * the user has started to use. Home is shown meanwhile: the read keeps no one
+ * on the unlock screen or on a spinner.
  */
 export const SEND_PLAN_OPEN_READ_MS = 1000;
 
@@ -27,7 +31,11 @@ export interface SendPlanOpenPage {
   subscribe(listener: () => void): () => void;
   /** The account's open send plan, as `getQbitSendPlan` answers it. */
   readPlan(): unknown;
-  /** The account and network the page shows, now. */
+  /**
+   * The account and network the page shows, now. The address is empty while
+   * the page shows no account: a page opened locked has none until its
+   * start-up reads load it after the unlock (PageStartup).
+   */
   shownFor(): { address: string; chainType: string };
   /** Opens `screen` in a new history entry. */
   open(screen: QbitSendPlanShownScreen): void;
@@ -51,8 +59,7 @@ let pendingOpening: SendPlanOpening | undefined;
 // The history entry shown, as the router keeps it: its address, and the key
 // the router gives each entry in the entry's own state.
 function shownEntry(): string {
-  const entryState: unknown = window.history.state;
-  const key = typeof entryState === 'object' && entryState !== null ? (entryState as { key?: unknown }).key : undefined;
+  const { key } = shownHistoryEntry();
   return `${window.location.hash} ${typeof key === 'string' ? key : ''}`;
 }
 
@@ -65,14 +72,21 @@ function shownEntry(): string {
  *
  * As for the send form's return, with `waitUntilShown` a hidden page waits
  * until it is shown, and `stopWaiting` ends the wait for an unlock found to
- * be this page's own. The plan is then read once, and the screen opened only
- * if, when the answer lands within `SEND_PLAN_OPEN_READ_MS`, the page is
+ * be this page's own. The plan is then read once, and the screen opened
+ * once the answer has landed and the page shows an account, if both come
+ * within `SEND_PLAN_OPEN_READ_MS` of the read, and only if the page is then
  * still unlocked with no lock since, still on that same Home entry (no step
  * back or forward, no other screen opened, no Welcome in its place), shown
  * unless the unlock was its own, and the answer names a plan of the account
- * and network the page shows then. Anything else, a failed read or no plan
- * included, leaves the page Home. A later opening drops an earlier one, so
- * two unlocks never open two screens.
+ * and network the page shows. A page opened locked shows no account when the
+ * answer lands: its start-up reads load it after the unlock, a request or
+ * two later, and the screen opens when they have; the plan's screens read
+ * the plan for the account the page shows. An account loaded that is not the
+ * plan's, as when another window switched the account between the two
+ * reads, opens nothing: the page shows that account's Home, which shows
+ * that account's plan, if it has one. Anything else, a failed read or no
+ * plan included, leaves the page Home. A later opening drops an earlier one,
+ * so two unlocks never open two screens.
  */
 export function openSendPlanOverHome(page: SendPlanOpenPage, waitUntilShown: boolean): SendPlanOpening {
   pendingOpening?.drop();
@@ -80,6 +94,8 @@ export function openSendPlanOverHome(page: SendPlanOpenPage, waitUntilShown: boo
   let wait = waitUntilShown;
   let state: 'waiting' | 'reading' | 'opened' | 'dropped' = 'waiting';
   let timer: ReturnType<typeof setTimeout> | undefined;
+  // The read's answer, once it has landed.
+  let landed: { readonly answer: unknown } | undefined;
 
   const end = (next: 'opened' | 'dropped'): void => {
     state = next;
@@ -99,20 +115,30 @@ export function openSendPlanOverHome(page: SendPlanOpenPage, waitUntilShown: boo
   function read(): void {
     state = 'reading';
     document.removeEventListener('visibilitychange', onVisibilityChange);
+    // One bound for the read and the wait for the page's account after it.
     timer = setTimeout(() => end('dropped'), SEND_PLAN_OPEN_READ_MS);
     // The port throws when it refuses a request: a failed read, as a rejection is.
-    new Promise<unknown>((resolve) => resolve(page.readPlan())).then(settle).catch(() => {
-      if (state === 'reading') end('dropped');
-    });
+    new Promise<unknown>((resolve) => resolve(page.readPlan()))
+      .then((answer) => {
+        if (state !== 'reading') return;
+        landed = { answer };
+        settle();
+      })
+      .catch(() => {
+        if (state === 'reading') end('dropped');
+      });
   }
-  function settle(answer: unknown): void {
-    if (state !== 'reading') return;
+  // Once the answer has landed; again at each change of the store while the
+  // page shows no account.
+  function settle(): void {
+    if (state !== 'reading' || landed === undefined) return;
     if (!page.isUnlocked() || shownEntry() !== home || (wait && document.hidden)) {
       end('dropped');
       return;
     }
     const { address, chainType } = page.shownFor();
-    const screen = qbitSendPlanShownScreen(answer, chainType, address);
+    if (address === '') return;
+    const screen = qbitSendPlanShownScreen(landed.answer, chainType, address);
     if (!screen) {
       end('dropped');
       return;
@@ -121,9 +147,17 @@ export function openSendPlanOverHome(page: SendPlanOpenPage, waitUntilShown: boo
     page.open(screen);
   }
 
-  // A lock ends the unlock this opening is for, whether it waits or reads.
+  // A lock ends the unlock this opening is for, whether it waits or reads;
+  // any other change may be the account the page loads, looked at once the
+  // dispatch that made it is over: nothing opens in the middle of the
+  // dispatches of the page's start-up.
   const unsubscribe = page.subscribe(() => {
-    if ((state === 'waiting' || state === 'reading') && !page.isUnlocked()) end('dropped');
+    if (state !== 'waiting' && state !== 'reading') return;
+    if (!page.isUnlocked()) {
+      end('dropped');
+      return;
+    }
+    if (landed !== undefined) queueMicrotask(settle);
   });
   window.addEventListener('popstate', onPopState);
 

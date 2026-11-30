@@ -2,6 +2,7 @@ import { BUS_METHODS, ErrorCodes, THEME_MODE_STORAGE_KEY } from '@qbit/wallet-sh
 import { resetWalletState, uiEventBus } from '@qbit/wallet-state';
 
 import { forgetInterruptedSendForm } from './sendFormReturn';
+import { dropSendPlanOpening } from './sendPlanReturn';
 
 /**
  * The localStorage keys a reset keeps: the language (I18nProvider) and the
@@ -289,10 +290,12 @@ export function installWalletResetHandler(handler: WalletResetHandler, eventBus:
 /**
  * The page's handler for `store`, on the UI event bus the port feeds: the
  * store drops the erased wallets with resetWalletState, and the page forgets
- * the send form a lock interrupted (sendFormReturn), so that no unlock takes
- * it back to a form of a wallet that is gone. Both on WALLET_RESET and for a
- * replaced wallet (onWalletReplaced), whose reload a reset request of this
- * window can hold back.
+ * the send form or send plan's screen a lock interrupted (sendFormReturn),
+ * so that no unlock takes it back to a screen of a wallet that is gone, and
+ * drops a send plan's opening over Home still pending (sendPlanReturn), so
+ * that no answer read for that wallet opens its plan. Both on WALLET_RESET
+ * and for a replaced wallet (onWalletReplaced), whose reload a reset request
+ * of this window can hold back.
  */
 export function installPageWalletResetHandler(
   store: { dispatch(action: ReturnType<typeof resetWalletState>): unknown },
@@ -303,6 +306,7 @@ export function installPageWalletResetHandler(
       ...options,
       clearMemory: () => {
         forgetInterruptedSendForm();
+        dropSendPlanOpening();
         store.dispatch(resetWalletState());
       }
     }),

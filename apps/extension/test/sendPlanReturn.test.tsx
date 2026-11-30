@@ -226,11 +226,17 @@ function createBackground() {
     isBooted: vi.fn(async () => true),
     hasVault: vi.fn(async () => true),
     isUnlocked: vi.fn(async () => state.unlocked),
+    // Readable while locked: the page records it at its start (PageStartup).
+    getWalletId: vi.fn(async () => 'wallet-1'),
     setOpenInSidePanel: vi.fn(async () => undefined),
-    getCurrentAccount: vi.fn(async () => state.account),
-    getAccounts: vi.fn(async () => [FIRST_ACCOUNT, SECOND_ACCOUNT]),
-    getKeyrings: vi.fn(async () => [keyring()]),
-    getCurrentKeyring: vi.fn(async () => keyring()),
+    // While locked the background holds no wallets: it names no current
+    // account, no accounts and no wallets (keyringService.setLocked empties
+    // them), and the page's store gets its account from PageStartup's reads
+    // after the unlock.
+    getCurrentAccount: vi.fn(async () => (state.unlocked ? state.account : null)),
+    getAccounts: vi.fn(async () => (state.unlocked ? [FIRST_ACCOUNT, SECOND_ACCOUNT] : [])),
+    getKeyrings: vi.fn(async () => (state.unlocked ? [keyring()] : [])),
+    getCurrentKeyring: vi.fn(async () => (state.unlocked ? keyring() : null)),
     getChainType: vi.fn(async () => state.chainType),
     getLocale: vi.fn(async () => 'en'),
     getSkippedVersion: vi.fn(async () => ''),
@@ -378,6 +384,27 @@ function holdPlanRead(): (answer: unknown) => Promise<void> {
     });
 }
 
+/**
+ * Holds the background's answers to the page's reads of its current account
+ * from now on, as the page's start-up reads make them after an unlock;
+ * returns their release, which answers each with the account selected then.
+ */
+function holdAccountReads(): () => Promise<void> {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const read = background.wallet.getCurrentAccount.getMockImplementation()!;
+  background.wallet.getCurrentAccount.mockImplementation(async () => {
+    await gate;
+    return read();
+  });
+  return () =>
+    act(async () => {
+      release();
+    });
+}
+
 type ActEnvironment = { IS_REACT_ACT_ENVIRONMENT?: boolean };
 let actEnvironment: boolean | undefined;
 
@@ -407,12 +434,17 @@ async function loadHome() {
   await screen.findByTestId('home-screen');
 }
 
-/** A page loaded locked, which its start screen sends to the unlock screen. */
+/**
+ * A page loaded locked, which its start screen sends to the unlock screen. It
+ * shows no account: the background names none while locked, and the page
+ * loads it after the unlock.
+ */
 async function loadLocked(page = '/popup.html') {
   background.state.unlocked = false;
   loadPageAt('/', page);
   await waitFor(() => expect(window.location.hash).toBe('#/account/unlock'));
   await screen.findByTestId('unlock-password-input');
+  expect(store.getState().accounts.current.address).toBe('');
 }
 
 function tearDown() {
@@ -974,6 +1006,88 @@ describe('an unlock that goes Home, with a send plan open', () => {
     expect(visits.plan).toBe(0);
   });
 
+  it.each([
+    ['this screen unlocks', unlockHere],
+    ['another window unlocks', unlockInAnotherWindow]
+  ])(
+    'opens it in a page opened locked once the page has loaded its account, after the answer, when %s',
+    async (_label, unlockNow) => {
+      await loadLocked();
+      const accountLoaded = holdAccountReads();
+
+      await unlockNow();
+      await expectHome();
+      await waitFor(() => expect(background.wallet.getQbitSendPlan).toHaveBeenCalledTimes(1));
+      await pause(50);
+      // The answer has landed; the page shows no account yet.
+      expect(store.getState().accounts.current.address).toBe('');
+      expect(window.location.hash).toBe('#/main');
+      expect(visits.plan).toBe(0);
+
+      await accountLoaded();
+
+      await expectPlanScreen();
+      expect(store.getState().accounts.current.address).toBe(FIRST_ACCOUNT.address);
+      expect(background.wallet.getQbitSendPlan).toHaveBeenCalledTimes(1);
+      await back();
+      await expectHome();
+    }
+  );
+
+  it('stays Home when the page loads its account later than the bound, and opens nothing then', async () => {
+    await loadLocked();
+    const accountLoaded = holdAccountReads();
+
+    await unlockHere();
+    await expectHome();
+    await waitFor(() => expect(background.wallet.getQbitSendPlan).toHaveBeenCalledTimes(1));
+    // One bound for the read and the wait for the account after it.
+    await pause(SEND_PLAN_OPEN_READ_MS + 300);
+    await accountLoaded();
+    await waitFor(() => expect(store.getState().accounts.current.address).toBe(FIRST_ACCOUNT.address));
+    await pause(50);
+
+    expect(window.location.hash).toBe('#/main');
+    expect(visits.plan).toBe(0);
+    // Waits out the bound in real time.
+  }, 10_000);
+
+  it('opens nothing when the account the page loads is not the plan’s', async () => {
+    await loadLocked();
+    const accountLoaded = holdAccountReads();
+    await unlockHere();
+    await expectHome();
+    // The answer names the first account's plan, then the page has none yet.
+    await waitFor(() => expect(background.wallet.getQbitSendPlan).toHaveBeenCalledTimes(1));
+    await pause(50);
+
+    // Another window selects the second account before the page's read of
+    // its account is answered: the page loads that one.
+    background.state.account = SECOND_ACCOUNT;
+    await accountLoaded();
+    await waitFor(() => expect(store.getState().accounts.current.address).toBe(SECOND_ACCOUNT.address));
+    await pause(50);
+
+    expect(window.location.hash).toBe('#/main');
+    expect(visits.plan).toBe(0);
+  });
+
+  it('opens nothing once the wallet locks again while the page waits for its account', async () => {
+    await loadLocked();
+    const accountLoaded = holdAccountReads();
+    await unlockHere();
+    await expectHome();
+    await waitFor(() => expect(background.wallet.getQbitSendPlan).toHaveBeenCalledTimes(1));
+    await pause(50);
+
+    await lock();
+    await accountLoaded();
+    await pause(50);
+
+    expect(window.location.hash).toBe('#/account/unlock');
+    expect(visits.plan).toBe(0);
+  });
+
   it('shows Home at once on a hidden page after another window unlocks, and opens the plan once the page is shown', async () => {
     await loadLocked();
     hidden = true;
@@ -1043,4 +1157,71 @@ describe('an unlock that goes Home, with a send plan open', () => {
     expect(background.wallet.getQbitSendPlan).not.toHaveBeenCalled();
     // Waits out the bound in real time.
   }, 10_000);
+});
+
+// Rules 1 and 2 decide by the background's selection (decideUnlockReturn
+// reads getCurrentAccount and getChainType after the unlock), not by the
+// account the page's store shows: also right in a page opened locked, whose
+// store had no account until its first unlock. The plan is made after that
+// unlock, so that no plan opens over Home then, and its screen is opened from
+// Home.
+describe('a lock on a send plan’s screen in a page opened locked', () => {
+  beforeEach(async () => {
+    prepare();
+    await loadLocked();
+    await unlockHere();
+    await expectHome();
+    await waitFor(() => expect(store.getState().accounts.current.address).toBe(FIRST_ACCOUNT.address));
+    await waitFor(() => expect(background.wallet.getQbitSendPlan).toHaveBeenCalledTimes(1));
+    await pause(50);
+    expect(window.location.hash).toBe('#/main');
+  });
+
+  afterEach(tearDown);
+
+  it('steps back to the plan’s screen after the next lock', async () => {
+    background.state.plan = signingPlan();
+    fireEvent.click(screen.getByTestId('open-plan'));
+    await expectPlanScreen();
+    const entries = window.history.length;
+
+    await lock();
+    expect(getInterruptedSendPlanScreen()).toEqual({
+      screen: 'progress',
+      address: FIRST_ACCOUNT.address,
+      chainType: ChainType.QBIT_MAINNET
+    });
+    await unlockInAnotherWindow();
+
+    await expectPlanScreen();
+    expect(visits.plan).toBe(2);
+    expect(window.history.length).toBe(entries + 1);
+    await back();
+    await expectHome();
+  });
+
+  it('shows the same “Transaction Sent” screen after the next lock, keeping the plan until Done', async () => {
+    background.state.plan = completedPlan();
+    fireEvent.click(screen.getByTestId('open-plan-result'));
+    await expectPlanResult(PAYMENT_TXID);
+    const entries = window.history.length;
+
+    await lock();
+    expect(getInterruptedSendPlanScreen()).toEqual({
+      screen: 'result',
+      address: FIRST_ACCOUNT.address,
+      chainType: ChainType.QBIT_MAINNET
+    });
+    await unlockHere();
+
+    await expectPlanResult(PAYMENT_TXID);
+    expect(window.history.length).toBe(entries + 1);
+    await pause(50);
+    expect(background.wallet.dismissQbitSendPlan).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId('tx-success-done-button'));
+    await expectHome();
+    await waitFor(() => expect(background.wallet.dismissQbitSendPlan).toHaveBeenCalledWith('plan-1'));
+    expect(background.wallet.dismissQbitSendPlan).toHaveBeenCalledTimes(1);
+  });
 });

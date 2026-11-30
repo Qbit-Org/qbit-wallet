@@ -108,15 +108,23 @@ export function noteRedirectToUnlock(
       : undefined;
 }
 
+/**
+ * The history entry shown, as the router keeps it in the entry's own state:
+ * the key it gives each entry (`key`), and the route state of the screen the
+ * entry shows (`usr`). Each undefined when the entry holds none.
+ */
+export function shownHistoryEntry(): { readonly key: unknown; readonly routeState: unknown } {
+  const entryState: unknown = window.history.state;
+  if (typeof entryState !== 'object' || entryState === null) return { key: undefined, routeState: undefined };
+  const { key, usr } = entryState as { key?: unknown; usr?: unknown };
+  return { key, routeState: usr };
+}
+
 /** Which of a send plan's screens `pathname` shows, if one. */
 function sendPlanScreenShown(paths: SendPlanScreenPaths, pathname: string): 'progress' | 'result' | undefined {
   if (matchPath(paths.progress, pathname) !== null) return 'progress';
   if (matchPath(paths.result, pathname) === null) return undefined;
-  // The router keeps the route state of each history entry in that entry's
-  // own state, under `usr`: the shown entry's is the screen's.
-  const entryState: unknown = window.history.state;
-  const routeState =
-    typeof entryState === 'object' && entryState !== null ? (entryState as { usr?: unknown }).usr : undefined;
+  const { routeState } = shownHistoryEntry();
   const sendPlanId =
     typeof routeState === 'object' && routeState !== null
       ? (routeState as { sendPlanId?: unknown }).sendPlanId
