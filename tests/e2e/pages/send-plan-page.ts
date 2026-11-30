@@ -110,6 +110,31 @@ export class SendPlanPage extends ExtensionPageObject {
     return this.byTestId('tx-success-txid')
   }
 
+  /** The plan's stages, on the progress screen and above the success screen's result. */
+  get stages(): Locator {
+    return this.byTestId('qbit-send-plan-stages')
+  }
+
+  /**
+   * The success screen's link to the explorer, or its copy of the
+   * transaction id: the row just before the transaction id's marker.
+   */
+  get successTxAction(): Locator {
+    return this.successTxidMarker.locator('xpath=preceding-sibling::*[1]')
+  }
+
+  /** Each stage shown, in order, as its key and state. */
+  async stageStates(): Promise<[string, string][]> {
+    return this.stages
+      .locator('[data-testid^="qbit-send-plan-stage-"][data-testid$="-state"]')
+      .evaluateAll(markers =>
+        markers.map(marker => [
+          (marker.getAttribute('data-testid') ?? '').replace(/^qbit-send-plan-stage-|-state$/g, ''),
+          marker.getAttribute('data-state') ?? '',
+        ])
+      ) as Promise<[string, string][]>
+  }
+
   async readNotice(): Promise<SendPlanNotice> {
     await expect(this.notice).toBeVisible()
     const leftBehind = this.byTestId('tx-send-plan-left-behind')

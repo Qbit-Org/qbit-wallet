@@ -275,8 +275,25 @@ test('G3 send plan: one confirmation combines 214 outputs in two merges, then pa
     .toEqual([paymentTxid])
   const paymentSentMs = performance.now() - minedAt
   expect(await resumed.successTxid({ timeout: 60_000 })).toBe(paymentTxid)
+  // The stages the plan went through, all done, are above the result from
+  // the screen's first paint: the progress screen hands them over.
+  expect(await resumed.stages.count()).toBe(1)
+  expect(await resumed.stageStates()).toEqual([
+    ['signing', 'done'],
+    ['combining', 'done'],
+    ['paying', 'done'],
+    ['done', 'done'],
+  ])
+  await expect(resumed.stages).toContainText('Payment sent')
+  await expect(resumed.stages).toContainText('2 of 2 confirmed')
+  const sentTitle = reopened.getByText('Transaction Sent', { exact: true })
+  const stagesBox = await resumed.stages.boundingBox()
+  const titleBox = await sentTitle.boundingBox()
+  expect(stagesBox && titleBox && stagesBox.y + stagesBox.height <= titleBox.y).toBe(true)
   await expectAboveTheFold(testInfo, reopened, 'success', [
-    reopened.getByText('Transaction Sent', { exact: true }),
+    resumed.stages,
+    sentTitle,
+    resumed.successTxAction,
     reopened.getByTestId('tx-success-done-button'),
   ])
   const [paymentBlock] = await regtest.mine(1)

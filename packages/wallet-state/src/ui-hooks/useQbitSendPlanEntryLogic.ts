@@ -6,6 +6,7 @@ import {
   isQbitSendPlanUnreadable,
   qbitSendPlanAmount,
   qbitSendPlanCountFormat,
+  qbitSendPlanMerges,
   qbitSendPlanPauseText,
   qbitSendPlanStatusLine,
 } from '../utils/qbit-send-plan'
@@ -74,15 +75,23 @@ export function useQbitSendPlanEntryLogic(): QbitSendPlanEntry | undefined {
   const planId = plan.id
   const paymentTxid = plan.paymentTxid
   const completed = plan.phase === 'completed'
+  const merges = qbitSendPlanMerges(plan).length
   return {
     title,
     status,
     tone,
     buttonText: t('view'),
     onClickOpen: (): void => {
-      // The success screen removes the plan from the home screen once the user leaves it.
-      if (completed) nav.navigate('TxSuccessScreen', { txid: paymentTxid, sendPlanId: planId })
-      else nav.navigate('QbitSendPlanScreen')
+      // The success screen removes the plan from the home screen once the
+      // user leaves it, and shows the plan's stages, all done, from its
+      // first paint.
+      if (completed) {
+        nav.navigate('TxSuccessScreen', {
+          txid: paymentTxid,
+          sendPlanId: planId,
+          sendPlanStages: { planId, merges },
+        })
+      } else nav.navigate('QbitSendPlanScreen')
     },
   }
 }
