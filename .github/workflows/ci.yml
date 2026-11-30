@@ -171,6 +171,11 @@ jobs:
         id: pnpm-store
         run: |
           store_path="$(corepack pnpm store path --silent)"
+          # Self-hosted runners put the store at a path that differs per
+          # runner, and actions/cache keeps one entry per path.
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            store_path="$(realpath -m --relative-to="$GITHUB_WORKSPACE" "$store_path")"
+          fi
           echo "path=${store_path}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the pnpm store
@@ -227,6 +232,11 @@ jobs:
         id: pnpm-store
         run: |
           store_path="$(corepack pnpm store path --silent)"
+          # Self-hosted runners put the store at a path that differs per
+          # runner, and actions/cache keeps one entry per path.
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            store_path="$(realpath -m --relative-to="$GITHUB_WORKSPACE" "$store_path")"
+          fi
           echo "path=${store_path}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the pnpm store
@@ -333,6 +343,7 @@ jobs:
           if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
             echo 'VITEST_MAX_FORKS=8' >> "$GITHUB_ENV"
             echo 'VITEST_MAX_THREADS=8' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_WORKERS=8' >> "$GITHUB_ENV"
           fi
 
       - name: Checkout
@@ -362,6 +373,11 @@ jobs:
         if: steps.gate.outputs.skip != 'true'
         run: |
           store_path="$(corepack pnpm store path --silent)"
+          # Self-hosted runners put the store at a path that differs per
+          # runner, and actions/cache keeps one entry per path.
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            store_path="$(realpath -m --relative-to="$GITHUB_WORKSPACE" "$store_path")"
+          fi
           echo "path=${store_path}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the pnpm store
@@ -434,6 +450,7 @@ jobs:
           if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
             echo 'VITEST_MAX_FORKS=8' >> "$GITHUB_ENV"
             echo 'VITEST_MAX_THREADS=8' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_WORKERS=8' >> "$GITHUB_ENV"
           fi
 
       - name: Checkout
@@ -463,6 +480,11 @@ jobs:
         if: steps.gate.outputs.skip != 'true'
         run: |
           store_path="$(corepack pnpm store path --silent)"
+          # Self-hosted runners put the store at a path that differs per
+          # runner, and actions/cache keeps one entry per path.
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            store_path="$(realpath -m --relative-to="$GITHUB_WORKSPACE" "$store_path")"
+          fi
           echo "path=${store_path}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the pnpm store
@@ -534,6 +556,7 @@ jobs:
           if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
             echo 'VITEST_MAX_FORKS=2' >> "$GITHUB_ENV"
             echo 'VITEST_MAX_THREADS=2' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_WORKERS=2' >> "$GITHUB_ENV"
           fi
 
       - name: Checkout
@@ -563,6 +586,11 @@ jobs:
         if: steps.gate.outputs.skip != 'true'
         run: |
           store_path="$(corepack pnpm store path --silent)"
+          # Self-hosted runners put the store at a path that differs per
+          # runner, and actions/cache keeps one entry per path.
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            store_path="$(realpath -m --relative-to="$GITHUB_WORKSPACE" "$store_path")"
+          fi
           echo "path=${store_path}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the pnpm store
@@ -679,6 +707,11 @@ jobs:
         if: steps.gate.outputs.skip != 'true'
         run: |
           store_path="$(corepack pnpm store path --silent)"
+          # Self-hosted runners put the store at a path that differs per
+          # runner, and actions/cache keeps one entry per path.
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            store_path="$(realpath -m --relative-to="$GITHUB_WORKSPACE" "$store_path")"
+          fi
           echo "path=${store_path}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the pnpm store

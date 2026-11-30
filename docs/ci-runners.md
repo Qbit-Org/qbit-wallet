@@ -18,12 +18,12 @@ it did before.
 | `pqc-pqc`                                     | `pqc.yml`                     | `Verify @qbit-oss/pqc` (`pqc`)                                         |
 
 **When.** A job in the table runs self-hosted for a push, a schedule, a run
-started by hand and a pull request from a branch of this repository. A pull
-request from a fork, and any other event, runs it on
-`blacksmith-2vcpu-ubuntu-2404`. That keeps a fork's code off the self-hosted
-runners only as a second line: a fork can edit the workflow in its pull
-request, and what stops that is the setting that holds a fork's workflows
-until a maintainer approves them.
+started by hand, a merge queue (no workflow here has one yet) and a pull
+request from a branch of this repository. A pull request from a fork, and any
+other event, runs it on `blacksmith-2vcpu-ubuntu-2404`. That is only a second
+line: a fork's pull request can change the workflow itself, so what keeps its
+code off the self-hosted runners is that its workflows wait for a
+maintainer's approval, as far as the repository's settings require one.
 
 **Sending jobs back.** Set the variable `CI_POOL_OFF` to `all`, or to keys
 from the table separated by commas with no spaces, and the jobs it names run
@@ -42,7 +42,9 @@ has no Node.js or browsers: `actions/setup-node` and
 `playwright install --with-deps` install them, as on Blacksmith.
 `actions/cache` uses GitHub's cache there, not Blacksmith's, so the pnpm store
 counts against the repository's cache quota, as the tree pass markers do; an
-evicted marker only means a full run. A job sees far more cores than it may
+evicted marker only means a full run. The store's path is given to it relative
+to the workspace there, since its absolute path differs per runner and the
+cache keeps one entry per path. A job sees far more cores than it may
 use, so the step `Cap Vitest workers on self-hosted runners` gives Vitest at
 most 8 workers there (2 per package in `verify-workspace`, where pnpm runs
 four packages at once), only when `QBIT_RUNNER_ISOLATED` is 1. `node --test`
