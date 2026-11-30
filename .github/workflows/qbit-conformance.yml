@@ -50,28 +50,13 @@ permissions:
 jobs:
   conformance-smoke:
     if: ${{ github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
-    # Self-hosted unless CI_POOL_OFF lists this job's key,
-    # qbit-conformance-conformance-smoke (docs/ci-runners.md).
-    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',qbit-conformance-conformance-smoke,')
-      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
-      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
-      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
+    runs-on: blacksmith-2vcpu-ubuntu-2404
     timeout-minutes: 90
     env:
       QBIT_REGTEST_REQUIRED: '1'
       QBIT_REPO: Qbit-Org/qbit
       ELECTRS_QBIT_REF: 5da0ce5f2da657dab6dd74b8108cb2b3e17da1e2
     steps:
-      # QBIT_RUNNER_ISOLATED=1 only on self-hosted runners, whose cores far
-      # outnumber what a job may use.
-      - name: Cap Vitest workers on self-hosted runners
-        run: |
-          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
-            echo 'VITEST_MAX_FORKS=8' >> "$GITHUB_ENV"
-            echo 'VITEST_MAX_THREADS=8' >> "$GITHUB_ENV"
-            echo 'VITEST_MAX_WORKERS=8' >> "$GITHUB_ENV"
-          fi
-
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
@@ -358,11 +343,6 @@ jobs:
         id: pnpm-store
         run: |
           store_path="$(corepack pnpm store path --silent)"
-          # Self-hosted runners put the store at a path that differs per
-          # runner, and actions/cache keeps one entry per path.
-          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
-            store_path="$(realpath -m --relative-to="$GITHUB_WORKSPACE" "$store_path")"
-          fi
           echo "path=${store_path}" >> "$GITHUB_OUTPUT"
 
       - name: Cache the pnpm store

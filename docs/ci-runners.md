@@ -3,18 +3,17 @@
 The jobs below build, test, lint or check on Linux and read no secret but the
 workflow's own token. They run on the organization's self-hosted runners
 (labels `self-hosted`, `linux`, `x64`, `qbit-trusted-ci`). Every other job,
-the G3 shards included, runs where it did before.
+the G3 shards and qbit Core conformance included, runs where it did before.
 
-| Key                                  | Workflow               | Job                                                                    |
-| ------------------------------------ | ---------------------- | ---------------------------------------------------------------------- |
-| `ci-lint`                            | `ci.yml`               | `Lint` (`lint`)                                                        |
-| `ci-dependency-policy`               | `ci.yml`               | `Dependency policy` (`dependency-policy`)                              |
-| `ci-verify-extension-tests`          | `ci.yml`               | `Unit tests: qbit-extension` (`verify-extension-tests`)                |
-| `ci-verify-wallet-background-tests`  | `ci.yml`               | `Unit tests: wallet-background` (`verify-wallet-background-tests`)     |
-| `ci-verify-workspace`                | `ci.yml`               | `Typecheck, security checks and other unit tests` (`verify-workspace`) |
-| `ci-verify-package`                  | `ci.yml`               | `Build and reproduce the extension` (`verify-package`)                 |
-| `qbit-conformance-conformance-smoke` | `qbit-conformance.yml` | `conformance-smoke`                                                    |
-| `pqc-pqc`                            | `pqc.yml`              | `Verify @qbit-oss/pqc` (`pqc`)                                         |
+| Key                                 | Workflow  | Job                                                                    |
+| ----------------------------------- | --------- | ---------------------------------------------------------------------- |
+| `ci-lint`                           | `ci.yml`  | `Lint` (`lint`)                                                        |
+| `ci-dependency-policy`              | `ci.yml`  | `Dependency policy` (`dependency-policy`)                              |
+| `ci-verify-extension-tests`         | `ci.yml`  | `Unit tests: qbit-extension` (`verify-extension-tests`)                |
+| `ci-verify-wallet-background-tests` | `ci.yml`  | `Unit tests: wallet-background` (`verify-wallet-background-tests`)     |
+| `ci-verify-workspace`               | `ci.yml`  | `Typecheck, security checks and other unit tests` (`verify-workspace`) |
+| `ci-verify-package`                 | `ci.yml`  | `Build and reproduce the extension` (`verify-package`)                 |
+| `pqc-pqc`                           | `pqc.yml` | `Verify @qbit-oss/pqc` (`pqc`)                                         |
 
 **When.** A job in the table runs self-hosted for a push, a schedule, a run
 started by hand, a merge queue (no workflow here has one yet) and a pull
