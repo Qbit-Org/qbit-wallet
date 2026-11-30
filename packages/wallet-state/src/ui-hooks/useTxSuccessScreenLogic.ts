@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { useStore } from 'react-redux'
 
 import { useI18n, useNavigation, useTools, useWallet } from 'src/context'
 import { useTxExplorerUrl } from 'src/hooks/settings'
@@ -56,20 +57,29 @@ export function useTxSuccessScreenLogic() {
   // `wallet` object, or React running effects twice in development) runs
   // in the same pass, before the check a microtask later, and the screen
   // still shows the plan.
+  // Nor is a lock the user leaving: a screen that goes while the page's
+  // store has the wallet set up and locked was taken away by the lock (the
+  // page is sent to the unlock screen then), and the unlock returns to it.
+  // The store is read as the screen goes.
+  const store = useStore<{ global: { isBooted: boolean; isUnlocked: boolean } }>()
   const shownPlanRef = useRef<string | undefined>(undefined)
   useEffect(() => {
     if (sendPlanId === undefined) return undefined
     shownPlanRef.current = sendPlanId
     return (): void => {
       if (shownPlanRef.current === sendPlanId) shownPlanRef.current = undefined
+      const { isBooted, isUnlocked } = store.getState().global
+      const takenByLock = isBooted && !isUnlocked
       void Promise.resolve()
         .then(() => {
-          if (shownPlanRef.current === sendPlanId || gaveWayRef.current) return undefined
+          if (shownPlanRef.current === sendPlanId || gaveWayRef.current || takenByLock) {
+            return undefined
+          }
           return wallet.dismissQbitSendPlan(sendPlanId)
         })
         .catch(() => undefined)
     }
-  }, [wallet, sendPlanId])
+  }, [wallet, sendPlanId, store])
 
   const onClickExploreTx = () => {
     if (txExplorerUrl) {

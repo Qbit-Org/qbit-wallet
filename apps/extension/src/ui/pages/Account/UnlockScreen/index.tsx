@@ -8,6 +8,7 @@ import { Logo } from '@/ui/components/Logo';
 import { Text } from '@/ui/components/Text';
 import { walletErrorMessage } from '@/ui/utils';
 import { useSendFormReturn } from '@/ui/utils/sendFormReturn';
+import { useSendPlanOverHome } from '@/ui/utils/sendPlanReturn';
 import { isShownWalletGoneError, reconcileWalletReset } from '@/ui/utils/walletReset';
 import { getUiType } from '@/ui/web';
 import { ErrorCodes } from '@qbit/wallet-shared';
@@ -75,6 +76,10 @@ export default function UnlockScreen() {
     };
   }, []);
 
+  // After an unlock that goes Home, the account's open send plan, if it has
+  // one, opens over that Home (useSendPlanOverHome).
+  const sendPlanOverHome = useSendPlanOverHome();
+
   // Outside an approval window, Home and Welcome take this screen's history
   // entry, so Back never returns to the unlock screen of an unlocked wallet.
   // Home goes there once, never over Welcome, and not once this screen has
@@ -101,13 +106,20 @@ export default function UnlockScreen() {
       // After the step back to the send form the page is on the form's entry,
       // and this screen's entry is the next one: a new entry takes its place.
       navigate(routeKey, undefined, undefined, { replace: !(gone && took === '#back') });
+      // Home after an unlock: a screen that has seen the wallet locked. One
+      // that came up unlocked (Back or Forward to it, a restored tab) only
+      // gives way to Home, as a page opened unlocked shows Home.
+      if (routeKey === 'MainScreen' && locksRef.current > 0) {
+        sendPlanOverHome.open();
+      }
     },
-    [navigate]
+    [navigate, sendPlanOverHome]
   );
 
-  // Back to the send form a lock interrupted in this page, for both routes
-  // an unlock takes here; never in an approval window. Its way Home goes
-  // through leaveFor; its step back to the form stays a step back.
+  // Back to the send form, or the send plan's screen, a lock interrupted in
+  // this page, for both routes an unlock takes here; never in an approval
+  // window. Its way Home goes through leaveFor; its step back to the screen
+  // stays a step back.
   const sendFormNavigate = useCallback(
     (to: 'MainScreen' | '#back') => {
       if (to === 'MainScreen') {
@@ -220,6 +232,11 @@ export default function UnlockScreen() {
     // Without a vault, the read has sent the page to Welcome, if still due.
     if (!hasVault) {
       return;
+    }
+    // After this screen's own unlock, the account's send plan opens over Home
+    // without waiting for a hidden page to be shown.
+    if (ownUnlock) {
+      sendPlanOverHome.stopWaiting();
     }
     // Once this screen has gone, it has no wait to end and no route to take.
     if (!goneRef.current && !sendFormReturn.route(ownUnlock)) {
