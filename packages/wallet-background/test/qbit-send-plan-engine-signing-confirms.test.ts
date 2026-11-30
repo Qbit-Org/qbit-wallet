@@ -239,13 +239,34 @@ function sessionOf(planId: string) {
     world.engine as unknown as {
       sessions: Map<
         string,
-        { firstSigning: { resolve: () => void; reject: () => void } | undefined; undoing: boolean }
+        {
+          firstSigning: { resolve: () => void; reject: () => void } | undefined
+          undoing: boolean
+          lookups: Map<string, { at: number; state: string | undefined }>
+        }
       >
     }
   ).sessions
   const session = sessions.get(planId)
   if (!session) throw new Error('no session')
   return session
+}
+
+/**
+ * A lookup of `txid` for the stored plan made from outside its advance, as
+ * a revision's prepare makes them: afresh, whenever it was last read.
+ */
+function lookUpOutside(txid: string): Promise<string | undefined> {
+  const engine = world.engine as unknown as {
+    lookup(
+      record: unknown,
+      session: unknown,
+      txid: string,
+      options: { fresh: boolean }
+    ): Promise<string | undefined>
+  }
+  const planId = stored().id
+  return engine.lookup(qbitSendPlanStore.get(planId), sessionOf(planId), txid, { fresh: true })
 }
 
 /** Blocks confirm what is in the mempool until the plan completes. */
@@ -886,6 +907,145 @@ describe('a pass’s guards, each on its own', () => {
     await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
     await vi.waitFor(() =>
       expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
+    )
+    gate.release()
+    await world.settle()
+    await confirmUntilCompleted()
+    world.assertRecipientGuarantees(review.amount)
+  })
+})
+
+describe('a pass, and what waits for the plans to settle', () => {
+  it('lets a reset’s halt resolve only once a pass whose write was under way has ended', async () => {
+    const { first, gate } = await secondMergeSigning()
+    world.mine([first.txid])
+    // The store takes the pass's write only once `release` is called.
+    const put = qbitSendPlanStore.put.bind(qbitSendPlanStore)
+    const reached = opening()
+    const release = opening()
+    let puts = 0
+    const held: { phase?: string | undefined; first?: string | undefined } = {}
+    vi.spyOn(qbitSendPlanStore, 'put').mockImplementation(async (record, readRevision) => {
+      if (puts++ === 0) {
+        held.phase = record.phase
+        held.first = record.steps[0]?.status
+        reached.open()
+        await release.wait
+      }
+      return put(record, readRevision)
+    })
+    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
+    await reached.wait
+    // The pass is writing the first merge confirmed, the plan signing.
+    expect(held).toEqual({ phase: 'signing', first: 'confirmed' })
+
+    let halted = false
+    const halting = world.engine.halt().then(() => {
+      halted = true
+    })
+    gate.release()
+    await flush()
+    expect(halted).toBe(false)
+
+    release.open()
+    await halting
+    // Nothing of the pass runs or writes once halt resolved.
+    const writes = puts
+    const announced = world.events.length
+    const lookups = lookupsOf(plansHost())
+    await flush()
+    expect(puts).toBe(writes)
+    expect(world.events.length).toBe(announced)
+    expect(lookups(first.txid)).toBe(0)
+  })
+
+  it('lets idle resolve only once a pass under way has ended, its write landed', async () => {
+    const { first, gate } = await secondMergeSigning()
+    world.mine([first.txid])
+    const held = holdFirstLookup('confirmed')
+    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
+    await vi.waitFor(() => expect(held.read).toEqual([first.txid]))
+
+    // The wallet moves to another network: the signing stops before its
+    // next signature, and the advance ends.
+    vi.mocked(preferenceService.getChainType).mockReturnValue(ChainType.QBIT_TESTNET4)
+    gate.release()
+    let settled = false
+    const settling = world.engine.idle().then(() => {
+      settled = true
+    })
+    await flush()
+    expect(settled).toBe(false)
+    expect(world.storedStatuses()).toEqual(['broadcast', 'planned', 'planned'])
+
+    held.answer()
+    await settling
+    // What the pass found was written before idle resolved, and nothing after.
+    expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
+    const revision = storedRevision()
+    const announced = world.events.length
+    await flush()
+    expect(storedRevision()).toBe(revision)
+    expect(world.events.length).toBe(announced)
+    expect(held.read).toEqual([first.txid])
+  })
+
+  it('makes a lookup from outside the advance wait for the pass of a plan waiting to resend a merge, and keeps the later answer', async () => {
+    const { review, gate, first, second } = await secondMergeSigning()
+    // The second merge's broadcast is refused (not sent): the plan waits to
+    // send it again, and its pass reads the first merge before it confirmed.
+    world.refuse.set(second.txid, nodeRejection('mempool min fee not met'))
+    const held = holdFirstLookup('pending')
+    gate.release()
+    await vi.waitFor(() => expect(held.read).toEqual([first.txid]))
+    expect(world.pushed).toContain(second.txid)
+    expect(stored().phase).toBe('signing')
+
+    // The merge confirms, and a lookup from outside the advance asks.
+    world.mine([first.txid])
+    const outside = lookUpOutside(first.txid)
+    await flush()
+    expect(held.read).toEqual([first.txid])
+
+    held.answer()
+    expect(await outside).toBe('confirmed')
+    expect(held.read).toEqual([first.txid, first.txid])
+    // The answer read later is the one kept.
+    expect(sessionOf(stored().id).lookups.get(first.txid)?.state).toBe('confirmed')
+
+    await world.settle()
+    world.refuse.delete(second.txid)
+    await world.tick()
+    await confirmUntilCompleted()
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('makes a pass stop before its next read while a lookup waits for it', async () => {
+    world.fund(300, VALUE)
+    await world.open()
+    const gate = gateSigning(3, 5)
+    const review = await world.review({ target: { kind: 'amount', amount: TWO_MERGES_AMOUNT } })
+    const started = await world.wallet.startQbitSendPlan(review.draftId)
+    if (!started.ok) throw new Error(`start refused: ${started.reason}`)
+    await gate.reached
+    const [first, second] = stored().steps
+    const held = holdFirstLookup()
+    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
+    await vi.waitFor(() => expect(held.read).toEqual([first!.txid]))
+
+    // A lookup from outside the advance waits for the pass, which would
+    // read the second merge next.
+    const outside = lookUpOutside(second!.txid)
+    await flush()
+    held.answer()
+    await outside
+    // It waited for the read under way only: the pass read nothing more.
+    expect(held.read).toEqual([first!.txid, second!.txid])
+
+    // The payment's signature starts a pass of its own a tick later.
+    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
+    await vi.waitFor(() =>
+      expect(held.read).toEqual([first!.txid, second!.txid, first!.txid, second!.txid])
     )
     gate.release()
     await world.settle()
