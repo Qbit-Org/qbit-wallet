@@ -1299,7 +1299,7 @@
     "message": "Transaction wasn't sent"
   },
   "tx_sent_desc": {
-    "message": "Your transaction has been broadcasted successfully, waitting for confirmation."
+    "message": "Your transaction has been broadcasted successfully, waiting for confirmation."
   },
   "tx_sent_title": {
     "message": "Transaction Sent"

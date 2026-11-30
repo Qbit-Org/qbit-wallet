@@ -130,6 +130,13 @@ export type RouteParamList = {
     consolidationMaxInputs?: number
     /** The payment of this completed send plan: leaving the screen removes the plan from the home screen. */
     sendPlanId?: string
+    /**
+     * The stages of that plan, shown all done above the result from the
+     * screen's first paint: the plan they belong to, and how many merge
+     * transactions it had. Missing from an earlier version, which carried
+     * none: the stages then wait for the plan's read.
+     */
+    sendPlanStages?: { planId: string; merges: number }
   }
   TxFailScreen: {
     result: QbitBroadcastFailure

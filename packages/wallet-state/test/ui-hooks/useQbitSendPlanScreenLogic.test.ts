@@ -950,6 +950,7 @@ describe('useQbitSendPlanScreenLogic', () => {
       expect(navigation.replace).toHaveBeenCalledWith('TxSuccessScreen', {
         txid: 'cc'.repeat(32),
         sendPlanId: 'plan-1',
+        sendPlanStages: { planId: 'plan-1', merges: 1 },
       })
     )
     expect(navigation.replace).toHaveBeenCalledTimes(1)
@@ -1324,6 +1325,7 @@ describe('useQbitSendPlanEntryLogic', () => {
     expect(navigation.navigate).toHaveBeenCalledWith('TxSuccessScreen', {
       txid: 'cc'.repeat(32),
       sendPlanId: 'plan-1',
+      sendPlanStages: { planId: 'plan-1', merges: 1 },
     })
   })
 

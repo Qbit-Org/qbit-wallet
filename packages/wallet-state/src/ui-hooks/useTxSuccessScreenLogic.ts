@@ -1,9 +1,16 @@
 import { useEffect, useRef } from 'react'
+import { useStore } from 'react-redux'
 
 import { useI18n, useNavigation, useTools, useWallet } from 'src/context'
 import { useTxExplorerUrl } from 'src/hooks/settings'
 import { useQbitSendPlan } from '../hooks/sendPlan'
+import { isQbitSendPlanUnreadable, qbitSendPlanMerges } from '../utils/qbit-send-plan'
 import { qbitConsolidationRouteContext } from './qbitConsolidationRouteContext'
+import {
+  qbitSendPlanCompletedStages,
+  qbitSendPlanRouteMerges,
+  type QbitSendPlanStage,
+} from './useQbitSendPlanScreenLogic'
 
 export function useTxSuccessScreenLogic() {
   const nav = useNavigation()
@@ -35,13 +42,40 @@ export function useTxSuccessScreenLogic() {
     followed?.phase === 'completed' && followed.paymentTxid
       ? followed.paymentTxid
       : (routeState?.txid ?? '')
+  // The stages the plan went through, all done, above the result. The
+  // followed plan's own read decides them once it lands, and is kept for as
+  // long as the screen shows that plan; until then, or once the plan is
+  // gone or another is read, the screen shows what it was opened with: the
+  // stages its route state carries for this plan, checked as anything from
+  // an earlier version, else none. A plan that reopened, or cannot be read,
+  // shows none, never stages that look pending.
+  const { t } = useI18n()
+  const readMergesRef = useRef<{ planId: string; merges: number } | undefined>(undefined)
+  const followedMerges =
+    followed?.phase === 'completed' && !isQbitSendPlanUnreadable(followed)
+      ? qbitSendPlanMerges(followed).length
+      : undefined
+  if (sendPlanId !== undefined && followedMerges !== undefined) {
+    readMergesRef.current = { planId: sendPlanId, merges: followedMerges }
+  }
+  let stageMerges: number | undefined
+  if (followed !== undefined) {
+    stageMerges = followedMerges
+  } else if (sendPlanId !== undefined) {
+    const read = readMergesRef.current
+    stageMerges =
+      read?.planId === sendPlanId
+        ? read.merges
+        : qbitSendPlanRouteMerges(routeState?.sendPlanStages, sendPlanId)
+  }
+  const sendPlanStages: QbitSendPlanStage[] =
+    stageMerges === undefined ? [] : qbitSendPlanCompletedStages(stageMerges, t)
   // After a consolidation batch, the flag and the batch's size, checked as
   // the confirm and failure screens check what they hand on: route state may
   // come from an earlier version.
   const routeContext = qbitConsolidationRouteContext(routeState)
   const consolidation = routeContext.consolidation === true
   const consolidationMaxInputs = routeContext.consolidationMaxInputs
-  const { t } = useI18n()
   const tools = useTools()
   const wallet = useWallet()
   const txExplorerUrl = useTxExplorerUrl(txid)
@@ -56,20 +90,29 @@ export function useTxSuccessScreenLogic() {
   // `wallet` object, or React running effects twice in development) runs
   // in the same pass, before the check a microtask later, and the screen
   // still shows the plan.
+  // Nor is a lock the user leaving: a screen that goes while the page's
+  // store has the wallet set up and locked was taken away by the lock (the
+  // page is sent to the unlock screen then), and the unlock returns to it.
+  // The store is read as the screen goes.
+  const store = useStore<{ global: { isBooted: boolean; isUnlocked: boolean } }>()
   const shownPlanRef = useRef<string | undefined>(undefined)
   useEffect(() => {
     if (sendPlanId === undefined) return undefined
     shownPlanRef.current = sendPlanId
     return (): void => {
       if (shownPlanRef.current === sendPlanId) shownPlanRef.current = undefined
+      const { isBooted, isUnlocked } = store.getState().global
+      const takenByLock = isBooted && !isUnlocked
       void Promise.resolve()
         .then(() => {
-          if (shownPlanRef.current === sendPlanId || gaveWayRef.current) return undefined
+          if (shownPlanRef.current === sendPlanId || gaveWayRef.current || takenByLock) {
+            return undefined
+          }
           return wallet.dismissQbitSendPlan(sendPlanId)
         })
         .catch(() => undefined)
     }
-  }, [wallet, sendPlanId])
+  }, [wallet, sendPlanId, store])
 
   const onClickExploreTx = () => {
     if (txExplorerUrl) {
@@ -105,6 +148,8 @@ export function useTxSuccessScreenLogic() {
     txid,
     txAction,
     consolidation,
+    /** A send plan's stages, all done; empty for any other payment. */
+    sendPlanStages,
 
     // actions
     onClickExploreTx,

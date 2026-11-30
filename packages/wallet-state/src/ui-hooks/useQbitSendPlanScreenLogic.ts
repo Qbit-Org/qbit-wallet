@@ -51,6 +51,47 @@ export interface QbitSendPlanStage {
   detail?: string
 }
 
+/**
+ * The stages a completed plan with `merges` merge transactions went
+ * through, every one done: the stages its progress screen shows, with
+ * combining only for a plan that had merges, all of them confirmed by the
+ * time its payment was sent.
+ */
+export function qbitSendPlanCompletedStages(merges: number, t: Translate): QbitSendPlanStage[] {
+  const stages: QbitSendPlanStage[] = [
+    { key: 'signing', label: t('send_plan_stage_signing'), state: 'done' },
+  ]
+  if (merges > 0) {
+    stages.push({
+      key: 'combining',
+      label: t('send_plan_stage_combining'),
+      state: 'done',
+      detail: t('send_plan_combine_progress', [String(merges), String(merges)]),
+    })
+  }
+  stages.push(
+    { key: 'paying', label: t('send_plan_stage_paying'), state: 'done' },
+    { key: 'done', label: t('send_plan_stage_done'), state: 'done' }
+  )
+  return stages
+}
+
+/**
+ * The stages `state` carries for the success screen of plan `planId`, as a
+ * count of merges: undefined unless they are for that plan and the count is
+ * a whole number. Route state can come from an earlier version, which
+ * carried none, or from another plan's screen, whose stages are not this
+ * plan's.
+ */
+export function qbitSendPlanRouteMerges(state: unknown, planId: string): number | undefined {
+  if (typeof state !== 'object' || state === null) return undefined
+  const { planId: carriedId, merges } = state as { planId?: unknown; merges?: unknown }
+  if (carriedId !== planId) return undefined
+  return typeof merges === 'number' && Number.isSafeInteger(merges) && merges >= 0
+    ? merges
+    : undefined
+}
+
 export interface QbitSendPlanSigningView {
   /** Signatures done of the total, from 0 to 100. */
   percent: number
@@ -282,6 +323,12 @@ export function useQbitSendPlanScreenLogic(): QbitSendPlanScreenLogic {
   const noPlan = plan === null
   const completedTxid = plan?.phase === 'completed' ? plan.paymentTxid : undefined
   const completedPlanId = plan?.phase === 'completed' ? plan.id : undefined
+  // The success screen shows the stages this screen showed, all done, from
+  // its first paint: a plan that cannot be read shows none here, nor there.
+  const completedMerges =
+    plan?.phase === 'completed' && !isQbitSendPlanUnreadable(plan)
+      ? qbitSendPlanMerges(plan).length
+      : undefined
   useEffect(() => {
     if (leftRef.current) return
     if (noPlan) {
@@ -289,9 +336,15 @@ export function useQbitSendPlanScreenLogic(): QbitSendPlanScreenLogic {
       nav.replace('MainScreen')
     } else if (completedPlanId !== undefined && completedTxid !== undefined) {
       leftRef.current = true
-      nav.replace('TxSuccessScreen', { txid: completedTxid, sendPlanId: completedPlanId })
+      nav.replace('TxSuccessScreen', {
+        txid: completedTxid,
+        sendPlanId: completedPlanId,
+        ...(completedMerges !== undefined
+          ? { sendPlanStages: { planId: completedPlanId, merges: completedMerges } }
+          : {}),
+      })
     }
-  }, [nav, noPlan, completedPlanId, completedTxid])
+  }, [nav, noPlan, completedPlanId, completedTxid, completedMerges])
 
   // The signer's pace, from the counts this page sees change while the plan
   // signs, timed when it sees them.
@@ -558,15 +611,22 @@ export function useQbitSendPlanScreenLogic(): QbitSendPlanScreenLogic {
       ]),
     },
   ]
+  // Combining is under way while the plan waits for its merges, or while
+  // one is in the network or may be. A merge can also confirm while the
+  // plan still signs later ones, or before its payment goes out: combining
+  // stays active then too, until every merge has confirmed. A paused or
+  // cancelling plan with merges only confirmed, signed or not signed is
+  // combining nothing.
+  const combiningActive =
+    plan.phase === 'waiting' ||
+    merges.some(step => step.status === 'broadcast' || step.status === 'unknown') ||
+    ((plan.phase === 'signing' || plan.phase === 'sending') &&
+      merges.some(step => step.status === 'confirmed'))
   if (merges.length > 0) {
     stages.push({
       key: 'combining',
       label: t('send_plan_stage_combining'),
-      state: stageState(
-        combiningDone,
-        plan.phase === 'waiting' ||
-          merges.some(step => step.status === 'broadcast' || step.status === 'unknown')
-      ),
+      state: stageState(combiningDone, combiningActive),
       detail: t('send_plan_combine_progress', [String(mergesConfirmed), String(merges.length)]),
     })
   }

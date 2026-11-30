@@ -28,8 +28,12 @@ export function Layout(props: LayoutProps) {
       shownUnlockedRef.current = true;
     }
     if (isBooted && !isUnlocked && location.href.includes(routes.UnlockScreen.path) === false) {
-      // Whether the unlock may return here: only to a send form shown unlocked.
-      noteRedirectToUnlock(routes.TxCreateScreen.path, store.getState(), shownUnlockedRef.current);
+      // Whether the unlock may return here: only to a send form, or a send
+      // plan's screen, shown unlocked.
+      noteRedirectToUnlock(routes.TxCreateScreen.path, store.getState(), shownUnlockedRef.current, {
+        progress: routes.QbitSendPlanScreen.path,
+        result: routes.TxSuccessScreen.path
+      });
       const basePath = location.href.split('#')[0];
       location[enteringUnlockReplaces() ? 'replace' : 'assign'](`${basePath}#${routes.UnlockScreen.path}`);
       return;
