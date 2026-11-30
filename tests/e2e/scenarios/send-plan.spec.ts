@@ -1,10 +1,10 @@
 import type { Locator, Page, TestInfo } from '@playwright/test'
 
-import { SendPage, SendPlanPage, WalletHomePage } from '../pages'
+import { SendPage, SendPlanPage, SettingsPage, WalletHomePage } from '../pages'
 import { expect, test } from '../fixtures/test'
 import type { ExtensionSession } from '../support/extension-session'
 import type { RegtestController } from '../support/regtest'
-import { onboardNewRegtestWallet } from '../support/wallet-setup'
+import { E2E_PASSWORD, onboardNewRegtestWallet } from '../support/wallet-setup'
 
 // 214 equal outputs, two more than two full merges carry (2 x 106). Sending
 // them all takes two merges of 106 inputs each and a payment of 4 inputs:
@@ -375,4 +375,48 @@ test('G3 send plan: one confirmation combines 214 outputs in two merges, then pa
     ),
     contentType: 'application/json',
   })
+
+  // A lock is not the user leaving "Transaction Sent": the unlock shows the
+  // same payment's result again, with the plan's stages, and the plan stays
+  // until the user leaves that screen. Locked from the background, over a
+  // port of the test's own, as lock.spec.ts locks.
+  const lockFromBackground = async (on: Page) => {
+    await extension.requestWalletController<void>(on, 'lockWallet')
+    expect(await extension.requestWalletController<boolean>(on, 'isUnlocked')).toBe(false)
+  }
+  const expectPlanResult = async (shown: SendPlanPage) => {
+    expect(await shown.successTxid()).toBe(paymentTxid)
+    await expect(shown.stages).toHaveCount(1)
+    await expect(shown.stages).toBeVisible()
+    expect(await shown.stageStates()).toEqual([
+      ['signing', 'done'],
+      ['combining', 'done'],
+      ['paying', 'done'],
+      ['done', 'done'],
+    ])
+  }
+  const reopenedUnlock = new SettingsPage(reopened)
+  await lockFromBackground(reopened)
+  await reopenedUnlock.unlock(E2E_PASSWORD, '/wallet/tx/success')
+  await expectPlanResult(resumed)
+  // Not dismissed by the lock: the background still has the completed plan.
+  expect((await planView(extension, reopened)).phase).toBe('completed')
+
+  // A wallet page opened while locked, once that page has closed: the
+  // unlock goes Home, which opens the plan's result over it, as Home's card
+  // would. Done then ends the plan: Home, with no card.
+  await lockFromBackground(reopened)
+  await reopenedUnlock.waitForUnlock()
+  await reopened.close()
+  const coldStart = await extension.openWallet('/main')
+  await coldStart.setViewportSize(POPUP_VIEWPORT)
+  await new SettingsPage(coldStart).unlock(E2E_PASSWORD, '/wallet/tx/success')
+  const coldResult = new SendPlanPage(coldStart)
+  await expectPlanResult(coldResult)
+  await coldResult.leaveSuccess()
+  await new WalletHomePage(coldStart).waitUntilReady()
+  await expect
+    .poll(() => extension.requestWalletController<PlanView | null>(coldStart, 'getQbitSendPlan'))
+    .toBeNull()
+  await expect(coldResult.resumeCard).toHaveCount(0)
 })
