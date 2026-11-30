@@ -788,7 +788,7 @@ describe('an unlock that goes Home, with a send plan open', () => {
     expect((window.history.state as { usr?: unknown }).usr).toEqual({
       txid: PAYMENT_TXID,
       sendPlanId: 'plan-1',
-      sendPlanStages: { planId: 'plan-1', merges: 1, mergesConfirmed: true }
+      sendPlanStages: { planId: 'plan-1', merges: 1, mergesConfirmed: true, signed: 2 }
     });
     expect(screen.getByTestId('qbit-send-plan-stages')).toBeTruthy();
     await pause(50);

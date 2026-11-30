@@ -268,6 +268,9 @@ export function readQbitSendPlanView(value: unknown): QbitSendPlanView | null | 
   // it: read only as `true`. Without it, a payment paused on its fee with no
   // raise reads as one its funds cannot raise (`qbitSendPlanPauseCopy`).
   if (v.paymentFeeRaiseLimitReached === true) view.paymentFeeRaiseLimitReached = true
+  // Another transaction paid in the plan's place, read only as `true`:
+  // anything else reads as the plan's own payment, as before the field.
+  if (v.paidElsewhere === true) view.paidElsewhere = true
   // The background's run, which orders views (`useQbitSendPlan`), and the
   // digest of the terms shown, which Continue carries back; each only in
   // the form the background makes, and left out otherwise.
@@ -538,6 +541,40 @@ export interface QbitSendPlanCarriedStages {
   merges: number
   /** Every merge has confirmed: only then does the screen count them as confirmed. */
   mergesConfirmed: boolean
+  /**
+   * How many of the plan's listed transactions were signed
+   * (`qbitSendPlanSignedCount`); missing from route state an earlier
+   * version wrote, and then not shown.
+   */
+  signed?: number
+}
+
+/** Statuses of a step that this plan signed: from `signed` on, whatever became of it since. */
+const SIGNED_STEP_STATUSES: readonly QbitSendPlanStepStatus[] = [
+  'signed',
+  'unknown',
+  'broadcast',
+  'confirmed',
+]
+
+/**
+ * How many of `plan`'s listed transactions (its merges and its payment)
+ * this plan signed: those from `signed` on. It counts the transactions the
+ * plan lists now. A version that a fee raise replaced is not listed, and
+ * not counted; a merge replaced by a raise is listed as the version that
+ * confirmed instead, which was signed too. A merge whose broadcast was
+ * found not sent is listed as not signed again, and is not counted. The
+ * payment listed of a plan another transaction paid (`paidElsewhere`) is
+ * that transaction, never signed here, and is not counted either.
+ */
+export function qbitSendPlanSignedCount(
+  plan: Pick<QbitSendPlanView, 'steps' | 'paidElsewhere'>
+): number {
+  return plan.steps.filter(
+    step =>
+      SIGNED_STEP_STATUSES.includes(step.status) &&
+      !(step.kind === 'payment' && plan.paidElsewhere === true)
+  ).length
 }
 
 /**
@@ -546,13 +583,14 @@ export interface QbitSendPlanCarriedStages {
  * card, and an unlock that returns to the plan.
  */
 export function qbitSendPlanCarriedStages(
-  plan: Pick<QbitSendPlanView, 'id' | 'steps'>
+  plan: Pick<QbitSendPlanView, 'id' | 'steps' | 'paidElsewhere'>
 ): QbitSendPlanCarriedStages {
   const merges = qbitSendPlanMerges(plan)
   return {
     planId: plan.id,
     merges: merges.length,
     mergesConfirmed: merges.every(step => step.status === 'confirmed'),
+    signed: qbitSendPlanSignedCount(plan),
   }
 }
 
@@ -561,18 +599,39 @@ export function qbitSendPlanCarriedStages(
  * of plan `planId`: undefined unless they are for that plan and the count
  * of merges is a whole number. Route state can come from an earlier
  * version, which carried no stages, or stages without `mergesConfirmed`:
- * those count no merge as confirmed, since nothing says they all were.
+ * those count no merge as confirmed, since nothing says they all were. A
+ * count of signed transactions is kept only when it is a whole number no
+ * larger than the plan's transactions (its merges and its payment);
+ * otherwise, or missing, none is shown.
  */
 export function readQbitSendPlanCarriedStages(
   state: unknown,
   planId: string
 ): QbitSendPlanCarriedStages | undefined {
   if (typeof state !== 'object' || state === null) return undefined
-  const carried = state as { planId?: unknown; merges?: unknown; mergesConfirmed?: unknown }
+  const carried = state as {
+    planId?: unknown
+    merges?: unknown
+    mergesConfirmed?: unknown
+    signed?: unknown
+  }
   if (carried.planId !== planId) return undefined
-  const { merges } = carried
+  const { merges, signed } = carried
   if (typeof merges !== 'number' || !Number.isSafeInteger(merges) || merges < 0) return undefined
-  return { planId, merges, mergesConfirmed: carried.mergesConfirmed === true }
+  const stages: QbitSendPlanCarriedStages = {
+    planId,
+    merges,
+    mergesConfirmed: carried.mergesConfirmed === true,
+  }
+  if (
+    typeof signed === 'number' &&
+    Number.isSafeInteger(signed) &&
+    signed >= 0 &&
+    signed <= merges + 1
+  ) {
+    stages.signed = signed
+  }
+  return stages
 }
 
 /**

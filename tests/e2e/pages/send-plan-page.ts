@@ -115,6 +115,29 @@ export class SendPlanPage extends ExtensionPageObject {
     return this.byTestId('qbit-send-plan-stages')
   }
 
+  /** The plan's Signing stage: its label, and on the success screen how many transactions were signed. */
+  get signingStage(): Locator {
+    return this.byTestId('qbit-send-plan-stage-signing')
+  }
+
+  /**
+   * "Transaction Sent" on the success screen: in the header bar, then as the
+   * large title under the check mark, in that order.
+   */
+  get successTitles(): Locator {
+    return this.page.getByText('Transaction Sent', { exact: true })
+  }
+
+  /** The success screen's header bar title. */
+  get successHeaderTitle(): Locator {
+    return this.successTitles.first()
+  }
+
+  /** The large title under the success screen's check mark. */
+  get successBodyTitle(): Locator {
+    return this.successTitles.last()
+  }
+
   /**
    * The success screen's link to the explorer, or its copy of the
    * transaction id: the row just before the transaction id's marker.

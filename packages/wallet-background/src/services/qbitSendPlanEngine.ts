@@ -8447,6 +8447,12 @@ export class QbitSendPlanEngine {
       ...(slowMerge ? { slowMerge: true } : {}),
       ...(raiseLimitReached ? { paymentFeeRaiseLimitReached: true } : {}),
       paymentTxid: paidBy ? paidBy.txid : payment.txid,
+      // The listed payment is not the plan's own signed payment exactly when
+      // another transaction paid in its place (`paidBy`, set by
+      // `completeWithPaidBy` and `completeWithLastPaidBy`); a payment found
+      // or confirmed as one of the plan's own versions (`recordFound`,
+      // `completeWithVersion`) leaves it unset.
+      ...(paidBy ? { paidElsewhere: true } : {}),
       createdAt: record.createdAt,
       updatedAt: record.updatedAt,
     }

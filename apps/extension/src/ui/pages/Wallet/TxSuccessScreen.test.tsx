@@ -25,6 +25,8 @@ type MockProps = {
 
 vi.mock('@/ui/components', async () => {
   const React = await import('react');
+  // The real Header: what it draws for the props it is given is what is tested.
+  const { Header } = await vi.importActual<typeof import('@/ui/components/Header')>('@/ui/components/Header');
   const View = ({ children, 'data-testid': testId }: MockProps) =>
     React.createElement('div', { 'data-testid': testId }, children);
   return {
@@ -36,7 +38,7 @@ vi.mock('@/ui/components', async () => {
       React.createElement('div', { 'data-testid': testId, 'data-mt': mt, 'data-gap': gap }, children),
     Content: View,
     Footer: View,
-    Header: () => React.createElement('header'),
+    Header,
     Icon: ({ icon }: MockProps) => React.createElement('i', { 'data-icon': icon }),
     Layout: View,
     Progress: View,
@@ -51,17 +53,17 @@ const TXID = 'ab'.repeat(32);
 const t = (key: string) => key;
 
 const STAGES: QbitSendPlanStage[] = [
-  { key: 'signing', label: 'Signing', state: 'done' },
+  { key: 'signing', label: 'Signing', state: 'done', detail: '3 signed' },
   { key: 'combining', label: 'Combining your funds', state: 'done', detail: '2 of 2 confirmed' },
   { key: 'paying', label: 'Sending the payment', state: 'done' },
   { key: 'done', label: 'Payment sent', state: 'done' }
 ];
 
-function renderScreen(sendPlanStages: QbitSendPlanStage[]) {
+function renderScreen(sendPlanStages: QbitSendPlanStage[], consolidation = false) {
   vi.mocked(useTxSuccessScreenLogic).mockReturnValue({
     txid: TXID,
     txAction: { type: 'explorer', onClick: vi.fn() },
-    consolidation: false,
+    consolidation,
     sendPlanStages,
     onClickExploreTx: vi.fn(),
     onClickDone: vi.fn(),
@@ -89,7 +91,7 @@ describe('TxSuccessScreen', () => {
     expect(container.querySelectorAll('[data-icon="circle-check"]')).toHaveLength(4);
 
     // Above the success icon and the title.
-    const title = screen.getByText('tx_sent_title');
+    const title = bodyTitle();
     expect(box.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     const icon = container.querySelector('[data-icon="success"]');
     expect(icon && box.compareDocumentPosition(icon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -105,7 +107,38 @@ describe('TxSuccessScreen', () => {
     const result = screen.getByTestId('tx-success-txid').parentElement;
     expect(result?.getAttribute('data-mt')).toBe('xxl');
     expect(result?.getAttribute('data-gap')).toBe('xl');
-    expect(screen.getByText('tx_sent_title')).toBeTruthy();
+    expect(bodyTitle()).toBeTruthy();
     expect(screen.getByTestId('tx-success-done-button')).toBeTruthy();
   });
+
+  it('says how many transactions were signed beside Signing', () => {
+    renderScreen(STAGES);
+    const signing = screen.getByTestId('qbit-send-plan-stage-signing');
+    expect(signing.textContent).toBe('Signing3 signed');
+  });
+
+  it.each<[string, QbitSendPlanStage[], boolean]>([
+    ['a send plan', STAGES, false],
+    ['an ordinary payment', [], false],
+    ['a consolidation batch', [], true]
+  ])('titles its header "Transaction Sent" for %s, with no back arrow', (_name, stages, consolidation) => {
+    const { container } = renderScreen(stages, consolidation);
+    expect(screen.getAllByText('tx_sent_title')).toHaveLength(2);
+    // The header's title comes first: above the stages, if any, and the check mark.
+    const [header] = screen.getAllByText('tx_sent_title');
+    const icon = container.querySelector('[data-icon="success"]');
+    expect(icon && header.compareDocumentPosition(icon) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const box = screen.queryByTestId('qbit-send-plan-stages');
+    if (box) expect(header.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByTestId('header-back-button')).toBeNull();
+    // The large title under the check mark stays.
+    expect(bodyTitle()).toBeTruthy();
+    if (consolidation) expect(screen.getByTestId('tx-success-consolidate-button')).toBeTruthy();
+  });
 });
+
+/** The large title under the check mark: the last "tx_sent_title". */
+function bodyTitle(): HTMLElement {
+  const titles = screen.getAllByText('tx_sent_title');
+  return titles[titles.length - 1];
+}

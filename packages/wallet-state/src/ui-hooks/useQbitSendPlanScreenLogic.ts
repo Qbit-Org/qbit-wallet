@@ -58,14 +58,28 @@ export interface QbitSendPlanStage {
  * progress screen shows, with combining only for a plan that had merges.
  * Combining counts its merges as confirmed only when every one has: a plan
  * paid by a transaction made elsewhere completes with its merges as they
- * were, and its combining shows done without a count.
+ * were, and its combining shows done without a count. Signing says how many
+ * of the plan's transactions were signed (`qbitSendPlanSignedCount`).
  */
 export function qbitSendPlanCompletedStages(
-  { merges, mergesConfirmed }: Pick<QbitSendPlanCarriedStages, 'merges' | 'mergesConfirmed'>,
+  {
+    merges,
+    mergesConfirmed,
+    signed,
+  }: Pick<QbitSendPlanCarriedStages, 'merges' | 'mergesConfirmed' | 'signed'>,
   t: Translate
 ): QbitSendPlanStage[] {
   const stages: QbitSendPlanStage[] = [
-    { key: 'signing', label: t('send_plan_stage_signing'), state: 'done' },
+    {
+      key: 'signing',
+      label: t('send_plan_stage_signing'),
+      state: 'done',
+      // How many of its transactions were signed, when that is known and
+      // any were: none is said of a count route state did not carry.
+      ...(signed !== undefined && signed > 0
+        ? { detail: t('send_plan_signed_count', [String(signed)]) }
+        : {}),
+    },
   ]
   if (merges > 0) {
     stages.push({
@@ -321,6 +335,7 @@ export function useQbitSendPlanScreenLogic(): QbitSendPlanScreenLogic {
   const completedStages = plan?.phase === 'completed' ? qbitSendPlanCarriedStages(plan) : undefined
   const completedMerges = completedStages?.merges
   const completedMergesConfirmed = completedStages?.mergesConfirmed
+  const completedSigned = completedStages?.signed
   useEffect(() => {
     if (leftRef.current) return
     if (noPlan) {
@@ -337,12 +352,21 @@ export function useQbitSendPlanScreenLogic(): QbitSendPlanScreenLogic {
                 planId: completedPlanId,
                 merges: completedMerges,
                 mergesConfirmed: completedMergesConfirmed === true,
+                ...(completedSigned !== undefined ? { signed: completedSigned } : {}),
               },
             }
           : {}),
       })
     }
-  }, [nav, noPlan, completedPlanId, completedTxid, completedMerges, completedMergesConfirmed])
+  }, [
+    nav,
+    noPlan,
+    completedPlanId,
+    completedTxid,
+    completedMerges,
+    completedMergesConfirmed,
+    completedSigned,
+  ])
 
   // The signer's pace, from the counts this page sees change while the plan
   // signs, timed when it sees them.
