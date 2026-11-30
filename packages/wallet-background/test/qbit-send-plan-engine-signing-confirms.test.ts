@@ -1200,3 +1200,219 @@ describe('a read of a transaction already out when another is asked for', () => 
     world.assertRecipientGuarantees(review.amount)
   })
 })
+
+describe('a revision’s prepare that finds a merge pending after it was stored confirmed', () => {
+  it('writes nothing over a merge stored confirmed since the prepare read the plan, whatever the order of the reads', async () => {
+    const { review, gate, first } = await unknownFirstMergeSigning()
+    const statuses = statusesStored(first.txid)
+    // The prepare reads the plan (the merge `unknown`) and the merge, and
+    // that read answers `pending` late.
+    const held = holdFirstLookup('pending')
+    const settling = settleOutside()
+    await vi.waitFor(() => expect(held.read).toEqual([first.txid]))
+
+    // Meanwhile the merge is stored confirmed, as anything that found it so
+    // would store it.
+    world.mine([first.txid])
+    const current = qbitSendPlanStore.get(stored().id)!
+    await qbitSendPlanStore.put(
+      {
+        ...current,
+        steps: current.steps.map(step =>
+          step.txid === first.txid ? { ...step, status: 'confirmed' as const } : step
+        ),
+      },
+      current.revision
+    )
+    const revision = storedRevision()
+    held.answer()
+    await settling
+    await flush()
+    expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
+    expect(storedRevision()).toBe(revision)
+    expect(statuses).toEqual(['confirmed'])
+
+    gate.release()
+    await world.settle()
+    await confirmUntilCompleted()
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('writes nothing over a merge whose write as confirmed was still being stored when the prepare’s answer landed', async () => {
+    const { review, gate, first } = await unknownFirstMergeSigning()
+    const statuses = statusesStored(first.txid)
+    const held = holdFirstLookup('pending')
+    const settling = settleOutside()
+    await vi.waitFor(() => expect(held.read).toEqual([first.txid]))
+
+    // The merge is being stored confirmed, the storage write held, when the
+    // prepare’s answer lands: the prepare decides its write on the record
+    // as stored before, and again once that write has landed.
+    world.mine([first.txid])
+    const set = world.storage.set.bind(world.storage)
+    const reached = opening()
+    const release = opening()
+    let sets = 0
+    vi.spyOn(world.storage, 'set').mockImplementation(async (key, value) => {
+      if (sets++ === 0) {
+        reached.open()
+        await release.wait
+      }
+      return set(key, value)
+    })
+    const current = qbitSendPlanStore.get(stored().id)!
+    const confirming = qbitSendPlanStore.put(
+      {
+        ...current,
+        steps: current.steps.map(step =>
+          step.txid === first.txid ? { ...step, status: 'confirmed' as const } : step
+        ),
+      },
+      current.revision
+    )
+    await reached.wait
+    held.answer()
+    await flush()
+    release.open()
+    await confirming
+    await settling
+    await flush()
+    expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
+    expect(storedRevision()).toBe(current.revision + 1)
+    expect(statuses).toEqual(['confirmed'])
+
+    gate.release()
+    await world.settle()
+    await confirmUntilCompleted()
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('still stores a merge confirmed when the prepare finds it so after it was stored sent since', async () => {
+    const { review, gate, first } = await unknownFirstMergeSigning()
+    const statuses = statusesStored(first.txid)
+    const held = holdFirstLookup('confirmed')
+    const settling = settleOutside()
+    await vi.waitFor(() => expect(held.read).toEqual([first.txid]))
+
+    // Meanwhile the merge is stored sent; then it confirms, and the
+    // prepare’s answer says so.
+    const current = qbitSendPlanStore.get(stored().id)!
+    await qbitSendPlanStore.put(
+      {
+        ...current,
+        steps: current.steps.map(step =>
+          step.txid === first.txid ? { ...step, status: 'broadcast' as const } : step
+        ),
+      },
+      current.revision
+    )
+    world.mine([first.txid])
+    held.answer()
+    await settling
+    await flush()
+    expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
+    expect(statuses).toEqual(['broadcast', 'confirmed'])
+
+    gate.release()
+    await world.settle()
+    await confirmUntilCompleted()
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('writes nothing over a merge a pass stored confirmed when the prepare’s later read answers pending', async () => {
+    const { review, gate, first } = await unknownFirstMergeSigning()
+    const statuses = statusesStored(first.txid)
+    world.mine([first.txid])
+    // The pass reads the merge confirmed, its answer held; the read after it
+    // reaches an explorer backend that has not seen the block yet: pending.
+    const host = plansHost()
+    const lookUp = host.lifecycle.bind(host)
+    const passRead = opening()
+    const read: string[] = []
+    vi.spyOn(host, 'lifecycle').mockImplementation(async (chain, txid) => {
+      read.push(txid)
+      if (read.length === 1) {
+        await passRead.wait
+        return 'confirmed'
+      }
+      if (read.length === 2) return 'pending'
+      return lookUp(chain, txid)
+    })
+    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
+    await vi.waitFor(() => expect(read).toEqual([first.txid]))
+
+    // The prepare reads the plan (the merge `unknown`); its lookup waits for
+    // the pass, which stores the merge confirmed, and then reads it.
+    const settling = settleOutside()
+    await flush()
+    passRead.open()
+    await settling
+    await flush()
+    expect(read).toEqual([first.txid, first.txid])
+    expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
+    expect(statuses).toEqual(['confirmed'])
+
+    gate.release()
+    await world.settle()
+    await confirmUntilCompleted()
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('lets a waiting plan keep a merge it found confirmed when a prepare’s read begun earlier answers pending', async () => {
+    world.fund(300, VALUE)
+    await world.open()
+    const host = plansHost()
+    const send = host.broadcast.bind(host)
+    let broadcasts = 0
+    vi.spyOn(host, 'broadcast').mockImplementation(async request => {
+      const result = await send(request)
+      if (broadcasts++ === 0) throw new Error('the answer was lost')
+      return result
+    })
+    // The explorer gives no lookup an answer while the plan signs.
+    const lookUp = host.lifecycle.bind(host)
+    const lifecycle = vi.spyOn(host, 'lifecycle').mockRejectedValue(new Error('no answer'))
+    const review = await world.review({ target: { kind: 'amount', amount: TWO_MERGES_AMOUNT } })
+    const started = await world.wallet.startQbitSendPlan(review.draftId)
+    if (!started.ok) throw new Error(`start refused: ${started.reason}`)
+    await world.settle()
+    expect(stored().phase).toBe('waiting')
+    expect(world.storedStatuses()).toEqual(['unknown', 'broadcast', 'signed'])
+    const first = stored().steps[0]!.txid
+    const statuses = statusesStored(first)
+
+    // A prepare reads the plan (the merge `unknown`) and the merge, before
+    // it confirmed; that read answers late.
+    const released = opening()
+    let held = true
+    lifecycle.mockImplementation(async (chain, txid) => {
+      if (txid === first && held) {
+        held = false
+        const state = await lookUp(chain, txid)
+        await released.wait
+        return state
+      }
+      return lookUp(chain, txid)
+    })
+    await world.tick(QBIT_SEND_PLAN_TICK_MS - 1_000, { settle: false })
+    const settling = settleOutside()
+    await flush()
+    // The merge confirms, and the waiting plan finds it so, its read begun a
+    // second after the prepare's.
+    world.mine([first])
+    await world.tick(1_000)
+    expect(world.storedStatuses()[0]).toBe('confirmed')
+    released.open()
+    await settling
+    await flush()
+    expect(world.storedStatuses()[0]).toBe('confirmed')
+    // The page reads the plan within the tick: the waiting plan rechecks the
+    // merges that confirmed, a few at a time.
+    await world.plan()
+    await world.plan()
+    expect(statuses).toEqual(['confirmed'])
+
+    await confirmUntilCompleted()
+    world.assertRecipientGuarantees(review.amount)
+  })
+})
