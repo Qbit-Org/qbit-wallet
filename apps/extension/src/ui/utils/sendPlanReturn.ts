@@ -149,8 +149,9 @@ export function openSendPlanOverHome(page: SendPlanOpenPage, waitUntilShown: boo
 
   // A lock ends the unlock this opening is for, whether it waits or reads;
   // any other change may be the account the page loads, looked at once the
-  // dispatch that made it is over: nothing opens in the middle of the
-  // dispatches of the page's start-up.
+  // dispatches made in one go with it are over: nothing opens in the middle
+  // of them. The page's start-up may still have reads of its own to make
+  // after that; the plan's screens need none of what those load.
   const unsubscribe = page.subscribe(() => {
     if (state !== 'waiting' && state !== 'reading') return;
     if (!page.isUnlocked()) {
