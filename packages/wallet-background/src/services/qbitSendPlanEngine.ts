@@ -627,6 +627,18 @@ interface PlanSession {
    */
   mergesUnreadAt: number | undefined
   /**
+   * When the last pass over the merges sent, made while the plan signs,
+   * ended: the next waits a tick after it, whichever signature it runs
+   * beside (see `followSentMerges`).
+   */
+  sentMergesReadAt: number | undefined
+  /**
+   * The pass over the merges sent that is under way, if any: one at a time.
+   * A signature ends without waiting for it, and every other lookup of the
+   * plan waits for it to end first (`lookup`).
+   */
+  sentMergesPass: Promise<void> | undefined
+  /**
    * The inputs (outpoint keys) of the plan's steps that this session has
    * checked in one pass before it signed anything of them (see
    * `checkPlanInputs`): the inputs of every step at its first signature,
@@ -1428,8 +1440,9 @@ function actionsOf(
   // paused for anything but a lock (a plan paused by a lock signs on by
   // itself after the unlock). A signing writes the plan with every merge it
   // sends, and a raise starts only on the revision its review read; and a
-  // signing looks up no merge it has sent, so one it shows as slow may have
-  // confirmed long since.
+  // signing looks up the merges it has sent only for what confirmed or was
+  // seen (`reconcileSentMerges`), so the version a merge replaced is settled
+  // only once the plan waits or pauses.
   const settled = record.phase === 'waiting' || (record.phase === 'paused' && reason !== 'locked')
   // Once the payment's bytes left the wallet its inputs never change, so
   // every version of it spends the same ones and at most one confirms: a
@@ -1750,6 +1763,8 @@ function newSession(): PlanSession {
     confirmedCursor: 0,
     paymentInputsCursor: 0,
     mergesUnreadAt: undefined,
+    sentMergesReadAt: undefined,
+    sentMergesPass: undefined,
     checkedInputs: new Set(),
     firstSigning: undefined,
     pageChallengeGone: false,
@@ -5413,7 +5428,9 @@ export class QbitSendPlanEngine {
     // Only merges proven absent (`planned`) are signed or sent here. One
     // whose broadcast had no verdict does not hold up the others: it is
     // looked up while the plan waits, and is never sent blindly again. A
-    // merge signed already goes out again without a key.
+    // merge signed already goes out again without a key. The merges sent
+    // are looked up while a signature is made too (`followSentMerges`), so
+    // one that confirmed shows so before the signing ends.
     const now = this.now()
     if (!paymentMayBeSent(record) && mergesOf(record).some(isVoid)) {
       await this.pause(record.id, 'merge_refused')
@@ -5433,17 +5450,30 @@ export class QbitSendPlanEngine {
         // not confirmed instead: those signatures would be void.
         if (await this.reconcileReplaced(record, session, merge)) return 'again'
         if (!(await this.maySign(record, session))) return 'again'
-        rawtx = await this.signMerge(record, session, index)
+        rawtx = await this.followSentMerges(record.id, session, () =>
+          this.signMerge(record, session, index)
+        )
         if (rawtx === undefined) return 'again'
       }
       await this.sendMerge(record.id, session, merge.txid, rawtx)
       return 'again'
     }
-    if (waitingForResend) return 'idle'
+    if (waitingForResend) {
+      // Nothing is signed or sent until a resend is due: the merges sent
+      // meanwhile are looked up as during a signature, once the pass the
+      // last signature left under way, if any, has ended.
+      while (session.sentMergesPass) await session.sentMergesPass
+      await this.reconcileSentMerges(record.id, session, () =>
+        this.sentMergesPassMayRun(record.id, session)
+      )
+      return 'idle'
+    }
     const payment = paymentOf(record)
     if (payment.status === 'planned') {
       if (!(await this.maySign(record, session))) return 'again'
-      const signed = await this.signPayment(record, session)
+      const signed = await this.followSentMerges(record.id, session, () =>
+        this.signPayment(record, session)
+      )
       if (signed === undefined) return 'again'
       await this.mutate(record.id, current => {
         if (current.phase !== 'signing' || paymentOf(current).status !== 'planned') return undefined
@@ -5459,6 +5489,156 @@ export class QbitSendPlanEngine {
     )
     this.endSigningSegment(session)
     return 'again'
+  }
+
+  /**
+   * Run `signing`, and look up the merges the plan has sent while it runs:
+   * a pass of `reconcileSentMerges` a tick (`QBIT_SEND_PLAN_TICK_MS`) after
+   * the session's last such pass ended, at once when none has, and then a
+   * tick after each pass ends, as a waiting plan is advanced. A merge of 106
+   * inputs takes about as many seconds to sign, and the advance that signs
+   * it does nothing else meanwhile, so lookups made only between signatures
+   * would leave a merge that confirmed shown as sent for that long. The
+   * passes run beside the signature and nothing waits for them before it,
+   * so they neither slow nor stall it. One pass at most a tick, across the
+   * signatures, and `lookup`'s own limit of one request per merge a tick,
+   * keep the explorer's load what every other phase makes; a merge sent just
+   * before a signature is not looked up as it begins. One pass runs at a
+   * time (`PlanSession.sentMergesPass`): a signature that begins while the
+   * last one's pass is still under way starts its own a tick after that one
+   * ends. No pass runs while a start awaits its first signing or undoes
+   * itself (`sentMergesPassMayRun`).
+   *
+   * Resolves as `signing` does, at once: nothing waits for a pass between
+   * the keyring's signature and what is done with it, so a merge is written
+   * ahead and sent (`sendMerge`), and the payment's signed bytes stored,
+   * while a pass may still be under way, and no restart in between can lose
+   * the signature to a slow lookup. A pass's write landing in between is
+   * safe: it changes only the status of a merge sent earlier, forward (the
+   * merge just signed was `planned` when the pass read the plan, and is not
+   * among those it looks up), and every write after a signature is a
+   * `mutate` decided against the record as stored then, so neither write
+   * discards the other. A pass stops before its next lookup once the signing
+   * has ended, so it outlives the signature by one lookup at most, and every
+   * other lookup of the plan waits for it to end first (`lookup`): no answer
+   * it reads lands after one read later, in `lookup`'s record or in the
+   * store. A lock, a cancel, a reset or a removal meanwhile is decided as
+   * without the pass: a pass decides a write only while the plan is signing
+   * in this session (`reconcileSentMerges`). A reset's `halt`, and `idle`,
+   * wait for the plan's advance, which waits for a pass only from its next
+   * lookup on, as for a lookup of its own: never while the plan signs. A
+   * pass's last lookup may then answer after a reset has dropped its
+   * session, and writes nothing.
+   */
+  private async followSentMerges<T>(
+    planId: string,
+    session: PlanSession,
+    signing: () => Promise<T>
+  ): Promise<T> {
+    let signingRuns = true
+    let timer: unknown
+    const going = (): boolean => signingRuns && this.sentMergesPassMayRun(planId, session)
+    const follow = (): void => {
+      timer = undefined
+      if (!signingRuns || !this.sessionStands(planId, session)) return
+      const under = session.sentMergesPass
+      if (under) {
+        void under.then(arm)
+        return
+      }
+      const pass: Promise<void> = this.reconcileSentMerges(planId, session, going)
+        .catch(error =>
+          this.log('Qbit send plan could not look up its merges while signing', error)
+        )
+        .finally(() => {
+          if (session.sentMergesPass === pass) session.sentMergesPass = undefined
+          session.sentMergesReadAt = this.now()
+          arm()
+        })
+      session.sentMergesPass = pass
+    }
+    const arm = (): void => {
+      if (!signingRuns) return
+      const last = session.sentMergesReadAt
+      const wait = last === undefined ? 0 : last + QBIT_SEND_PLAN_TICK_MS - this.now()
+      if (wait > 0) timer = this.timers.setTimeout(follow, wait)
+      else follow()
+    }
+    arm()
+    try {
+      return await signing()
+    } finally {
+      signingRuns = false
+      if (timer !== undefined) this.timers.clearTimeout(timer)
+    }
+  }
+
+  /**
+   * Whether a pass over the merges sent may look up or write for plan
+   * `planId` under `session`: the session is still the plan's, and no start
+   * awaits its first signing (`PlanSession.firstSigning`) or undoes itself
+   * (`PlanSession.undoing`). Such a start undoes only the very record it
+   * wrote, which nothing else may write meanwhile (see `undoStart`,
+   * `undoRevision`).
+   */
+  private sentMergesPassMayRun(planId: string, session: PlanSession): boolean {
+    return (
+      this.sessionStands(planId, session) && session.firstSigning === undefined && !session.undoing
+    )
+  }
+
+  /**
+   * Look up each merge of signing plan `planId` that was sent
+   * (`broadcast`) or whose broadcast had no verdict (`unknown`), in turn
+   * while `going` holds, through `lookup`'s read (`readLifecycle`: the
+   * passes are what `lookup` waits for), and store what the signing may:
+   * a merge found confirmed is `confirmed`, and one with no verdict found
+   * in the network is `broadcast`. Each is written only while the plan is
+   * still signing in this session, with no start awaiting its first signing
+   * or undoing itself (`sentMergesPassMayRun`), and the merge still stands
+   * as it was read (`recordFound` writes it at once, nothing awaited after
+   * that check), so an answer that comes after the plan moved on (another
+   * phase, a cancel, a reset or a removal, a replaced merge, a newer
+   * finding) changes nothing, and none takes a merge back from `confirmed`.
+   * A write that meets a newer revision is decided again by `recordFound`
+   * alone; but while a plan signs nothing else finds a merge confirmed (no
+   * revision is offered, and every other lookup waits for the pass to end,
+   * see `lookup`), so that newer revision cannot hold one this answer would
+   * take back.
+   *
+   * Nothing else is decided here. A lookup without an answer, or one that
+   * misses the merge, changes nothing, and neither does a merge found
+   * pending that the plan shows as sent already. A merge proven absent,
+   * one whose replaced version confirmed instead, or a reorganisation that
+   * took a confirmed one out, is settled once the plan waits or pauses, as
+   * before: a merge proven absent while the plan signs would go back to
+   * `planned`, and the signing would sign or send it again in the middle of
+   * its batch. The payment is sent only once every merge has confirmed, read
+   * again just before (`stepSending`), whatever this shows.
+   */
+  private async reconcileSentMerges(
+    planId: string,
+    session: PlanSession,
+    going: () => boolean
+  ): Promise<void> {
+    const record = this.store.get(planId)
+    if (!record || record.phase !== 'signing') return
+    for (const merge of mergesOf(record)) {
+      if (merge.status !== 'broadcast' && merge.status !== 'unknown') continue
+      if (!going()) return
+      const state = await this.readLifecycle(record, session, merge.txid)
+      if (state !== 'confirmed' && state !== 'pending') continue
+      if (!this.sentMergesPassMayRun(planId, session)) return
+      const current = this.store.get(planId)
+      if (current?.phase !== 'signing') return
+      const step = current.steps.find(item => item.txid === merge.txid)
+      if (!step || step.kind !== 'merge' || isVoid(step)) continue
+      const found =
+        state === 'confirmed'
+          ? step.status === 'broadcast' || step.status === 'unknown'
+          : step.status === 'unknown'
+      if (found) await this.recordFound(planId, merge.txid, state)
+    }
   }
 
   /** Sign merge `index`; its raw bytes, or nothing when the plan paused or moved on. */
@@ -6363,8 +6543,27 @@ export class QbitSendPlanEngine {
    * often it is read: 428 without earlier versions, and 460 (about 31 a
    * second) with 16 earlier versions; and none once that transaction has
    * confirmed. Reopened, it is a paused plan, and the bound above holds.
+   *
+   * A pass over the merges sent that a signature left under way (see
+   * `followSentMerges`) ends first: whatever it reads, and writes from what
+   * it read, lands before this reads, so no answer read earlier lands after
+   * one read later. The advance looks anything up only once a signature
+   * has ended, so for it that wait is one lookup at most, the one the pass
+   * had begun as the signature ended, and the write it makes from it; a
+   * prepare's lookup made while the plan signs may wait for a whole pass.
    */
   private async lookup(
+    record: QbitSendPlanRecord,
+    session: PlanSession,
+    txid: string,
+    { fresh = false }: { fresh?: boolean } = {}
+  ): Promise<'confirmed' | 'pending' | 'gone' | undefined> {
+    while (session.sentMergesPass) await session.sentMergesPass
+    return this.readLifecycle(record, session, txid, { fresh })
+  }
+
+  /** `lookup`'s read itself, which a pass over the merges sent makes without waiting for itself. */
+  private async readLifecycle(
     record: QbitSendPlanRecord,
     session: PlanSession,
     txid: string,
