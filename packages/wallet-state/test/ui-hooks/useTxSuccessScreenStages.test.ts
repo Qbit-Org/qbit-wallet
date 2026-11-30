@@ -116,7 +116,11 @@ describe('the stages on the success screen of a send plan', () => {
   it('shows the stages carried from the plan screen, all done, before the plan is read', async () => {
     vi.useFakeTimers()
     const { result } = renderSuccess(
-      { txid: T, sendPlanId: 'plan-1', sendPlanStages: { planId: 'plan-1', merges: 2 } },
+      {
+        txid: T,
+        sendPlanId: 'plan-1',
+        sendPlanStages: { planId: 'plan-1', merges: 2, mergesConfirmed: true },
+      },
       completedView('plan-1', 2)
     )
     // The first render, before any read has landed.

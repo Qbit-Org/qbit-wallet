@@ -5,8 +5,8 @@ import { useQbitUnit } from '../hooks/settings'
 import {
   isQbitSendPlanUnreadable,
   qbitSendPlanAmount,
+  qbitSendPlanCarriedStages,
   qbitSendPlanCountFormat,
-  qbitSendPlanMerges,
   qbitSendPlanPauseText,
   qbitSendPlanStatusLine,
 } from '../utils/qbit-send-plan'
@@ -75,7 +75,7 @@ export function useQbitSendPlanEntryLogic(): QbitSendPlanEntry | undefined {
   const planId = plan.id
   const paymentTxid = plan.paymentTxid
   const completed = plan.phase === 'completed'
-  const merges = qbitSendPlanMerges(plan).length
+  const sendPlanStages = qbitSendPlanCarriedStages(plan)
   return {
     title,
     status,
@@ -89,7 +89,7 @@ export function useQbitSendPlanEntryLogic(): QbitSendPlanEntry | undefined {
         nav.navigate('TxSuccessScreen', {
           txid: paymentTxid,
           sendPlanId: planId,
-          sendPlanStages: { planId, merges },
+          sendPlanStages,
         })
       } else nav.navigate('QbitSendPlanScreen')
     },

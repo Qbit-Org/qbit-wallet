@@ -148,7 +148,7 @@ describe('a page showing a completed plan whose payment has not confirmed', () =
     expect(harness.navigation.navigate).toHaveBeenLastCalledWith('TxSuccessScreen', {
       txid: T,
       sendPlanId: 'plan-1',
-      sendPlanStages: { planId: 'plan-1', merges: 1 },
+      sendPlanStages: { planId: 'plan-1', merges: 1, mergesConfirmed: true },
     })
 
     harness.wallet.getQbitSendPlan.mockResolvedValue(completedView(T2, 'broadcast', 4))
@@ -157,7 +157,7 @@ describe('a page showing a completed plan whose payment has not confirmed', () =
     expect(harness.navigation.navigate).toHaveBeenLastCalledWith('TxSuccessScreen', {
       txid: T2,
       sendPlanId: 'plan-1',
-      sendPlanStages: { planId: 'plan-1', merges: 1 },
+      sendPlanStages: { planId: 'plan-1', merges: 1, mergesConfirmed: true },
     })
 
     harness.wallet.getQbitSendPlan.mockResolvedValue(reopenedView(5))

@@ -1,4 +1,8 @@
-import { qbitSendPlanMerges, readQbitSendPlanView } from './qbit-send-plan'
+import {
+  qbitSendPlanCarriedStages,
+  readQbitSendPlanView,
+  type QbitSendPlanCarriedStages,
+} from './qbit-send-plan'
 
 /**
  * The screen that shows an open send plan (#188), as the home screen's card
@@ -6,9 +10,9 @@ import { qbitSendPlanMerges, readQbitSendPlanView } from './qbit-send-plan'
  * is paused or is being cancelled, and once the payment went out the
  * "Transaction Sent" screen of that payment, which follows the plan. That
  * screen is opened with the plan's stages (`sendPlanStages`: the plan they
- * belong to and how many merge transactions it had), as the card and the
- * plan's own screen carry them, so it shows them all done from its first
- * paint.
+ * belong to, how many merge transactions it had and whether every one has
+ * confirmed, `qbitSendPlanCarriedStages`), as the card and the plan's own
+ * screen carry them, so it shows them all done from its first paint.
  */
 export type QbitSendPlanShownScreen =
   | { readonly screen: 'QbitSendPlanScreen' }
@@ -17,7 +21,7 @@ export type QbitSendPlanShownScreen =
       readonly state: {
         readonly txid: string
         readonly sendPlanId: string
-        readonly sendPlanStages: { readonly planId: string; readonly merges: number }
+        readonly sendPlanStages: Readonly<QbitSendPlanCarriedStages>
       }
     }
 
@@ -42,7 +46,7 @@ export function qbitSendPlanShownScreen(
       state: {
         txid: plan.paymentTxid,
         sendPlanId: plan.id,
-        sendPlanStages: { planId: plan.id, merges: qbitSendPlanMerges(plan).length },
+        sendPlanStages: qbitSendPlanCarriedStages(plan),
       },
     }
   }

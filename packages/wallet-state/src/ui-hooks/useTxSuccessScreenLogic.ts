@@ -4,13 +4,13 @@ import { useStore } from 'react-redux'
 import { useI18n, useNavigation, useTools, useWallet } from 'src/context'
 import { useTxExplorerUrl } from 'src/hooks/settings'
 import { useQbitSendPlan } from '../hooks/sendPlan'
-import { isQbitSendPlanUnreadable, qbitSendPlanMerges } from '../utils/qbit-send-plan'
-import { qbitConsolidationRouteContext } from './qbitConsolidationRouteContext'
 import {
-  qbitSendPlanCompletedStages,
-  qbitSendPlanRouteMerges,
-  type QbitSendPlanStage,
-} from './useQbitSendPlanScreenLogic'
+  qbitSendPlanCarriedStages,
+  readQbitSendPlanCarriedStages,
+  type QbitSendPlanCarriedStages,
+} from '../utils/qbit-send-plan'
+import { qbitConsolidationRouteContext } from './qbitConsolidationRouteContext'
+import { qbitSendPlanCompletedStages, type QbitSendPlanStage } from './useQbitSendPlanScreenLogic'
 
 export function useTxSuccessScreenLogic() {
   const nav = useNavigation()
@@ -47,29 +47,26 @@ export function useTxSuccessScreenLogic() {
   // long as the screen shows that plan; until then, or once the plan is
   // gone or another is read, the screen shows what it was opened with: the
   // stages its route state carries for this plan, checked as anything from
-  // an earlier version, else none. A plan that reopened, or cannot be read,
-  // shows none, never stages that look pending.
+  // an earlier version, else none. A plan that reopened shows none, never
+  // stages that look pending. Combining counts its merges as confirmed only
+  // when every one has (`QbitSendPlanCarriedStages.mergesConfirmed`).
   const { t } = useI18n()
-  const readMergesRef = useRef<{ planId: string; merges: number } | undefined>(undefined)
-  const followedMerges =
-    followed?.phase === 'completed' && !isQbitSendPlanUnreadable(followed)
-      ? qbitSendPlanMerges(followed).length
-      : undefined
-  if (sendPlanId !== undefined && followedMerges !== undefined) {
-    readMergesRef.current = { planId: sendPlanId, merges: followedMerges }
-  }
-  let stageMerges: number | undefined
+  const readStagesRef = useRef<QbitSendPlanCarriedStages | undefined>(undefined)
+  const followedStages =
+    followed?.phase === 'completed' ? qbitSendPlanCarriedStages(followed) : undefined
+  if (followedStages !== undefined) readStagesRef.current = followedStages
+  let shownStages: QbitSendPlanCarriedStages | undefined
   if (followed !== undefined) {
-    stageMerges = followedMerges
+    shownStages = followedStages
   } else if (sendPlanId !== undefined) {
-    const read = readMergesRef.current
-    stageMerges =
+    const read = readStagesRef.current
+    shownStages =
       read?.planId === sendPlanId
-        ? read.merges
-        : qbitSendPlanRouteMerges(routeState?.sendPlanStages, sendPlanId)
+        ? read
+        : readQbitSendPlanCarriedStages(routeState?.sendPlanStages, sendPlanId)
   }
   const sendPlanStages: QbitSendPlanStage[] =
-    stageMerges === undefined ? [] : qbitSendPlanCompletedStages(stageMerges, t)
+    shownStages === undefined ? [] : qbitSendPlanCompletedStages(shownStages, t)
   // After a consolidation batch, the flag and the batch's size, checked as
   // the confirm and failure screens check what they hand on: route state may
   // come from an earlier version.
