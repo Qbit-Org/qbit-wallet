@@ -5650,17 +5650,14 @@ export class QbitSendPlanEngine {
    * phase, a cancel, a reset or a removal, a replaced merge, a newer
    * finding) changes nothing, and none takes a merge back from `confirmed`.
    * A write that meets a newer revision is decided again by `recordFound`
-   * alone, from the same answer. While a plan signs, only a revision's
-   * prepare begun before it signed can find a merge confirmed beside the
-   * pass (no revision is offered while it signs, and every other lookup
-   * waits for the pass to end, see `lookup`), and the pass makes no read of
-   * a merge beside the prepare's (`readLifecycle`): it waits for the reads
-   * of it out when it reaches the merge to land, each acted on by the
-   * prepare as it lands, and takes the answer of the one begun last. A
-   * retry can still store this answer after a write the prepare made from
-   * another, which takes a merge back from `confirmed` only when the store
-   * takes a write more slowly than the explorer answers a read: that order
-   * is the store's (`mutate`), as for any two writers of a plan.
+   * from the same answer, and a merge found pending is written only while
+   * it is still stored `unknown` as the pass read it (`from`): one stored
+   * confirmed meanwhile, by a revision's prepare begun before the plan
+   * signed (no revision is offered while it signs, and every other lookup
+   * waits for the pass to end, see `lookup`), stays so. The pass makes no
+   * read of a merge beside the prepare's either (`readLifecycle`): it waits
+   * for the reads of it out when it reaches the merge to land, each acted on
+   * by the prepare as it lands, and takes the answer of the one begun last.
    *
    * Nothing else is decided here. A lookup without an answer, or one that
    * misses the merge, changes nothing, and neither does a merge found
@@ -5693,7 +5690,14 @@ export class QbitSendPlanEngine {
         state === 'confirmed'
           ? step.status === 'broadcast' || step.status === 'unknown'
           : step.status === 'unknown'
-      if (found) await this.recordFound(planId, merge.txid, state)
+      if (found) {
+        await this.recordFound(
+          planId,
+          merge.txid,
+          state,
+          state === 'pending' ? { from: step.status } : {}
+        )
+      }
     }
   }
 
@@ -6376,7 +6380,9 @@ export class QbitSendPlanEngine {
       return { success: false, outcome: 'unknown', reason: 'unexpected' }
     }
     if (result.success) {
-      await this.recordFound(planId, txid, 'pending')
+      // Over the `unknown` written ahead only: a merge found confirmed
+      // meanwhile stays so (`recordFound`).
+      await this.recordFound(planId, txid, 'pending', { from: 'unknown' })
     } else if (result.outcome === 'not_sent') {
       await this.mutate(planId, current => {
         const step = current.steps.find(item => item.txid === txid)
@@ -6418,6 +6424,12 @@ export class QbitSendPlanEngine {
    * merge `txid`. A payment found is the plan completed: its signed bytes go.
    * With `from`, a step is written only while it is stored with that status,
    * checked against the record each write is decided on, a retry's too.
+   * Every caller that can find a merge pending names the status it decided
+   * on (`unknown`, or `confirmed` for a waiting plan's recheck of a
+   * reorganisation), so an answer written against a newer revision takes no
+   * merge back from `confirmed` stored since. A carried merge found
+   * confirmed is let go of, and a payment found confirmed is the payment
+   * for good (below), whoever writes later.
    */
   private async recordFound(
     planId: string,
@@ -6516,7 +6528,14 @@ export class QbitSendPlanEngine {
     if (state !== 'gone') {
       const wanted = state === 'confirmed' ? 'confirmed' : 'broadcast'
       if (step.status === wanted) return false
-      await this.recordFound(record.id, step.txid, state)
+      // Over the status read only, `confirmed` too for a reorganisation:
+      // one stored since is decided again at the next advance.
+      await this.recordFound(
+        record.id,
+        step.txid,
+        state,
+        state === 'pending' ? { from: step.status } : {}
+      )
       return true
     }
     if (!this.provenAbsent(session, step.txid)) return false
@@ -7539,7 +7558,12 @@ export class QbitSendPlanEngine {
         if (state !== undefined && state !== 'gone') {
           const wanted = state === 'confirmed' ? 'confirmed' : 'broadcast'
           if (merge.status !== wanted) {
-            await this.recordFound(record.id, merge.txid, state)
+            await this.recordFound(
+              record.id,
+              merge.txid,
+              state,
+              state === 'pending' ? { from: merge.status } : {}
+            )
             continue
           }
         }
@@ -7649,7 +7673,12 @@ export class QbitSendPlanEngine {
       const state = await this.lookup(record, session, item.txid)
       if (state === undefined) continue
       if (state !== 'gone') {
-        await this.recordFound(record.id, item.txid, state)
+        await this.recordFound(
+          record.id,
+          item.txid,
+          state,
+          state === 'pending' ? { from: item.status } : {}
+        )
         changed = true
         continue
       }
