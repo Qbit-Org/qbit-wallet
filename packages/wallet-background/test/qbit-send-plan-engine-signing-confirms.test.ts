@@ -323,6 +323,61 @@ async function unknownFirstMergeSigning() {
   return { review, gate, first: stored().steps[0]! }
 }
 
+/**
+ * From now on, the first write that stores merge `txid` sent over `unknown`
+ * meets a newer revision: just before it lands, a block confirms the merge
+ * and another writer reads it so, afresh, and stores it confirmed; the
+ * write is then decided again on that record. `statuses` lists each status `txid` is stored with from now
+ * on; `phase` is the plan’s phase in the write that met it.
+ */
+function confirmBeforeSentWrite(txid: string): { statuses: string[]; phase?: string } {
+  const put = qbitSendPlanStore.put.bind(qbitSendPlanStore)
+  const met: { statuses: string[]; phase?: string } = { statuses: [] }
+  let last: string | undefined = qbitSendPlanStore
+    .get(stored().id)
+    ?.steps.find(step => step.txid === txid)?.status
+  const note = (written: { steps: { txid: string; status: string }[] }): void => {
+    const status = written.steps.find(step => step.txid === txid)?.status
+    if (status !== undefined && status !== last) met.statuses.push(status)
+    last = status
+  }
+  vi.spyOn(qbitSendPlanStore, 'put').mockImplementation(async (record, readRevision) => {
+    const current = qbitSendPlanStore.get(stored().id)
+    const before = current?.steps.find(step => step.txid === txid)?.status
+    const after = record.steps.find(step => step.txid === txid)?.status
+    if (met.phase === undefined && current && before === 'unknown' && after === 'broadcast') {
+      met.phase = record.phase
+      world.mine([txid])
+      const engine = world.engine as unknown as {
+        readLifecycle(
+          record: unknown,
+          session: unknown,
+          txid: string,
+          options: unknown
+        ): Promise<string | undefined>
+      }
+      expect(
+        await engine.readLifecycle(current, sessionOf(current.id), txid, { fresh: true })
+      ).toBe('confirmed')
+      note(
+        await put(
+          {
+            ...current,
+            steps: current.steps.map(step =>
+              step.txid === txid ? { ...step, status: 'confirmed' as const } : step
+            ),
+          },
+          current.revision
+        )
+      )
+    }
+    const written = await put(record, readRevision)
+    note(written)
+    return written
+  })
+  return met
+}
+
 /** Blocks confirm what is in the mempool until the plan completes. */
 async function confirmUntilCompleted(): Promise<void> {
   for (let round = 0; round < 12 && stored().phase !== 'completed'; round++) {
@@ -1414,5 +1469,99 @@ describe('a revision’s prepare that finds a merge pending after it was stored 
 
     await confirmUntilCompleted()
     world.assertRecipientGuarantees(review.amount)
+  })
+})
+
+describe('a merge found pending, its write decided again on a newer revision', () => {
+  it('a pass stores nothing over a merge stored confirmed while its write was on its way', async () => {
+    const { review, gate, first } = await unknownFirstMergeSigning()
+    const met = confirmBeforeSentWrite(first.txid)
+    // A tick later the pass looks the merge up: in the network, not yet in
+    // a block.
+    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
+    await vi.waitFor(() => expect(met.phase).toBe('signing'))
+    await flush()
+    expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
+    expect(met.statuses).toEqual(['confirmed'])
+
+    gate.release()
+    await world.settle()
+    await confirmUntilCompleted()
+    expect(met.statuses).toEqual(['confirmed'])
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('a broadcast accepted stores nothing over its merge stored confirmed meanwhile', async () => {
+    const { review, gate, second } = await secondMergeSigning()
+    const met = confirmBeforeSentWrite(second.txid)
+    gate.release()
+    await vi.waitFor(() => expect(met.phase).toBe('signing'))
+    await world.settle()
+    expect(world.storedStatuses().slice(0, 2)).toEqual(['broadcast', 'confirmed'])
+    expect(met.statuses).toEqual(['unknown', 'confirmed'])
+
+    await confirmUntilCompleted()
+    expect(met.statuses).toEqual(['unknown', 'confirmed'])
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('a paused plan stores nothing over a merge stored confirmed while its write was on its way', async () => {
+    const { review, gate, first } = await unknownFirstMergeSigning()
+    const met = confirmBeforeSentWrite(first.txid)
+    await world.wallet.lockWallet()
+    gate.release()
+    await vi.waitFor(() => expect(met.phase).toBe('paused'))
+    await world.settle()
+    expect(stored().phase).toBe('paused')
+    expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
+    expect(met.statuses).toEqual(['confirmed'])
+
+    await world.unlock()
+    await confirmUntilCompleted()
+    expect(met.statuses).toEqual(['confirmed'])
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('a waiting plan stores nothing over a merge stored confirmed while its write was on its way', async () => {
+    world.fund(300, VALUE)
+    await world.open()
+    const host = plansHost()
+    const send = host.broadcast.bind(host)
+    let broadcasts = 0
+    vi.spyOn(host, 'broadcast').mockImplementation(async request => {
+      const result = await send(request)
+      if (broadcasts++ === 0) throw new Error('the answer was lost')
+      return result
+    })
+    // The explorer gives no lookup an answer while the plan signs.
+    const lifecycle = vi.spyOn(host, 'lifecycle').mockRejectedValue(new Error('no answer'))
+    const review = await world.review({ target: { kind: 'amount', amount: TWO_MERGES_AMOUNT } })
+    const started = await world.wallet.startQbitSendPlan(review.draftId)
+    if (!started.ok) throw new Error(`start refused: ${started.reason}`)
+    await world.settle()
+    expect(stored().phase).toBe('waiting')
+    expect(world.storedStatuses()).toEqual(['unknown', 'broadcast', 'signed'])
+    const first = stored().steps[0]!.txid
+    const met = confirmBeforeSentWrite(first)
+
+    lifecycle.mockRestore()
+    await world.tick()
+    expect(met.phase).toBe('waiting')
+    expect(world.storedStatuses()[0]).toBe('confirmed')
+    expect(met.statuses).toEqual(['confirmed'])
+
+    await confirmUntilCompleted()
+    expect(met.statuses).toEqual(['confirmed'])
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('a cancelling plan stores nothing over a merge stored confirmed while its write was on its way', async () => {
+    const { gate, first } = await unknownFirstMergeSigning()
+    const met = confirmBeforeSentWrite(first.txid)
+    await world.wallet.cancelQbitSendPlan(stored().id)
+    gate.release()
+    await vi.waitFor(() => expect(met.phase).toBe('cancelling'))
+    await world.settle()
+    expect(met.statuses).toEqual(['confirmed'])
   })
 })
