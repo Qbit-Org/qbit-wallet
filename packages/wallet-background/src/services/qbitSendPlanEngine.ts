@@ -599,6 +599,12 @@ interface PlanSession {
    * of it is answered from here (see `lookup`).
    */
   lookups: Map<string, { at: number; state: 'confirmed' | 'pending' | 'gone' | undefined }>
+  /**
+   * By txid: the lifecycle reads of it that are out, in the order they
+   * began, each until it lands; a pass makes none beside them (see
+   * `readLifecycle`).
+   */
+  reading: Map<string, Set<Promise<'confirmed' | 'pending' | 'gone' | undefined>>>
   /** By txid: the last outspends read of it, as `lookups` keeps lifecycle reads. */
   outspends: Map<string, { at: number; spenders: (string | undefined)[] | undefined }>
   /**
@@ -1761,6 +1767,7 @@ function newSession(): PlanSession {
     seen: new Map(),
     missed: new Map(),
     lookups: new Map(),
+    reading: new Map(),
     outspends: new Map(),
     spenderReads: new Map(),
     notSent: new Map(),
@@ -5531,12 +5538,13 @@ export class QbitSendPlanEngine {
    * among those it looks up), and every write after a signature is a
    * `mutate` decided against the record as stored then, so neither write
    * discards the other. A pass stops before its next lookup once the signing
-   * has ended, so it outlives the signature by one lookup at most, and every
-   * other lookup of the plan waits for it to end first (`lookup`): no answer
-   * it reads lands after one read later, in `lookup`'s record or in the
-   * store. A lock, a cancel, a reset or a removal meanwhile is decided as
-   * without the pass: a pass decides a write only while the plan is signing
-   * in this session (`reconcileSentMerges`).
+   * has ended, so it outlives the signature by one lookup at most; every
+   * other lookup of the plan waits for it to end first (`lookup`), and a
+   * read out when the pass reaches a merge is the pass's read too
+   * (`readLifecycle`): no answer it reads lands after one read later, in
+   * `lookup`'s record or in the store. A lock, a cancel, a reset or a
+   * removal meanwhile is decided as without the pass: a pass decides a write
+   * only while the plan is signing in this session (`reconcileSentMerges`).
    *
    * A reset's `halt`, and `idle`, wait for the pass under way as for an
    * advance (`runSentMergesPass`), never for a signature: what is left of it,
@@ -5636,10 +5644,17 @@ export class QbitSendPlanEngine {
    * phase, a cancel, a reset or a removal, a replaced merge, a newer
    * finding) changes nothing, and none takes a merge back from `confirmed`.
    * A write that meets a newer revision is decided again by `recordFound`
-   * alone; but while a plan signs nothing else finds a merge confirmed (no
-   * revision is offered, and every other lookup waits for the pass to end,
-   * see `lookup`), so that newer revision cannot hold one this answer would
-   * take back.
+   * alone, from the same answer. While a plan signs, only a revision's
+   * prepare begun before it signed can find a merge confirmed beside the
+   * pass (no revision is offered while it signs, and every other lookup
+   * waits for the pass to end, see `lookup`), and the pass makes no read of
+   * a merge beside the prepare's (`readLifecycle`): it waits for the reads
+   * of it out when it reaches the merge to land, each acted on by the
+   * prepare as it lands, and takes the answer of the one begun last. A
+   * retry can still store this answer after a write the prepare made from
+   * another, which takes a merge back from `confirmed` only when the store
+   * takes a write more slowly than the explorer answers a read: that order
+   * is the store's (`mutate`), as for any two writers of a plan.
    *
    * Nothing else is decided here. A lookup without an answer, or one that
    * misses the merge, changes nothing, and neither does a merge found
@@ -5661,7 +5676,7 @@ export class QbitSendPlanEngine {
     for (const merge of mergesOf(record)) {
       if (merge.status !== 'broadcast' && merge.status !== 'unknown') continue
       if (!going() || session.sentMergesPassWaiters > 0) return
-      const state = await this.readLifecycle(record, session, merge.txid)
+      const state = await this.readLifecycle(record, session, merge.txid, { joining: true })
       if (state !== 'confirmed' && state !== 'pending') continue
       if (!this.sentMergesPassMayRun(planId, session)) return
       const current = this.store.get(planId)
@@ -6589,7 +6604,10 @@ export class QbitSendPlanEngine {
    * a signature has ended (the pass then stops before its next read anyway);
    * and, outside the advance, a revision's prepare (`settleBeforeRevision`
    * and what it reads after), refused while the plan signs (`assertOffered`)
-   * but able to reach a lookup once the plan has begun signing since.
+   * but able to reach a lookup once the plan has begun signing since. The
+   * other way round, a pass that begins while this lookup's read is out
+   * waits for nothing here, and makes no read of the transaction beside it:
+   * that read is the pass's too (`readLifecycle`).
    */
   private async lookup(
     record: QbitSendPlanRecord,
@@ -6608,26 +6626,70 @@ export class QbitSendPlanEngine {
     return this.readLifecycle(record, session, txid, { fresh })
   }
 
-  /** `lookup`'s read itself, which a pass over the merges sent makes without waiting for itself. */
+  /**
+   * `lookup`'s read itself, which a pass over the merges sent makes without
+   * waiting for itself (`joining`).
+   *
+   * Every request made is one of `session`'s reads of `txid` that are out
+   * (`PlanSession.reading`) until it lands. A pass's read (`joining`) makes
+   * no request beside them: the reads of `txid` out when it is asked are
+   * the pass's too, and it waits for every one of them to land and takes
+   * the answer of the one begun last, so that none read earlier lands after
+   * the answer the pass acts on. Only a revision's prepare begun before the
+   * plan signed can have one out then: the advance's own lookups end before
+   * it starts a pass, and a lookup asked while a pass is under way waits for
+   * it (see `lookup`). A lookup makes its own request, as before. The throttle (`PlanSession.lookups`) and the runs of misses are
+   * as before, each read noted once whoever takes its answer, and a pass
+   * that takes the answer of reads out makes no request.
+   */
   private async readLifecycle(
     record: QbitSendPlanRecord,
     session: PlanSession,
     txid: string,
-    { fresh = false }: { fresh?: boolean } = {}
+    { fresh = false, joining = false }: { fresh?: boolean; joining?: boolean } = {}
   ): Promise<'confirmed' | 'pending' | 'gone' | undefined> {
     const known = session.lookups.get(txid)
     if (!fresh && known && this.now() - known.at < QBIT_SEND_PLAN_TICK_MS) return known.state
-    let state: 'confirmed' | 'pending' | 'gone' | undefined
-    const at = this.now()
-    try {
-      state = await this.host.lifecycle(record.chain, txid)
-    } catch {
-      state = undefined
+    const out = joining ? session.reading.get(txid) : undefined
+    if (out !== undefined) {
+      const answers = await Promise.all([...out])
+      return answers[answers.length - 1]
     }
-    session.lookups.set(txid, { at, state })
-    if (state === 'gone') this.noteMiss(session, txid, at)
-    else if (state !== undefined) this.noteSeen(session, txid)
-    return state
+    return this.requestLifecycle(record, session, txid)
+  }
+
+  /**
+   * Ask the explorer where `txid` stands, as one of `session`'s reads of it
+   * that are out (`PlanSession.reading`) until the answer lands; then,
+   * before anyone who asked hears it, the read is no longer out and its
+   * answer is the last read of `txid` (`PlanSession.lookups`), with the run
+   * of misses noted. Never rejects: a read that fails has no answer.
+   */
+  private requestLifecycle(
+    record: QbitSendPlanRecord,
+    session: PlanSession,
+    txid: string
+  ): Promise<'confirmed' | 'pending' | 'gone' | undefined> {
+    const at = this.now()
+    const asked = (async (): Promise<'confirmed' | 'pending' | 'gone' | undefined> => {
+      try {
+        return await this.host.lifecycle(record.chain, txid)
+      } catch {
+        return undefined
+      }
+    })()
+    const out = session.reading.get(txid) ?? new Set()
+    const read = asked.then(state => {
+      out.delete(read)
+      if (out.size === 0) session.reading.delete(txid)
+      session.lookups.set(txid, { at, state })
+      if (state === 'gone') this.noteMiss(session, txid, at)
+      else if (state !== undefined) this.noteSeen(session, txid)
+      return state
+    })
+    out.add(read)
+    session.reading.set(txid, out)
+    return read
   }
 
   /** `txid` was dispatched or found in the network now: any run of misses is over. */
