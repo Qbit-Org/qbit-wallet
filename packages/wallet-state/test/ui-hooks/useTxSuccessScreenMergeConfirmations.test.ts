@@ -155,7 +155,7 @@ describe('the merges "Transaction Sent" counts as confirmed', () => {
         ['confirmed', 'signed'],
       ] as QbitSendPlanStepStatus[][]) {
         const route = await open(completedView(merges))
-        expect(route.sendPlanStages).toEqual({
+        expect(route.sendPlanStages).toMatchObject({
           planId: 'plan-1',
           merges: 2,
           mergesConfirmed: false,
@@ -168,7 +168,11 @@ describe('the merges "Transaction Sent" counts as confirmed', () => {
 
     it('counts the merges when every one has confirmed', async () => {
       const route = await open(completedView(['confirmed', 'confirmed']))
-      expect(route.sendPlanStages).toEqual({ planId: 'plan-1', merges: 2, mergesConfirmed: true })
+      expect(route.sendPlanStages).toMatchObject({
+        planId: 'plan-1',
+        merges: 2,
+        mergesConfirmed: true,
+      })
       const stages = firstPaintStages(route)
       expect(summary(stages)).toEqual(ALL_DONE)
       expect(combiningDetail(stages)).toBe('send_plan_combine_progress:2,2')

@@ -25,7 +25,7 @@ describe('qbitSendPlanShownScreen', () => {
         sendPlanId: 'plan-1',
         // The plan's stages, for the success screen's first paint: this plan
         // had one merge, not confirmed (planned), so not counted as confirmed.
-        sendPlanStages: { planId: 'plan-1', merges: 1, mergesConfirmed: false },
+        sendPlanStages: { planId: 'plan-1', merges: 1, mergesConfirmed: false, signed: 0 },
       },
     })
   })
@@ -51,7 +51,7 @@ describe('qbitSendPlanShownScreen', () => {
       state: {
         txid: 'ee'.repeat(32),
         sendPlanId: 'plan-1',
-        sendPlanStages: { planId: 'plan-1', merges: 0, mergesConfirmed: true },
+        sendPlanStages: { planId: 'plan-1', merges: 0, mergesConfirmed: true, signed: 1 },
       },
     })
   })

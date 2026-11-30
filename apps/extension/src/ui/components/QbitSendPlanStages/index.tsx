@@ -14,13 +14,19 @@ function StageIcon({ state }: { state: QbitSendPlanStage['state'] }) {
  * progress screen and the success screen of its payment show them. While
  * the plan signs, `signing` says how far it has got, under the signing
  * stage. Nothing is drawn without stages.
+ *
+ * The signing stage's detail is drawn beside it only with
+ * `showSigningDetail`, as the success screen asks: the progress screen
+ * says how far signing got under the stage instead.
  */
 export function QbitSendPlanStages({
   stages,
-  signing
+  signing,
+  showSigningDetail = false
 }: {
   stages: QbitSendPlanStage[];
   signing?: QbitSendPlanSigningView;
+  showSigningDetail?: boolean;
 }) {
   if (stages.length === 0) return null;
   return (
@@ -39,7 +45,9 @@ export function QbitSendPlanStages({
                   color={stage.state === 'pending' ? 'textDim' : 'text'}
                 />
               </Row>
-              {stage.detail && stage.key !== 'signing' ? <Text text={stage.detail} size="xs" color="textDim" /> : null}
+              {stage.detail && (stage.key !== 'signing' || showSigningDetail) ? (
+                <Text text={stage.detail} size="xs" color="textDim" />
+              ) : null}
             </Row>
             {stage.key === 'signing' && signing ? (
               <Column gap="sm" fullX>

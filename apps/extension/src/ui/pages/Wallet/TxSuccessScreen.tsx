@@ -13,10 +13,10 @@ export default function TxSuccessScreen() {
 
   return (
     <Layout>
-      <Header />
+      <Header title={t('tx_sent_title')} />
 
       <Content style={{ gap: spacing.small }}>
-        {planStages ? <QbitSendPlanStages stages={sendPlanStages} /> : null}
+        {planStages ? <QbitSendPlanStages stages={sendPlanStages} showSigningDetail /> : null}
         <Column justifyCenter mt={planStages ? 'md' : 'xxl'} gap={planStages ? 'lg' : 'xl'}>
           <Row justifyCenter>
             <Icon icon="success" size={50} style={{ alignSelf: 'center' }} />

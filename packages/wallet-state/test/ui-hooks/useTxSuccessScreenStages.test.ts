@@ -138,7 +138,8 @@ describe('the stages on the success screen of a send plan', () => {
     )
     expect(result.current.sendPlanStages).toEqual(ALL_DONE_WITHOUT_MERGES)
     await reads(0)
-    expect(result.current.sendPlanStages).toEqual(ALL_DONE_WITHOUT_MERGES)
+    // The plan's read adds how many transactions were signed beside Signing.
+    expect(result.current.sendPlanStages).toMatchObject(ALL_DONE_WITHOUT_MERGES)
   })
 
   it('shows none for an ordinary send or a consolidation batch, and reads no plan', async () => {

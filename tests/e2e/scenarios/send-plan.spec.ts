@@ -286,11 +286,20 @@ test('G3 send plan: one confirmation combines 214 outputs in two merges, then pa
   ])
   await expect(resumed.stages).toContainText('Payment sent')
   await expect(resumed.stages).toContainText('2 of 2 confirmed')
-  const sentTitle = reopened.getByText('Transaction Sent', { exact: true })
+  // Beside Signing, how many of the plan's transactions were signed: both
+  // merges and the payment.
+  await expect(resumed.signingStage).toHaveText(/^\s*Signing\s*3 signed\s*$/)
+  // "Transaction Sent" twice: the header bar, above the stages, and the
+  // large title under the check mark, below them.
+  await expect(resumed.successTitles).toHaveCount(2)
+  const sentTitle = resumed.successBodyTitle
+  const headerBox = await resumed.successHeaderTitle.boundingBox()
   const stagesBox = await resumed.stages.boundingBox()
   const titleBox = await sentTitle.boundingBox()
+  expect(headerBox && stagesBox && headerBox.y + headerBox.height <= stagesBox.y).toBe(true)
   expect(stagesBox && titleBox && stagesBox.y + stagesBox.height <= titleBox.y).toBe(true)
   await expectAboveTheFold(testInfo, reopened, 'success', [
+    resumed.successHeaderTitle,
     resumed.stages,
     sentTitle,
     resumed.successTxAction,
@@ -394,6 +403,9 @@ test('G3 send plan: one confirmation combines 214 outputs in two merges, then pa
       ['paying', 'done'],
       ['done', 'done'],
     ])
+    await expect(shown.signingStage).toHaveText(/^\s*Signing\s*3 signed\s*$/)
+    await expect(shown.successTitles).toHaveCount(2)
+    await expect(shown.successHeaderTitle).toBeInViewport({ ratio: 1 })
   }
   const reopenedUnlock = new SettingsPage(reopened)
   await lockFromBackground(reopened)
