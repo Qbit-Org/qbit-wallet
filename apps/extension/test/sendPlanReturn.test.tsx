@@ -751,6 +751,14 @@ describe('an unlock that goes Home, with a send plan open', () => {
     await unlockHere();
 
     await expectPlanResult(PAYMENT_TXID);
+    // Opened as Home's card opens it, with the plan's stages (one merge), so
+    // the screen shows them all done from its first paint.
+    expect((window.history.state as { usr?: unknown }).usr).toEqual({
+      txid: PAYMENT_TXID,
+      sendPlanId: 'plan-1',
+      sendPlanStages: { planId: 'plan-1', merges: 1 }
+    });
+    expect(screen.getByTestId('qbit-send-plan-stages')).toBeTruthy();
     await pause(50);
     expect(background.wallet.dismissQbitSendPlan).not.toHaveBeenCalled();
 

@@ -20,7 +20,38 @@ describe('qbitSendPlanShownScreen', () => {
 
     expect(qbitSendPlanShownScreen(plan, PLAN_CHAIN, PLAN_ACCOUNT)).toEqual({
       screen: 'TxSuccessScreen',
-      state: { txid: 'ee'.repeat(32), sendPlanId: 'plan-1' },
+      state: {
+        txid: 'ee'.repeat(32),
+        sendPlanId: 'plan-1',
+        // The plan's stages, for the success screen's first paint: this plan had one merge.
+        sendPlanStages: { planId: 'plan-1', merges: 1 },
+      },
+    })
+  })
+
+  it('carries the stages of a completed plan without merges as none to combine', () => {
+    const plan = planView({
+      phase: 'completed',
+      sent: true,
+      paymentTxid: 'ee'.repeat(32),
+      steps: [
+        {
+          kind: 'payment',
+          txid: 'ee'.repeat(32),
+          inputCount: 50,
+          fee: 190_000,
+          status: 'confirmed',
+        },
+      ],
+    })
+
+    expect(qbitSendPlanShownScreen(plan, PLAN_CHAIN, PLAN_ACCOUNT)).toEqual({
+      screen: 'TxSuccessScreen',
+      state: {
+        txid: 'ee'.repeat(32),
+        sendPlanId: 'plan-1',
+        sendPlanStages: { planId: 'plan-1', merges: 0 },
+      },
     })
   })
 
