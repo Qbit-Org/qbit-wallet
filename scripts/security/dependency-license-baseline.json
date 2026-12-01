@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "source": "reviewed package metadata for every sha512-bound pnpm-lock.yaml name@version identity",
-  "lockfileSha256": "49d170ada58f0419a29181e94a8cd557283fc683c2fae46323c787d9642843dc",
+  "lockfileSha256": "c7571c52073dab5ab9af6f93426f0964573f7b23629be5a7522209fb74b814d2",
   "packageCount": 2064,
   "packages": {
     "@acemir/cssom@0.9.31": "MIT",
@@ -814,7 +814,7 @@
     "create-hash@1.2.0": "MIT",
     "create-hmac@1.1.7": "MIT",
     "cross-env@7.0.3": "MIT",
-    "cross-spawn@7.0.6": "MIT",
+    "cross-spawn@7.1.2": "MIT",
     "crypto-browserify@3.12.1": "MIT",
     "css-blank-pseudo@2.0.0": "CC0-1.0",
     "css-declaration-sorter@7.4.0": "ISC",
