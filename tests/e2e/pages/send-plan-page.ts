@@ -110,6 +110,54 @@ export class SendPlanPage extends ExtensionPageObject {
     return this.byTestId('tx-success-txid')
   }
 
+  /** The plan's stages, on the progress screen and above the success screen's result. */
+  get stages(): Locator {
+    return this.byTestId('qbit-send-plan-stages')
+  }
+
+  /** The plan's Signing stage: its label, and on the success screen how many transactions were signed. */
+  get signingStage(): Locator {
+    return this.byTestId('qbit-send-plan-stage-signing')
+  }
+
+  /**
+   * "Transaction Sent" on the success screen: in the header bar, then as the
+   * large title under the check mark, in that order.
+   */
+  get successTitles(): Locator {
+    return this.page.getByText('Transaction Sent', { exact: true })
+  }
+
+  /** The success screen's header bar title. */
+  get successHeaderTitle(): Locator {
+    return this.successTitles.first()
+  }
+
+  /** The large title under the success screen's check mark. */
+  get successBodyTitle(): Locator {
+    return this.successTitles.last()
+  }
+
+  /**
+   * The success screen's link to the explorer, or its copy of the
+   * transaction id: the row just before the transaction id's marker.
+   */
+  get successTxAction(): Locator {
+    return this.successTxidMarker.locator('xpath=preceding-sibling::*[1]')
+  }
+
+  /** Each stage shown, in order, as its key and state. */
+  async stageStates(): Promise<[string, string][]> {
+    return this.stages
+      .locator('[data-testid^="qbit-send-plan-stage-"][data-testid$="-state"]')
+      .evaluateAll(markers =>
+        markers.map(marker => [
+          (marker.getAttribute('data-testid') ?? '').replace(/^qbit-send-plan-stage-|-state$/g, ''),
+          marker.getAttribute('data-state') ?? '',
+        ])
+      ) as Promise<[string, string][]>
+  }
+
   async readNotice(): Promise<SendPlanNotice> {
     await expect(this.notice).toBeVisible()
     const leftBehind = this.byTestId('tx-send-plan-left-behind')
@@ -173,6 +221,16 @@ export class SendPlanPage extends ExtensionPageObject {
     await this.clickTestId('qbit-send-plan-resume-button')
     await this.waitForHashRoute('/wallet/tx/plan')
     await expect(this.progress).toBeVisible()
+  }
+
+  get successDoneButton(): Locator {
+    return this.byTestId('tx-success-done-button')
+  }
+
+  /** Done on the success screen: the user leaves it, which ends a plan it shows, for Home. */
+  async leaveSuccess(): Promise<void> {
+    await this.successDoneButton.click()
+    await this.waitForHashRoute('/main')
   }
 
   /** The success screen's transaction id, once the progress screen hands over to it. */

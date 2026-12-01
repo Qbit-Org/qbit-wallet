@@ -2013,7 +2013,7 @@
     "message": "付款"
   },
   "send_plan_to": {
-    "message": "收款地址 $1"
+    "message": "收款地址：$1"
   },
   "send_plan_fee_summary": {
     "message": "手續費總計：$1 $2（$3 bit/vB）"
@@ -2035,6 +2035,9 @@
   },
   "send_plan_combine_progress": {
     "message": "已確認 $1 / $2 筆"
+  },
+  "send_plan_signed_count": {
+    "message": "已簽署 $1 筆"
   },
   "send_plan_signing_close_note": {
     "message": "您可以關閉此視窗，簽署仍會繼續。鎖定錢包會暫停簽署。"

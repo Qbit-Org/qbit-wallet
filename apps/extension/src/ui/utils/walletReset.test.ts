@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { BUS_METHODS, ErrorCodes, THEME_MODE_STORAGE_KEY } from '@qbit/wallet-shared';
+import { BUS_METHODS, ErrorCodes, type QbitSendPlanView, THEME_MODE_STORAGE_KEY } from '@qbit/wallet-shared';
+import { ChainType } from '@qbit/wallet-types';
 
 import {
   beginWalletIdRecovery,
@@ -40,6 +41,7 @@ import {
   WALLET_REPLACED_LANDING_HASH,
   type WalletResetHandler
 } from './walletReset';
+import { openSendPlanOverHome } from './sendPlanReturn';
 
 const bus = vi.hoisted(() => {
   const listeners = new Map<string, Set<() => void>>();
@@ -58,9 +60,12 @@ const bus = vi.hoisted(() => {
   };
 });
 
-vi.mock('@qbit/wallet-state', () => ({
+vi.mock('@qbit/wallet-state', async () => ({
   resetWalletState: () => ({ type: 'global/resetWalletState' }),
-  uiEventBus: bus
+  uiEventBus: bus,
+  // For a send plan's opening over Home (sendPlanReturn): the real helper.
+  qbitSendPlanShownScreen: (await import('../../../../../packages/wallet-state/src/utils/qbit-send-plan-screen'))
+    .qbitSendPlanShownScreen
 }));
 
 const SAVED_UI_KEY = 'redux_localstorage_simple_ui';
@@ -101,6 +106,38 @@ function deferred<T>() {
     reject = fail;
   });
   return { promise, resolve, reject };
+}
+
+const PLAN_ADDRESS = 'qb1zfirstaccount';
+const PLAN_PAYMENT_TXID = 'bb'.repeat(32);
+
+/** An open send plan of PLAN_ADDRESS on mainnet, as getQbitSendPlan answers it: still signing. */
+function planView(): QbitSendPlanView {
+  return {
+    id: 'plan-1',
+    chain: ChainType.QBIT_MAINNET,
+    address: PLAN_ADDRESS,
+    recipient: 'qb1zqqqsyqcyq5rqwzqfpg9scrgwpugpzysnzs23v9ccrydpk8qarc0sjq57mw',
+    target: 'amount',
+    amount: 1_000_000,
+    change: 5_000,
+    feeRate: 1,
+    totalFee: 588_827,
+    steps: [
+      { kind: 'merge', txid: 'aa'.repeat(32), inputCount: 106, fee: 398_827, status: 'planned' },
+      { kind: 'payment', txid: PLAN_PAYMENT_TXID, inputCount: 50, fee: 190_000, status: 'planned' }
+    ],
+    sent: false,
+    phase: 'signing',
+    actions: ['cancel'],
+    signing: { step: 0, signed: 0, total: 106 },
+    signaturesDone: 0,
+    signaturesTotal: 156,
+    paymentTxid: PLAN_PAYMENT_TXID,
+    createdAt: 1_000,
+    updatedAt: 1_000,
+    revision: 1
+  };
 }
 
 describe('the page WALLET_RESET handler', () => {
@@ -1208,6 +1245,51 @@ describe('installing the handler', () => {
     expect(store.dispatch).toHaveBeenCalledWith({ type: 'global/resetWalletState' });
     expect(reload).toHaveBeenCalledTimes(1);
     uninstall();
+  });
+
+  // A send plan's opening over Home, its read out, on a page that stays
+  // unlocked on the same Home entry: only the reset itself can stop it.
+  describe.each([
+    ['WALLET_RESET', () => bus.emit(BUS_METHODS.WALLET_RESET)],
+    ['a replaced wallet', () => reopenOutOfDatePage()],
+    ['nothing (control)', undefined]
+  ])('with a send plan’s opening over Home pending, on %s', (_label, arrive) => {
+    it(arrive ? 'opens nothing when the answer lands' : 'opens the plan when the answer lands', async () => {
+      const uninstall = installPageWalletResetHandler(
+        { dispatch: vi.fn() },
+        { reload: vi.fn(), reloadOnBoot: vi.fn() }
+      );
+      const answer = deferred<unknown>();
+      const open = vi.fn();
+      try {
+        const opening = openSendPlanOverHome(
+          {
+            isUnlocked: () => true,
+            subscribe: () => () => undefined,
+            readPlan: () => answer.promise,
+            shownFor: () => ({ address: PLAN_ADDRESS, chainType: ChainType.QBIT_MAINNET }),
+            open
+          },
+          false
+        );
+        expect(opening.isPending()).toBe(true);
+
+        arrive?.();
+        answer.resolve(planView());
+        await answer.promise;
+        await new Promise((resolve) => setTimeout(resolve, 0));
+
+        if (arrive) {
+          expect(opening.isPending()).toBe(false);
+          expect(open).not.toHaveBeenCalled();
+        } else {
+          expect(open).toHaveBeenCalledWith({ screen: 'QbitSendPlanScreen' });
+        }
+        opening.drop();
+      } finally {
+        uninstall();
+      }
+    });
   });
 
   it('reopens on Welcome without letting the router see the screens on the way out', () => {
