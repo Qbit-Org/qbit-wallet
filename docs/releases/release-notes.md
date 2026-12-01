@@ -5,6 +5,93 @@ the project's earlier, private tracker, not to issues or pull requests in this
 repository. From 1.0.8, issue numbers such as #30 refer to issues in this
 repository.
 
+## 1.0.13
+
+### Sending and fees
+
+These are changes to the payment that combines an account's funds before it
+pays (#188).
+
+- "Combining your funds" in the progress view now shows a combining
+  transaction as confirmed within about 15 seconds of its confirmation, also
+  while the wallet is still signing the transactions that follow. Before,
+  "N of M confirmed" stayed where it was until all signing had ended, or
+  until the wallet was locked and unlocked. While the wallet signs, the
+  step also stays marked as under way from the first confirmation until
+  every combining transaction has confirmed.
+- "Transaction Sent" after such a payment now shows the payment's steps
+  above the result, all done: "Signing", "Combining your funds",
+  "Sending the payment" and "Payment sent". "Signing" says how many of the
+  payment's transactions the wallet signed, as "3 signed" for two combining
+  transactions and the payment. "Combining your funds" says
+  "N of N confirmed" when every combining transaction has confirmed, and
+  shows no count otherwise, as for a payment that another transaction
+  completed; that other transaction is not counted as signed.
+- The bar at the top of "Transaction Sent" now reads "Transaction Sent",
+  for every payment. It was empty.
+- The English text on "Transaction Sent" said "waitting for confirmation".
+  It now says "waiting for confirmation".
+
+### Locking and unlocking
+
+- The auto-lock no longer locks the wallet at the moment such a payment
+  finishes signing or is sent. When the payment's signing ends after the
+  auto-lock time has run out, or less than a minute before it does, the
+  wallet locks one minute after that. When the network accepts the payment
+  while the wallet is unlocked, the wallet locks no sooner than one minute
+  after that. An auto-lock time that has longer to run is unchanged. A
+  screen action in that minute does not start the auto-lock time over once
+  it has run out. The lock button, the computer locking and the last window
+  closing lock at once, as before. Before, the wallet locked at the moment
+  the signing ended when the auto-lock time had run out during it, which
+  for a payment whose combining transactions had already confirmed was the
+  moment "Transaction Sent" appeared.
+- Moving the computer's clock back no longer delays the auto-lock while it
+  waits for a signing or for the minute after one. Before, a clock moved
+  back in the last minute before the auto-lock time ran out could leave the
+  wallet unlocked for as long as the auto-lock time again; this was so for
+  an ordinary payment's signing too, in 1.0.12 and earlier.
+- After an unlock, the wallet returns to the progress view of such a
+  payment, or to its "Transaction Sent", when the lock took the window away
+  from it, as it returns to the send form since 1.0.9. Any other unlock
+  that leads to the home screen, such as the unlock of a wallet window
+  opened while the wallet was locked, opens that view on top of it when
+  the account has such a payment in progress, paused, or finished and not
+  yet dismissed, so nothing on the home screen has to be pressed; Back
+  leads to the home screen. The wallet waits at most a second for this,
+  with the home screen showing. A wallet window opened while the wallet is
+  unlocked still shows the home screen with the payment's card.
+- A lock while "Transaction Sent" shows such a payment no longer removes
+  the payment from the home screen. Before, the lock dismissed it, and
+  after the unlock neither the screen nor the card was there. Leaving
+  "Transaction Sent" with Done or Back still dismisses it.
+
+### Side panel
+
+- In the side panel, the buttons at the bottom of a screen are no longer
+  cut off at the right edge: Done on "Transaction Sent", the buttons of a
+  payment's review and progress view, and the buttons of a website's
+  approval, among others. The bottom bar was 20 pixels wider than the
+  panel. The popup and the full-tab view were not affected and are
+  unchanged.
+
+### Known limitations
+
+- A finished payment that combined funds first stays open until its
+  "Transaction Sent" is left with Done or Back in a window that stays open.
+  Closing the popup on that screen does not dismiss it, so the next unlock
+  opens "Transaction Sent" again.
+- An unlock made in a window that is hidden a moment later can leave that
+  window on the home screen with the payment's card, as before this
+  release.
+- In the side panel at its narrowest (320 pixels), the label "I understand
+  that I'm connecting to an unverified website and should proceed with
+  caution." in a website's approval now wraps onto one more line, since
+  the bottom bar is as wide as the panel. The unlock
+  screen's password field and Unlock button reach both edges of the panel
+  there, and the error page's two buttons run past its right edge; both
+  are as in 1.0.12.
+
 ## 1.0.12
 
 ### Websites and approvals

@@ -1,8 +1,9 @@
 import { CSSProperties, ReactNode, useState } from 'react';
 
-import { Button, Card, Column, Content, Footer, Header, Icon, Layout, Progress, Row, Text } from '@/ui/components';
+import { Button, Card, Column, Content, Footer, Header, Icon, Layout, Row, Text } from '@/ui/components';
 import { FeeRateBar } from '@/ui/components/FeeRateBar';
 import { Popover } from '@/ui/components/Popover';
+import { QbitSendPlanStages } from '@/ui/components/QbitSendPlanStages';
 import { Spin } from '@/ui/components/Spin';
 import { colors } from '@/ui/theme/colors';
 import { fontSizes } from '@/ui/theme/font';
@@ -11,7 +12,6 @@ import {
   QbitSendPlanNotice,
   QbitSendPlanRaiseDialog,
   QbitSendPlanScreenReady,
-  QbitSendPlanStage,
   useQbitSendPlanScreenLogic
 } from '@qbit/wallet-state';
 
@@ -28,12 +28,6 @@ const $pausedCardStyle: CSSProperties = {
 // the plan's state above them stays in view at the popup's height.
 const $compactButtonStyle: CSSProperties = { minHeight: 36, flex: '1 1 auto', paddingLeft: 8, paddingRight: 8 };
 const $compactTextStyle: CSSProperties = { fontSize: fontSizes.xs };
-
-function StageIcon({ state }: { state: QbitSendPlanStage['state'] }) {
-  if (state === 'done') return <Icon icon="circle-check" size={fontSizes.md} color="green" />;
-  if (state === 'active') return <Spin size="small" />;
-  return <Icon icon="circle" size={fontSizes.md} color="textDim" />;
-}
 
 /**
  * A card on where the plan stands, above the stages so it stays in view at
@@ -223,61 +217,7 @@ export default function QbitSendPlanScreen() {
             </Card>
           ) : null}
 
-          {stages.length > 0 ? (
-            <Card preset="style2" style={{ padding: '10px 12px' }} data-testid="qbit-send-plan-stages">
-              <Column gap="md" fullX>
-                {stages.map((stage) => (
-                  <Column key={stage.key} gap="sm" fullX data-testid={`qbit-send-plan-stage-${stage.key}`}>
-                    <span data-testid={`qbit-send-plan-stage-${stage.key}-state`} data-state={stage.state} hidden />
-                    <Row justifyBetween itemsCenter fullX gap="md">
-                      <Row itemsCenter gap="md">
-                        <StageIcon state={stage.state} />
-                        <Text
-                          text={stage.label}
-                          size="sm"
-                          preset={stage.state === 'active' ? 'bold' : 'regular'}
-                          color={stage.state === 'pending' ? 'textDim' : 'text'}
-                        />
-                      </Row>
-                      {stage.detail && stage.key !== 'signing' ? (
-                        <Text text={stage.detail} size="xs" color="textDim" />
-                      ) : null}
-                    </Row>
-                    {stage.key === 'signing' && signing ? (
-                      <Column gap="sm" fullX>
-                        <Progress
-                          percent={signing.percent}
-                          showInfo={false}
-                          ariaLabel={stage.label}
-                          ariaValueText={signing.count}
-                          data-testid="qbit-send-plan-signing-bar"
-                        />
-                        <Row justifyBetween itemsCenter fullX gap="sm">
-                          <Text text={signing.count} size="xs" data-testid="qbit-send-plan-signing-count" />
-                          {signing.timeLeft ? (
-                            <Text
-                              text={signing.timeLeft}
-                              size="xs"
-                              color="textDim"
-                              data-testid="qbit-send-plan-time-left"
-                            />
-                          ) : null}
-                        </Row>
-                        {signing.transaction ? (
-                          <Text
-                            text={signing.transaction}
-                            size="xs"
-                            color="textDim"
-                            data-testid="qbit-send-plan-signing-transaction"
-                          />
-                        ) : null}
-                      </Column>
-                    ) : null}
-                  </Column>
-                ))}
-              </Column>
-            </Card>
-          ) : null}
+          <QbitSendPlanStages stages={stages} signing={signing} />
 
           {note ? <Text text={note} size="xs" color="textDim" data-testid="qbit-send-plan-note" /> : null}
           {slowMerge ? (

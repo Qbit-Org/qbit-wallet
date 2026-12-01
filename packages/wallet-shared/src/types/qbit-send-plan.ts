@@ -156,6 +156,14 @@ export interface QbitSendPlanView {
   paymentFeeRaiseLimitReached?: true
   /** The payment's transaction id, fixed when the plan was confirmed. */
   paymentTxid: string
+  /**
+   * Another transaction paid the recipient in the plan's place (a completed
+   * plan only): the payment step listed, and `paymentTxid`, name that
+   * transaction, which this wallet did not sign or send. Optional and only
+   * ever `true`: a view without it, as every earlier version made, lists the
+   * plan's own payment, which is what a view meant before the field existed.
+   */
+  paidElsewhere?: true
   createdAt: number
   updatedAt: number
   /**

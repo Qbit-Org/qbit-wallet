@@ -13,7 +13,9 @@ vi.mock('@/ui/pages/MainRoute', () => ({
     MainScreen: { path: '/main' },
     UnlockScreen: { path: '/account/unlock' },
     TxCreateScreen: { path: '/wallet/tx/create' },
-    TxConfirmScreen: { path: '/wallet/tx/confirm' }
+    TxConfirmScreen: { path: '/wallet/tx/confirm' },
+    QbitSendPlanScreen: { path: '/wallet/tx/plan' },
+    TxSuccessScreen: { path: '/wallet/tx/success' }
   }
 }));
 
