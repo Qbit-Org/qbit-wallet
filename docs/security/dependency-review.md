@@ -1,6 +1,6 @@
 # Dependency security and license review
 
-Review date: 2026-11-20 (advisory refresh of the 2026-09-02 review; evidence
+Review date: 2026-12-01 (advisory refresh of the 2026-09-02 review; evidence
 regenerated on 2026-11-02 after `follow-redirects` moved to 1.16.2, on
 2026-11-03 after the move from pnpm 8.6.0 to pnpm 11.28.9, on 2026-11-05
 after merging `release/1.0.8` at #140, which removed unused dependencies from
@@ -10,9 +10,10 @@ were removed, and on 2026-11-10 after `bitcoinjs-lib` moved to 6.1.8 for the
 critical `GHSA-8vv3-6qpc-gpw6`; on 2026-11-17 the high `picomatch` advisory
 `GHSA-fc5q-39xc-vjpf` was accepted with the evidence unchanged, and on
 2026-11-18 its exception was removed after GitHub withdrew the advisory. The SDK 0.1.2 audit and inventory were regenerated that day, again on
-2026-11-19 after `@qbit/wallet-core` dropped `@bitcoinerlab/secp256k1`, and on
+2026-11-19 after `@qbit/wallet-core` dropped `@bitcoinerlab/secp256k1`, on
 2026-11-20 after the cold-wallet QR flow's `@zxing/library`,
-`@zxing/browser` and `@unisat/animated-qr` were removed.)
+`@zxing/browser` and `@unisat/animated-qr` were removed, and on 2026-12-01
+after `cross-spawn` moved to 7.1.2 for the critical `GHSA-ghv9-86vm-4v8m`.)
 
 Scope: the complete frozen pnpm workspace closure, including shipped extension
 runtime packages, extension build and packaging dependencies, test-only tooling,
@@ -30,14 +31,14 @@ policy, and lockfile that were executed.
 
 | Evidence | Value |
 | --- | --- |
-| Audited commit | `7ee90e9ab4755fab9d6eada7795bca370eb79d95` |
+| Audited commit | `f5dbf35de5ad83e0b1c40f44c2c2f185e65aa748` |
 | Comparison commit (`origin/release/1.0.5`) | `c3d0f3a3674f76e4a3ff1a8efa1865638c5b2909` |
 | Evidence-generation command | `corepack pnpm security:evidence` |
 | Audit command | `corepack pnpm audit --json` |
 | Frozen-install command | `corepack pnpm install --frozen-lockfile` |
-| `pnpm-lock.yaml` SHA-256 | `49d170ada58f0419a29181e94a8cd557283fc683c2fae46323c787d9642843dc` |
-| [Raw audit output](./dependency-audit.json) SHA-256 | `5f3060f2ea33707fea7e38f83b5195edd79318e54c61e414cec5142d474a63c6` |
-| [Package inventory](./dependency-inventory.json) SHA-256 | `3465a03a352cf39b6e6596dbb441f58727bdd8555dfa19049d36721be0e592db` |
+| `pnpm-lock.yaml` SHA-256 | `c7571c52073dab5ab9af6f93426f0964573f7b23629be5a7522209fb74b814d2` |
+| [Raw audit output](./dependency-audit.json) SHA-256 | `a096772d565bea0d8ce8980af88a8b33f3abfa96187dd2b848c9787af21f4e14` |
+| [Package inventory](./dependency-inventory.json) SHA-256 | `df4b674f7f8602fda8909b4d419944da4ff0cdb1a54cd7af1a67e81a96d89b3c` |
 | Qbit SDK npm packages | `@qbit-oss/pqc` 0.1.1 and `@qbit-oss/protocol`, `@qbit-oss/api` 0.1.2, pinned in `scripts/security/sdk-package-pins.json` |
 
 The inventory is the package-by-package machine-readable record. It contains
@@ -135,6 +136,25 @@ declare. The live result at `fa23068b` on `release/1.0.12` on 2026-11-20 is
 42 records: 0 critical, 0 high, 33 moderate, and 9 low. Removing the
 cold-wallet QR packages that day changed no advisory record.
 
+With the lockfile unchanged since `7ee90e9`, which landed as `7747a78`
+(#254), GitHub published the critical `cross-spawn` record
+`GHSA-ghv9-86vm-4v8m` on 2026-12-01 at 02:58 UTC. It covers 7.0.0 up to
+7.1.0, and so the installed 7.0.6, which only build, lint, test and release
+tooling loads. GitHub also published two moderate records after the
+2026-11-20 evidence: `i18next` `GHSA-6jcc-5g8w-32mx` on 2026-11-23, for the
+installed 21.8.1, and `glob` `GHSA-qxr8-q827-836c` on 2026-12-01, for 13.0.6.
+On 2026-11-30 it narrowed the `glob` record `GHSA-3g3m-2fjr-6pw4` to versions
+before 13.0.7, which still covers the installed 10.5.0, 11.1.0 and 13.0.6,
+though the 13.0.6 copy now needs only a patch release, not the major-version
+move noted for 2026-11-02 below. The live result at
+`82ee8644` on `release/1.0.12` on 2026-12-01 was 45 records: 1 critical,
+0 high, 35 moderate, and 9 low, and the dependency-policy job failed on every
+pull request. Overriding `cross-spawn` to 7.1.2, the newest 7.x release,
+cleared the critical record and left 44 records: 0 critical, 0 high,
+35 moderate, and 9 low. The two new moderate records are recorded here, not
+remediated: `i18next` is patched only in 26.3.4, five major versions above the
+installed one, and `glob` only in 14.0.6.
+
 | Snapshot | Critical | High | Moderate | Low | Total occurrences |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Merged baseline `dfc6c2e` | 9 | 103 | 85 | 19 | 216 |
@@ -167,13 +187,15 @@ cold-wallet QR packages that day changed no advisory record.
 | Audited result `7a9cdf6` (2026-11-18, Qbit protocol and API 0.1.2) | 0 | 0 | 32 | 9 | 41 |
 | Audited result `b986c1b` (2026-11-19, `@bitcoinerlab/secp256k1` removed) | 0 | 0 | 32 | 9 | 41 |
 | Advisory-feed drift at unchanged-lock `release/1.0.12` `fa23068` (2026-11-20, `tiny-secp256k1` record published) | 0 | 0 | 33 | 9 | 42 |
-| Current audited result `7ee90e9` (2026-11-20, cold-wallet QR packages removed) | 0 | 0 | 33 | 9 | 42 |
+| Audited result `7ee90e9` (2026-11-20, cold-wallet QR packages removed) | 0 | 0 | 33 | 9 | 42 |
+| Advisory-feed drift at unchanged-lock `release/1.0.12` `82ee864` (2026-12-01, `cross-spawn`, `i18next` and `glob` records published) | 1 | 0 | 35 | 9 | 45 |
+| Current audited result `f5dbf35` (2026-12-01, `cross-spawn` 7.1.2) | 0 | 0 | 35 | 9 | 44 |
 
 pnpm 8's metadata counted vulnerable dependency occurrences and pnpm 11's
 counts advisory records, one per record however many installed versions it
 lists as findings. Neither counts independent vulnerabilities. The current
-audit contains 42 advisory records. Five affect a directly declared package
-and 37 are transitive. It reports zero critical or high advisories.
+audit contains 44 advisory records. Six affect a directly declared package
+and 38 are transitive. It reports zero critical or high advisories.
 
 Registry advisory data can change without a repository change, so this
 snapshot is not permanent. The live audit runs in the `Dependency policy` CI
@@ -287,12 +309,13 @@ The final audit has the following direct advisory records:
 | `vitest` | `GHSA-82fw-gwwq-j7x9` | Moderate | Test-only runner |
 | `yaml` | `GHSA-48c2-rrv3-qjmp` | Moderate | Exact root policy/evidence parser (`yaml@2.8.1`) on development, build, and test paths; the separate transitive `yaml@1.10.2` record is reachable through `postcss-loader` |
 | `tiny-secp256k1` | `GHSA-hj9c-qx2w-g7mh` | Moderate | Shipped runtime: `@qbit/wallet-core` declares `tiny-secp256k1@2.2.3`, and the repository root declares it for tooling. Published on 2026-11-19 after the previous evidence and fixed in 2.2.5. The cold-wallet QR removal does not move the package, and how the wallet's own use is exposed is not reviewed here |
+| `i18next` | `GHSA-6jcc-5g8w-32mx` | Moderate | Shipped runtime: `apps/extension` and `@qbit/wallet-state` declare `i18next@21.8.1`, directly and through `react-i18next@11.16.9`. Published on 2026-11-23 after the previous evidence and fixed only in 26.3.4. The `cross-spawn` override does not move the package, and how the wallet's own use is exposed is not reviewed here |
 | `@babel/core` | `GHSA-4x5r-pxfx-6jf8` | Low | Build, test, and quality-tooling paths; reachable under the production-closure rule because `apps/extension` declares its build tooling as dependencies |
 | `tsup` | `GHSA-3mv9-4h5g-vhg3` | Low | Development build tooling |
 
-Across all advisory dependency paths, the inventory records 31 reachable path
+Across all advisory dependency paths, the inventory records 35 reachable path
 occurrences, 984 extension-build occurrences, 548 test-only occurrences, and
-531 development-tooling occurrences. At `eae9633` they were 35, 1,000, 606 and
+558 development-tooling occurrences. At `eae9633` they were 35, 1,000, 606 and
 609. The advisory feed then narrowed the `minimatch` record
 `GHSA-g3hv-75wg-m249` to 9.0.9 and 10.2.6, though 3.1.5 and 5.1.9 stayed in the
 lockfile, which took out 114 paths: they were 35, 994, 565 and 542 at
@@ -300,7 +323,10 @@ lockfile, which took out 114 paths: they were 35, 994, 565 and 542 at
 `@qbit/wallet-api` and `@qbit/notification-service` workspaces took out 13
 test-only and 11 development-tooling occurrences, and removing `antd` took out
 the `moment` record's two reachable paths. The `tiny-secp256k1` record published
-on 2026-11-19 added one reachable and one development-tooling path. pnpm 11's audit listed 2,250 paths
+on 2026-11-19 added one reachable and one development-tooling path. The
+`i18next` record published on 2026-11-23 added four reachable paths, and the
+`glob` record published on 2026-12-01 added 27 development-tooling paths, all
+through `lerna`. pnpm 11's audit listed 2,250 paths
 at `eae9633` where pnpm 8 listed 5,313: it no longer prints a root path for an
 overridden package (such as `. > fast-uri@3.1.7`), and it reports a workspace
 package's dependencies from that package's own importer rather than through
@@ -335,7 +361,7 @@ or reachability classification.
 Moderate and low findings remain visible and fail neither the current policy
 nor this release baseline. They include reachable records in transitive
 packages such as `bn.js`, `react-router` and `uuid`, the direct
-`tiny-secp256k1` record, the exact direct and transitive `yaml` parser closure, and the reviewed low-severity
+`tiny-secp256k1` and `i18next` records, the exact direct and transitive `yaml` parser closure, and the reviewed low-severity
 `elliptic` record. They remain modernization work;
 their lower severity is not evidence of unreachability.
 
@@ -436,7 +462,10 @@ The 2026-11-10 move of `bitcoinjs-lib` to 6.1.8 is commit `41ce38b8`, and
 it is in this change's history: the regenerated evidence and this review
 follow in the next commit, whose parent it is. The 2026-11-20 removal of the
 cold-wallet QR packages is commit `7ee90e9a`, followed the same way by its
-regenerated evidence and this review.
+regenerated evidence and this review. The 2026-12-01 `cross-spawn` override is
+commit `f5dbf35d`, followed the same way. A squash merge leaves it out of the
+branch's history; its tree is base `82ee8644` with the override, the relock
+and the license baseline applied.
 
 | Commit | Reviewable tranche | Result |
 | --- | --- | --- |
@@ -502,6 +531,7 @@ regenerated evidence and this review.
 | `a941b06e` | Remove `antd`, which no screen rendered any more, and its `antd-dayjs-webpack-plugin` and `babel-plugin-import` build plugins | Cleared the moderate `moment` record `GHSA-4p3w-j4w9-5jqw`, which only `antd` still reached, and dropped 56 lock entries and their license identities, `moment@2.30.1` among them; the live audit stayed at zero critical/high findings |
 | `41ce38b8` | Move `bitcoinjs-lib` to 6.1.8, the first patched 6.x release for the critical `GHSA-8vv3-6qpc-gpw6`, and review its license identity | Restored zero critical/high findings on the 2026-11-10 live audit with no exception in force; only `bitcoinjs-lib` moved in the lockfile, and its `psbt.js` and the workspace patch are unchanged |
 | `7ee90e9a` | Remove `@zxing/library`, `@zxing/browser` and `@unisat/animated-qr` with the unreachable cold-wallet QR flow that alone used them | Dropped 3 direct declarations and 15 lock entries and their license identities, `qrcode@1.5.4` and its `yargs@15.4.1` chain among them, and onboarded none; the live audit stayed at zero critical/high findings, and the removal changed no advisory record or path count: the 42nd record, `tiny-secp256k1` `GHSA-hj9c-qx2w-g7mh`, is feed drift that the unchanged base lockfile shows too |
+| `f5dbf35d` | Override `cross-spawn` to 7.1.2, the newest 7.x release, for the critical `GHSA-ghv9-86vm-4v8m`, and review its license identity | Restored zero critical/high findings on the 2026-12-01 live audit with no exception in force; only `cross-spawn` moved in the lockfile, and every code change between 7.0.6 and 7.1.2 is on a Windows-only path |
 
 ## Lint and dependency policy jobs
 
@@ -553,7 +583,7 @@ unused-variable, and `chrome` global rules from `.eslintrc.shared.cjs`.
   or unknown-license-file hash change against the exact full-closure baseline.
 
 The audited policy checked 2,064 integrity-pinned registry entries, 382
-dependency specifiers (the 49 overrides are now audited in
+dependency specifiers (the 50 overrides are now audited in
 `pnpm-workspace.yaml`), 32 Action references, two tracked package-manager
 configuration files, 256 executable package/workflow commands, and 2,064 exact
 package/version license records. The browser smoke-test installer is an exact
@@ -623,7 +653,12 @@ license file, which is byte-identical to 6.1.6's, and dropped the superseded
 `@noble/hashes@1.8.0` itself. Removing `@zxing/library`, `@zxing/browser` and
 `@unisat/animated-qr` on 2026-11-20 dropped the 15 identities that only they
 brought in, all MIT or ISC apart from `@zxing/text-encoding@0.9.0`
-(`Unlicense OR Apache-2.0`), and onboarded none, leaving 2,064.
+(`Unlicense OR Apache-2.0`), and onboarded none, leaving 2,064. The
+2026-12-01 refresh replaced `cross-spawn@7.0.6` with `cross-spawn@7.1.2` and
+rebound the baseline to the new lockfile by hand, since the evidence host had
+no installed `node_modules` for the pending-review flow to read. 7.1.2's
+registry manifest says MIT, and the `LICENSE` in its registry tarball, checked
+against the lockfile integrity, is byte-identical to 7.0.6's, leaving 2,064.
 
 Lockfile changes are onboarded with
 `corepack pnpm security:dependencies -- --write-license-baseline`. The command
@@ -653,7 +688,8 @@ still requires the applicable notices and source-obligation review.
 ## Validation evidence
 
 The gates covering the changed dependency and build paths passed at the audited
-dependency commit, except for the 2026-11-05 removals. For those, the frozen
+dependency commit, except for the 2026-11-05 removals and the 2026-12-01
+`cross-spawn` override, whose local run is described below. For the removals, the frozen
 install and the live dependency policy ran on the tree after each removal, and
 every other gate run locally ran only on this branch's rebased final tree; all ran
 before the commits were created, with evidence that the generator produced the
@@ -670,25 +706,28 @@ exception changed no dependency, lockfile, or build input, and its gates ran
 on `374f694e` with the change applied, against the committed evidence. Its
 removal on 2026-11-18 changed no dependency, lockfile, or build input either,
 and its gates ran on `15a5b643` with the change applied, against the
-committed evidence.
+committed evidence. The 2026-12-01 `cross-spawn` override ran only the live
+dependency policy locally, with the evidence regenerated at its audited commit
+`f5dbf35d`: the evidence host had no installed `node_modules`, so its other
+gates are the PR's branch CI runs.
 Environment-dependent release integration not run locally is identified below
 and remains subject to the PR's branch CI:
 
-| Gate | 2026-09-02 refresh result | 2026-10-16 refresh result | 2026-10-23 refresh result | 2026-11-02 refresh result | 2026-11-03 pnpm 11.28.9 result | 2026-11-05 workspace and `antd` removal result | 2026-11-10 `bitcoinjs-lib` 6.1.8 result | 2026-11-17 `picomatch` exception result | 2026-11-18 `picomatch` exception removal result |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Frozen install | Passed with the lockfile unchanged | Passed with the lockfile unchanged | Passed against the regenerated lockfile | Passed against the regenerated lockfile | Passed from a clean `node_modules` against the v9 lockfile | Passed from an empty `node_modules` against both regenerated lockfiles; each is a one-pass pnpm 11.28.9 relock, the first of the base lockfile and the second of the first, and relocking the base lockfile gives the second byte for byte too | Passed against the regenerated lockfile, whose diff from the base touches only `bitcoinjs-lib`: its `patchedDependencies` key, one package entry, one snapshot and three importer specifiers; the installed copy is 6.1.8 with the workspace patch applied | Passed with the lockfile unchanged | Passed with the lockfile unchanged |
-| Root lint | Passed with zero errors; 894 legacy warnings remain visible | Passed with zero errors; 893 warnings remain visible | Passed with zero errors; 893 warnings remain visible | Passed with zero errors; 853 warnings remain visible | Passed with zero errors; 853 warnings remain visible | Passed with zero errors; 730 repo-level warnings against base `0638892`'s 817, and per file and rule no file gains a warning except `settingLocales.test.ts`, whose one moved there from the deleted `EnableSignData.test.tsx` | Passed with zero errors; 730 repo-level warnings, as on 2026-11-05; the only linted file that changed is a string in `fresh-chain-language.test.mjs` | `lint:repo` passed with zero errors; none of its 692 warnings is in a changed file. The workspace lint was not rerun; no workspace file changed | Passed with zero errors; none of the 692 repo-level warnings is in a changed file, and no changed file is linted |
-| Workspace declaration/background builds | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Not rerun; no build input changed |
-| Typecheck | Passed | Passed | Passed | Passed | Passed; the extension's 20 and `@qbit/wallet-background`'s one known `tsc` errors are unchanged from the base | Passed; a root `tsc` run over `apps/extension`, which CI does not run, has the same 20 errors as base `0638892`, and `@qbit/wallet-background`'s one known error is unchanged | Passed (`corepack pnpm typecheck`, as CI runs it); the root `tsc` run over `apps/extension` was not repeated | Not rerun; no TypeScript changed | Not rerun; no TypeScript changed |
-| Workspace unit tests and PQC golden vectors | Passed | Passed, including the full suite under the `tinypool` 2.1.2 override | Passed: 22 Vitest suites, 2,110 tests, on `vite@6.4.4` | Passed: 242 Vitest suites, 3,746 tests; 12 PQC golden and package-vector tests | Passed: 243 Vitest suites, 3,811 tests; 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 252 Vitest suites, 4,143 tests, plus 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 252 Vitest suites, 4,145 tests, plus 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Not rerun; no workspace code changed | Not rerun; no workspace code changed |
-| Security policy unit/adversarial suite | 60 policy-tooling tests and the 13-scenario adversarial suite passed | 95 policy-tooling tests and the adversarial suite passed | 99 policy-tooling tests and the 13-scenario adversarial suite passed | 128 policy-tooling tests and the adversarial suite passed | 138 policy-tooling tests passed; the adversarial suite was not run separately | 163 policy-tooling tests and the adversarial suite passed | 163 policy-tooling tests and the adversarial suite passed | 223 policy-tooling tests passed, 221 before the change; the adversarial suite was not run separately | 238 policy-tooling tests passed, as before the change; the adversarial suite was not run separately |
-| Live dependency policy | Passed; 0 unaccepted critical/high findings | Passed; 1 accepted (`braces`) and 0 unaccepted critical/high records after the PostCSS exceptions were removed | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force; the base `de81656` fails on the unaccepted critical `GHSA-8vv3-6qpc-gpw6` | Passed; 1 accepted (`picomatch`) and 0 unaccepted critical/high records; the base `374f694e` fails on the unaccepted high and on the metadata count, and without the exception the change fails only on the unaccepted high | Passed; 0 critical/high records and no exception in force; the base `15a5b643` fails on the stale `picomatch` exception |
-| Extension build/package | Not rerun locally; remains a branch CI gate | Passed locally and in branch CI | Passed locally; neither updated package appears in `apps/extension/dist/chrome` | Passed locally; `follow-redirects` does not appear in `apps/extension/dist/chrome` | Passed locally | Passed locally; `antd`'s code (`anticon`, `getPrefixCls`, `rc-notification`) no longer appears in `apps/extension/dist/chrome`, neither base nor branch bundles `moment` or `dayjs`, and the `moment` matches are unchanged wordlist and message text | Passed locally; of the 71 MV3 ZIP entries only `background.js` differs from the base, and only in the four `bitcoinjs-lib` modules 6.1.8 changes (see below) | Store-channel build passed locally at `374f694e`; neither `apps/extension/dist/chrome` nor the packaged ZIP contains `picomatch` code, and the change touches no build input | Not rerun; no build input changed |
-| Deterministic extension packaging | Not rerun locally; remains a branch CI gate | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`); canonical run in branch CI | Passed locally on the pinned Node 22.22.3 and pnpm 8.6.0 | Not rerun as `build:repro:extension`; the base and branch `package:test` ZIPs are byte-identical in a non-canonical local drill on Node 24.22.1; canonical run in branch CI | Passed on the pinned Node 22.22.3 and pnpm 11.28.9; module ids differ from the base, module code does not (see below) | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`) on Node 24.22.2 and pnpm 11.28.9; canonical run in branch CI | Not rerun as `build:repro:extension`; the base build reproduces the ZIP SHA-256 CI printed for `de81656`; canonical run in branch CI | Not rerun; no build input changed | Not rerun; no build input changed |
-| PQC suite | Golden fixture verified locally; build, WASM hash, MV3 smoke, import smoke, and reproducible rebuild remain branch CI gates | Golden fixture verified locally; `Verify @qbit/pqc` passed in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | PQC golden and package-vector tests and the extension import smoke passed locally; remaining PQC gates run in branch CI | PQC golden and package-vector tests and the SDK package pin check passed locally; remaining PQC gates run in branch CI | Not rerun; no PQC input changed | Not rerun; no PQC input changed |
-| Playwright | Not rerun locally; remains a branch CI gate | `Playwright G3 scenarios` passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
-| Regtest integration smoke | Not rerun locally; remains a branch CI gate | Not rerun locally; runs in the `conformance-smoke` job, which passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
-| qbit Core conformance | Not rerun locally; remains a branch CI gate | `conformance-smoke` passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
+| Gate | 2026-09-02 refresh result | 2026-10-16 refresh result | 2026-10-23 refresh result | 2026-11-02 refresh result | 2026-11-03 pnpm 11.28.9 result | 2026-11-05 workspace and `antd` removal result | 2026-11-10 `bitcoinjs-lib` 6.1.8 result | 2026-11-17 `picomatch` exception result | 2026-11-18 `picomatch` exception removal result | 2026-12-01 `cross-spawn` 7.1.2 result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Frozen install | Passed with the lockfile unchanged | Passed with the lockfile unchanged | Passed against the regenerated lockfile | Passed against the regenerated lockfile | Passed from a clean `node_modules` against the v9 lockfile | Passed from an empty `node_modules` against both regenerated lockfiles; each is a one-pass pnpm 11.28.9 relock, the first of the base lockfile and the second of the first, and relocking the base lockfile gives the second byte for byte too | Passed against the regenerated lockfile, whose diff from the base touches only `bitcoinjs-lib`: its `patchedDependencies` key, one package entry, one snapshot and three importer specifiers; the installed copy is 6.1.8 with the workspace patch applied | Passed with the lockfile unchanged | Passed with the lockfile unchanged | Not run locally; the lockfile is a one-pass pnpm 11.28.9 `--lockfile-only` relock whose diff from the base touches only `cross-spawn`: the override line, one package entry, one snapshot and eight dependents' references. Branch CI installs it frozen |
+| Root lint | Passed with zero errors; 894 legacy warnings remain visible | Passed with zero errors; 893 warnings remain visible | Passed with zero errors; 893 warnings remain visible | Passed with zero errors; 853 warnings remain visible | Passed with zero errors; 853 warnings remain visible | Passed with zero errors; 730 repo-level warnings against base `0638892`'s 817, and per file and rule no file gains a warning except `settingLocales.test.ts`, whose one moved there from the deleted `EnableSignData.test.tsx` | Passed with zero errors; 730 repo-level warnings, as on 2026-11-05; the only linted file that changed is a string in `fresh-chain-language.test.mjs` | `lint:repo` passed with zero errors; none of its 692 warnings is in a changed file. The workspace lint was not rerun; no workspace file changed | Passed with zero errors; none of the 692 repo-level warnings is in a changed file, and no changed file is linted | Not rerun locally; no linted file changed; branch CI runs `Lint` |
+| Workspace declaration/background builds | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Not rerun; no build input changed | Not rerun locally; remains a branch CI gate |
+| Typecheck | Passed | Passed | Passed | Passed | Passed; the extension's 20 and `@qbit/wallet-background`'s one known `tsc` errors are unchanged from the base | Passed; a root `tsc` run over `apps/extension`, which CI does not run, has the same 20 errors as base `0638892`, and `@qbit/wallet-background`'s one known error is unchanged | Passed (`corepack pnpm typecheck`, as CI runs it); the root `tsc` run over `apps/extension` was not repeated | Not rerun; no TypeScript changed | Not rerun; no TypeScript changed | Not rerun locally; no TypeScript changed; branch CI runs it |
+| Workspace unit tests and PQC golden vectors | Passed | Passed, including the full suite under the `tinypool` 2.1.2 override | Passed: 22 Vitest suites, 2,110 tests, on `vite@6.4.4` | Passed: 242 Vitest suites, 3,746 tests; 12 PQC golden and package-vector tests | Passed: 243 Vitest suites, 3,811 tests; 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 252 Vitest suites, 4,143 tests, plus 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 252 Vitest suites, 4,145 tests, plus 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Not rerun; no workspace code changed | Not rerun; no workspace code changed | Not rerun locally; remains a branch CI gate |
+| Security policy unit/adversarial suite | 60 policy-tooling tests and the 13-scenario adversarial suite passed | 95 policy-tooling tests and the adversarial suite passed | 99 policy-tooling tests and the 13-scenario adversarial suite passed | 128 policy-tooling tests and the adversarial suite passed | 138 policy-tooling tests passed; the adversarial suite was not run separately | 163 policy-tooling tests and the adversarial suite passed | 163 policy-tooling tests and the adversarial suite passed | 223 policy-tooling tests passed, 221 before the change; the adversarial suite was not run separately | 238 policy-tooling tests passed, as before the change; the adversarial suite was not run separately | Not rerun locally; remains a branch CI gate |
+| Live dependency policy | Passed; 0 unaccepted critical/high findings | Passed; 1 accepted (`braces`) and 0 unaccepted critical/high records after the PostCSS exceptions were removed | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force; the base `de81656` fails on the unaccepted critical `GHSA-8vv3-6qpc-gpw6` | Passed; 1 accepted (`picomatch`) and 0 unaccepted critical/high records; the base `374f694e` fails on the unaccepted high and on the metadata count, and without the exception the change fails only on the unaccepted high | Passed; 0 critical/high records and no exception in force; the base `15a5b643` fails on the stale `picomatch` exception | Failed locally only on the unknown-license checks of `bigi@1.4.2`, `buffer-compare@1.1.1` and `spawndamnit@3.0.1`, which read an installed `node_modules` the evidence host did not have; 0 critical/high records and no exception in force; the base `82ee8644` fails on the unaccepted critical `GHSA-ghv9-86vm-4v8m`. Branch CI, which installs first, is the passing run |
+| Extension build/package | Not rerun locally; remains a branch CI gate | Passed locally and in branch CI | Passed locally; neither updated package appears in `apps/extension/dist/chrome` | Passed locally; `follow-redirects` does not appear in `apps/extension/dist/chrome` | Passed locally | Passed locally; `antd`'s code (`anticon`, `getPrefixCls`, `rc-notification`) no longer appears in `apps/extension/dist/chrome`, neither base nor branch bundles `moment` or `dayjs`, and the `moment` matches are unchanged wordlist and message text | Passed locally; of the 71 MV3 ZIP entries only `background.js` differs from the base, and only in the four `bitcoinjs-lib` modules 6.1.8 changes (see below) | Store-channel build passed locally at `374f694e`; neither `apps/extension/dist/chrome` nor the packaged ZIP contains `picomatch` code, and the change touches no build input | Not rerun; no build input changed | Not rerun locally; branch CI builds the package (see below) |
+| Deterministic extension packaging | Not rerun locally; remains a branch CI gate | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`); canonical run in branch CI | Passed locally on the pinned Node 22.22.3 and pnpm 8.6.0 | Not rerun as `build:repro:extension`; the base and branch `package:test` ZIPs are byte-identical in a non-canonical local drill on Node 24.22.1; canonical run in branch CI | Passed on the pinned Node 22.22.3 and pnpm 11.28.9; module ids differ from the base, module code does not (see below) | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`) on Node 24.22.2 and pnpm 11.28.9; canonical run in branch CI | Not rerun as `build:repro:extension`; the base build reproduces the ZIP SHA-256 CI printed for `de81656`; canonical run in branch CI | Not rerun; no build input changed | Not rerun; no build input changed | Not rerun locally; branch CI runs `build:repro:extension` |
+| PQC suite | Golden fixture verified locally; build, WASM hash, MV3 smoke, import smoke, and reproducible rebuild remain branch CI gates | Golden fixture verified locally; `Verify @qbit/pqc` passed in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | PQC golden and package-vector tests and the extension import smoke passed locally; remaining PQC gates run in branch CI | PQC golden and package-vector tests and the SDK package pin check passed locally; remaining PQC gates run in branch CI | Not rerun; no PQC input changed | Not rerun; no PQC input changed | Not rerun locally; remains a branch CI gate |
+| Playwright | Not rerun locally; remains a branch CI gate | `Playwright G3 scenarios` passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
+| Regtest integration smoke | Not rerun locally; remains a branch CI gate | Not rerun locally; runs in the `conformance-smoke` job, which passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
+| qbit Core conformance | Not rerun locally; remains a branch CI gate | `conformance-smoke` passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
 
 The local evidence host ran the repository pins, Node 22.22.3 with pnpm 8.6.0
 through Corepack; gates not rerun locally remain enforced by the PR's branch
@@ -798,8 +837,23 @@ carries the QR scanner or the animated-QR code; `background.js` is 289 bytes
 smaller, having lost the two controller methods that refused and three UI-port
 names; the six locale files lose 30 keys; and
 `images/icons/artifacts/singer-info.svg` is gone. The ZIP fell from 1,817,319
-to 1,686,723 bytes. The regenerated dependency inventory identifies `7ee90e9a`
-as its audited commit.
+to 1,686,723 bytes. The dependency inventory regenerated then identified
+`7ee90e9a` as its audited commit.
+
+The 2026-12-01 `cross-spawn` override was relocked with pnpm 11.28.9
+(`--lockfile-only`) on Node 24.23.0, outside the pinned Node 22.22.3, on a
+host with no installed `node_modules`, so no gate but the live dependency
+policy ran locally, and that run is non-canonical. The relock replaces only
+the `cross-spawn` identity, whose 7.1.2 release has the same three
+dependencies and engines as 7.0.6, so the lockfile graph differs only in that
+one package; that the hoisted layout does too is inferred from it, not
+checked by an install here. Its dependents (`cross-env`, `eslint`, `execa`,
+`foreground-child`, `react-dev-utils` and `spawndamnit`) are build, lint, test
+and release tooling, and no tracked source imports `cross-spawn`. Between
+7.0.6 and 7.1.2, every code change is on a path that runs only on Windows, and
+`index.js` and `LICENSE` are byte-identical. The branch CI runs build and
+reproduce the extension on the pinned toolchain. The regenerated dependency
+inventory identifies `f5dbf35d` as its audited commit.
 
 ## Limitations and ongoing ownership
 
