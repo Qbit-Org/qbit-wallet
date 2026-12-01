@@ -2013,7 +2013,7 @@
     "message": "Pago"
   },
   "send_plan_to": {
-    "message": "Para $1"
+    "message": "Para: $1"
   },
   "send_plan_fee_summary": {
     "message": "Tarifa total: $1 $2 ($3 bits/vB)"

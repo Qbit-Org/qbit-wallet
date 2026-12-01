@@ -19,6 +19,10 @@ pays (#188).
   until the wallet was locked and unlocked. While the wallet signs, the
   step also stays marked as under way from the first confirmation until
   every combining transaction has confirmed.
+- The progress view has more room around the amount, the recipient and the
+  total fee, and between those three lines. The recipient line now reads
+  "To:" before the address. "Cancel payment" is now a red button, wherever
+  the view offers it; it still asks before it cancels.
 - "Transaction Sent" after such a payment now shows the payment's steps
   above the result, all done: "Signing", "Combining your funds",
   "Sending the payment" and "Payment sent". "Signing" says how many of the

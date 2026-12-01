@@ -7,7 +7,9 @@ import { QbitSendPlanStages } from '@/ui/components/QbitSendPlanStages';
 import { Spin } from '@/ui/components/Spin';
 import { colors } from '@/ui/theme/colors';
 import { fontSizes } from '@/ui/theme/font';
+import { spacing } from '@/ui/theme/spacing';
 import { shortAddress } from '@/ui/utils';
+import type { QbitSendPlanAction } from '@qbit/wallet-shared';
 import {
   QbitSendPlanNotice,
   QbitSendPlanRaiseDialog,
@@ -28,6 +30,15 @@ const $pausedCardStyle: CSSProperties = {
 // the plan's state above them stays in view at the popup's height.
 const $compactButtonStyle: CSSProperties = { minHeight: 36, flex: '1 1 auto', paddingLeft: 8, paddingRight: 8 };
 const $compactTextStyle: CSSProperties = { fontSize: fontSizes.xs };
+
+// The payment's terms stand clear of the header above and, with the column's
+// own gap, as far from whatever follows them.
+const $termsStyle: CSSProperties = { paddingTop: spacing.medium, paddingBottom: spacing.extraSmall };
+
+// Cancelling is the one action here that gives the payment up, so its button
+// is the red one wherever it is offered; the dialog it opens still asks.
+const actionPreset = (action: QbitSendPlanAction): 'delete' | 'defaultV2' =>
+  action === 'cancel' ? 'delete' : 'defaultV2';
 
 /**
  * A card on where the plan stands, above the stages so it stays in view at
@@ -162,7 +173,7 @@ export default function QbitSendPlanScreen() {
           {/* The terms the user confirmed come first, in view above any action; a stored
               payment the wallet cannot read has no amount, recipient or fee to show. */}
           {amount ? (
-            <Column gap="zero" fullX itemsCenter>
+            <Column gap="md" fullX itemsCenter style={$termsStyle} data-testid="qbit-send-plan-terms">
               <Text text={amount} preset="title-bold" textCenter data-testid="qbit-send-plan-amount" />
               <Text
                 text={t('send_plan_to', [shortAddress(recipient)])}
@@ -280,7 +291,7 @@ export default function QbitSendPlanScreen() {
                 {otherButtons.map((button) => (
                   <Button
                     key={button.action}
-                    preset="defaultV2"
+                    preset={actionPreset(button.action)}
                     text={button.text}
                     style={$compactButtonStyle}
                     textStyle={$compactTextStyle}
@@ -297,7 +308,7 @@ export default function QbitSendPlanScreen() {
               : otherButtons.map((button) => (
                   <Button
                     key={button.action}
-                    preset="defaultV2"
+                    preset={actionPreset(button.action)}
                     full
                     text={button.text}
                     loading={busy === button.action}
