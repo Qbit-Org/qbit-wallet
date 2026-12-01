@@ -351,13 +351,20 @@ jobs:
     # run, shows failure on the older commit; one after every shard passed
     # shows the shards' real result. One that lands before this job can start
     # may still show cancelled, which does not pass either. It is a few shell
-    # lines, so that it cannot be cancelled costs nothing. On a marker hit or a
+    # lines, so that it cannot be cancelled costs a few seconds on a runner,
+    # after any wait for one (docs/ci-runners.md). On a marker hit or a
     # docs-only change only its last step is skipped, and a failed marker job
     # runs everything. While the run waits for a signed head it still runs,
     # under the other name: its check step then passes only when the shards
     # were skipped and none ran, and its last step is skipped.
     if: ${{ always() }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists this job's key,
+    # playwright-release-gate-playwright-release-gate (docs/ci-runners.md).
+    # The shards stay on Blacksmith.
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',playwright-release-gate-playwright-release-gate,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     timeout-minutes: 10
     # It reads only `needs`: no checkout, no token.
     permissions: {}
