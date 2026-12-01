@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "auditedCommit": "7ee90e9ab4755fab9d6eada7795bca370eb79d95",
-  "lockfileSha256": "49d170ada58f0419a29181e94a8cd557283fc683c2fae46323c787d9642843dc",
+  "auditedCommit": "f5dbf35de5ad83e0b1c40f44c2c2f185e65aa748",
+  "lockfileSha256": "c7571c52073dab5ab9af6f93426f0964573f7b23629be5a7522209fb74b814d2",
   "auditOutput": {
     "file": "docs/security/dependency-audit.json",
-    "sha256": "5f3060f2ea33707fea7e38f83b5195edd79318e54c61e414cec5142d474a63c6",
+    "sha256": "a096772d565bea0d8ce8980af88a8b33f3abfa96187dd2b848c9787af21f4e14",
     "command": "corepack pnpm audit --json"
   },
   "classificationMethod": {
@@ -33,24 +33,24 @@
     "auditVulnerableOccurrences": {
       "info": 0,
       "low": 9,
-      "moderate": 33,
+      "moderate": 35,
       "high": 0,
       "critical": 0
     },
-    "advisoryRecords": 42,
+    "advisoryRecords": 44,
     "advisoryRecordsBySeverity": {
       "low": 9,
-      "moderate": 33
+      "moderate": 35
     },
     "advisoryRecordsByDirectness": {
-      "direct": 5,
-      "transitive": 37
+      "direct": 6,
+      "transitive": 38
     },
     "advisoryPathsByReachability": {
-      "development-tooling-path": 531,
+      "development-tooling-path": 558,
       "extension-build-path": 984,
       "test-only-path": 548,
-      "reachable": 31
+      "reachable": 35
     }
   },
   "directDependencies": [
@@ -10145,6 +10145,99 @@
           "directVersion": "3.2.6",
           "directDelivery": "test-only-tooling",
           "reachability": "test-only-path",
+          "pathCount": 1
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-qxr8-q827-836c",
+      "package": "glob",
+      "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
+      "vulnerableVersions": [
+        "13.0.6"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "13.0.6",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 27,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "13.0.6",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 27
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-6jcc-5g8w-32mx",
+      "package": "i18next",
+      "title": "i18next deepExtend recurses into inherited built-ins, allowing corruption of shared built-in objects (DoS)",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-6jcc-5g8w-32mx",
+      "vulnerableVersions": [
+        "21.8.1"
+      ],
+      "directness": "direct",
+      "reachability": [
+        "reachable"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "21.8.1",
+          "path": "apps/extension > i18next@21.8.1"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 4,
+      "pathContexts": [
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "21.8.1",
+          "directPackage": "i18next",
+          "directVersion": "21.8.1",
+          "directDelivery": "shipped-runtime",
+          "reachability": "reachable",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "21.8.1",
+          "directPackage": "react-i18next",
+          "directVersion": "11.16.9",
+          "directDelivery": "shipped-runtime",
+          "reachability": "reachable",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-state",
+          "vulnerableVersion": "21.8.1",
+          "directPackage": "i18next",
+          "directVersion": "21.8.1",
+          "directDelivery": "workspace-contract",
+          "reachability": "reachable",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-state",
+          "vulnerableVersion": "21.8.1",
+          "directPackage": "react-i18next",
+          "directVersion": "11.16.9",
+          "directDelivery": "workspace-contract",
+          "reachability": "reachable",
           "pathCount": 1
         }
       ]
