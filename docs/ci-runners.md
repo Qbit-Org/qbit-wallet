@@ -65,6 +65,9 @@ newer run that cancelled it can stay pending until that run finishes. If one
 of them keeps waiting for a runner after its run was cancelled, a plain cancel
 may not stop it: force-cancel the run, which GitHub documents as overriding
 `always()`
-(`gh api -X POST repos/Qbit-Org/qbit-wallet/actions/runs/<run ID>/force-cancel`),
-then run it again. `Playwright G3 scenarios` judges the five G3 shards, which
-stay on `blacksmith-2vcpu-ubuntu-2404`, exactly as before.
+(`gh api -X POST repos/Qbit-Org/qbit-wallet/actions/runs/<run ID>/force-cancel`).
+If a newer run of the same branch or pull request is waiting, let it proceed
+and never re-run the cancelled one, whose re-run would cancel the newer run
+and check an older commit; otherwise run it again. `Playwright G3 scenarios`
+judges the five G3 shards, which stay on `blacksmith-2vcpu-ubuntu-2404`,
+exactly as before.
