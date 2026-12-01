@@ -26,6 +26,7 @@ type MockProps = {
   percent?: number;
   disabled?: boolean;
   loading?: boolean;
+  preset?: string;
   backDisabled?: boolean;
   onClick?: () => void;
   onBack?: () => void;
@@ -37,10 +38,16 @@ vi.mock('@/ui/components', async () => {
   const View = ({ children, 'data-testid': testId }: MockProps) =>
     React.createElement('div', { 'data-testid': testId }, children);
   return {
-    Button: ({ text, onClick, disabled, loading, 'data-testid': testId }: MockProps) =>
+    Button: ({ text, onClick, disabled, loading, preset, 'data-testid': testId }: MockProps) =>
       React.createElement(
         'button',
-        { onClick, disabled: disabled || loading, 'data-testid': testId, 'data-loading': loading ? 'true' : undefined },
+        {
+          onClick,
+          disabled: disabled || loading,
+          'data-testid': testId,
+          'data-loading': loading ? 'true' : undefined,
+          'data-preset': preset
+        },
         text
       ),
     Card: View,
@@ -185,6 +192,18 @@ const actionButtons = () =>
     .map((button) => button.getAttribute('data-testid'))
     .filter((testId) => testId?.startsWith('qbit-send-plan-action-'));
 
+/** Each offered action's button preset, by action. */
+const actionPresets = () =>
+  Object.fromEntries(
+    screen
+      .queryAllByRole('button')
+      .filter((button) => button.getAttribute('data-testid')?.startsWith('qbit-send-plan-action-'))
+      .map((button) => [
+        button.getAttribute('data-testid')?.slice('qbit-send-plan-action-'.length),
+        button.getAttribute('data-preset')
+      ])
+  );
+
 describe('QbitSendPlanScreen (#188)', () => {
   afterEach(() => {
     cleanup();
@@ -207,6 +226,11 @@ describe('QbitSendPlanScreen (#188)', () => {
     expect(screen.getByTestId('qbit-send-plan-amount').textContent).toBe('0.01000000 QBT');
     expect(screen.getByText('send_plan_to:qb1zreci...00000000')).toBeTruthy();
     expect(screen.getByTestId('qbit-send-plan-fee').textContent).toBe('send_plan_fee_summary:0.00588827,QBT,1');
+    // The three lines of the terms are one block, spaced as one.
+    const terms = screen.getByTestId('qbit-send-plan-terms');
+    expect(terms.children).toHaveLength(3);
+    expect(terms.contains(screen.getByTestId('qbit-send-plan-amount'))).toBe(true);
+    expect(terms.contains(screen.getByTestId('qbit-send-plan-fee'))).toBe(true);
     expect(screen.getByTestId('qbit-send-plan-signing-bar').getAttribute('data-percent')).toBe('25.6');
     expect(screen.getByTestId('qbit-send-plan-signing-count').textContent).toBe('send_plan_signatures_progress:40,156');
     expect(screen.getByTestId('qbit-send-plan-signing-transaction').textContent).toBe(
@@ -474,6 +498,7 @@ describe('QbitSendPlanScreen (#188)', () => {
     expect(screen.getByTestId('qbit-send-plan-paused-body').textContent).toBe('send_plan_paused_unreadable_body');
     expect(screen.queryByTestId('qbit-send-plan-amount')).toBeNull();
     expect(screen.queryByText(/send_plan_to/)).toBeNull();
+    expect(screen.queryByTestId('qbit-send-plan-terms')).toBeNull();
     expect(screen.queryByTestId('qbit-send-plan-fee')).toBeNull();
     expect(screen.queryByTestId('qbit-send-plan-stages')).toBeNull();
     expect(screen.queryByTestId('qbit-send-plan-funds')).toBeNull();
@@ -512,12 +537,20 @@ describe('QbitSendPlanScreen (#188)', () => {
     for (const action of ['continue', 'replan', 'cancel']) {
       expect(more.contains(screen.getByTestId(`qbit-send-plan-action-${action}`))).toBe(true);
     }
+    // Only the action that gives the payment up is the red one.
+    expect(actionPresets()).toEqual({
+      raise_payment_fee: 'primary',
+      continue: 'defaultV2',
+      replan: 'defaultV2',
+      cancel: 'delete'
+    });
   });
 
   it('lists the actions in full when none is primary', () => {
     show(logic(plan({ phase: 'paused', pause: { reason: 'locked' }, actions: ['cancel'] })));
     expect(actionButtons()).toEqual(['qbit-send-plan-action-cancel']);
     expect(screen.queryByTestId('qbit-send-plan-more-actions')).toBeNull();
+    expect(actionPresets()).toEqual({ cancel: 'delete' });
   });
 
   it('runs the action its button names', () => {

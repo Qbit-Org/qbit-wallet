@@ -153,4 +153,8 @@ export * from './ui-hooks'
 export { uiEventBus } from './utils/eventBus'
 export { formatFeeRate } from './utils/fee-rate-text'
 export { useAsyncEffect } from './utils/ui-utils'
+export {
+  qbitSendPlanShownScreen,
+  type QbitSendPlanShownScreen,
+} from './utils/qbit-send-plan-screen'
 export { walletErrorMessage } from './utils/wallet-error-message'

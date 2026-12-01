@@ -3546,3 +3546,46 @@ describe('a spender paying the recipient with a fee the store refuses', () => {
     }
   )
 })
+
+describe("the view says when another transaction paid in the plan's place (paidElsewhere)", () => {
+  it('a plan completed with its own payment does not say it', async () => {
+    const { p } = await completedWithOwnPayment()
+    const view = await laterRead()
+    expect(view).toMatchObject({ phase: 'completed', paymentTxid: p })
+    expect(view.paidElsewhere).toBeUndefined()
+  })
+
+  it('a plan completed with T before its own payment left the wallet says it, listing T as the payment', async () => {
+    const { t } = await completedWithT()
+    const view = await laterRead()
+    expect(view).toMatchObject({ phase: 'completed', paymentTxid: t, paidElsewhere: true })
+    expect(view.steps.at(-1)).toMatchObject({ kind: 'payment', txid: t })
+  })
+
+  it('says it once T replaces its own payment', async () => {
+    const { p, pFee } = await completedWithOwnPayment()
+    const inputs = stored().steps.at(-1)!.inputs
+    world.explorer.removeTx(p)
+    const t = payRecipient(9_993, inputs, T_FEE)
+    expect(pFee).not.toBe(T_FEE)
+    const named = await pastGrace()
+    expectShows(named, { txid: t, fee: T_FEE, status: 'broadcast' })
+    expect(named.paidElsewhere).toBe(true)
+  })
+
+  it('does not say it once T is proven absent and its own payment is found', async () => {
+    const { p, t } = await completedWithAnother()
+    expect((await laterRead()).paidElsewhere).toBe(true)
+    world.explorer.removeTx(t)
+    world.explorer.addTx({
+      txid: p,
+      inputs: [],
+      outputs: [{ address: RECIPIENT, script: RECIPIENT_SCRIPT, value: AMOUNT }],
+    })
+    await laterRead()
+    await world.tick(QBIT_RECENT_SPEND_GONE_GRACE_MS)
+    const own = await settledView()
+    expect(own.paymentTxid).toBe(p)
+    expect(own.paidElsewhere).toBeUndefined()
+  })
+})

@@ -2036,6 +2036,9 @@
   "send_plan_combine_progress": {
     "message": "Подтверждено: $1 из $2"
   },
+  "send_plan_signed_count": {
+    "message": "Подписано: $1"
+  },
   "send_plan_signing_close_note": {
     "message": "Это окно можно закрыть: подписание продолжится. Блокировка кошелька приостановит его."
   },
