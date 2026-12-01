@@ -302,7 +302,8 @@ another lane's output or the order in which `pnpm -r` runs packages.
   how, and each lane sets the plain `tested` that `Record tree pass` reads.
 - **`Typecheck, test, and build`** (job `verify`) is the required check. It
   is not a matrix job, needs `Tree pass marker` and the four lanes with
-  `if: ${{ always() }}`, runs on Blacksmith, and has
+  `if: ${{ always() }}`, runs on the organization's self-hosted runners like
+  the lanes ([CI runners](ci-runners.md)), and has
   `permissions: {}`: it reads only `needs`. After the same gate, its check
   step requires each lane's result to be `success` on every run, a marker hit
   included. Unless the gate said "skip", it also requires each lane's
@@ -333,7 +334,8 @@ the SDK pin check in place of the adversarial suite (whose test files run in
 their packages' lanes), and `verify-package` builds twice, in its
 reproducibility step alone, in place of three times. With about a minute of
 setup per lane, the longest lane takes about 5 to 5.5 minutes, and the
-required check reports a few seconds after it, where the single job took 14
+required check reports a few seconds after it, plus any wait for a runner
+([CI runners](ci-runners.md)), where the single job took 14
 to 22 minutes. A full run takes about 4 to 5 runner-minutes more than the single
 job did: three more setups and prepare steps, and a few seconds for
 `Typecheck, test, and build`. On a marker hit, all four lanes still start,
@@ -364,8 +366,9 @@ that run in parallel, with `playwright.config.ts` unchanged:
   GitHub does not record an empty output, so a leg leaves the others' alone.
 - **`Playwright G3 scenarios`** (job `playwright-release-gate`) is the
   required check. It is not a matrix job, needs `Tree pass marker` and the
-  shards with `if: ${{ always() }}`, runs on Blacksmith like the shards, and
-  has `permissions: {}`: it reads only `needs`, with no checkout and no
+  shards with `if: ${{ always() }}`, runs on the organization's self-hosted
+  runners while the shards stay on Blacksmith ([CI runners](ci-runners.md)),
+  and has `permissions: {}`: it reads only `needs`, with no checkout and no
   token. After the same gate, its check step requires the
   shards' combined result to be `success` on every run, a marker hit
   included. Unless the gate said "skip", it also requires `tested-1` to
@@ -438,8 +441,9 @@ them cancelled.
   report it cancelled: in Qbit-Org/qbit run 43445632613, cancelled two
   seconds after it was created, its `always()` gate ended cancelled with no
   steps. That does not pass a required check either. Once it runs, the job
-  cannot be cancelled, which costs nothing for a few shell lines; the
-  shards, which are heavy, keep `!cancelled()` and stop.
+  cannot be cancelled, which for a few shell lines costs a few seconds on a
+  runner, after any wait for one ([CI runners](ci-runners.md)); the shards,
+  which are heavy, keep `!cancelled()` and stop.
 - **A shard that hits its timeout** ends cancelled, but that does not make
   `cancelled()` true for the jobs that need it. In
   Qbit-Org/qbit-mining-bootstrap runs 36902925573 and 36904674276 a matrix
@@ -555,8 +559,8 @@ signed head and saves nothing, a run with `ci:full-run` never saves, and the
 signed landing commit then runs G3 in full. It needs every covered job, the
 G3 shards through
 `Playwright G3 scenarios`, so it finishes after the last of them: about 15
-seconds later in this pull request's first run, and longer when GitHub-hosted
-runners are queued.
+seconds later in this pull request's first run, and longer when runners are
+queued.
 
 Both workflows cancel a running run of the same pull request when a new
 commit arrives (`concurrency` on the merge ref with `cancel-in-progress`). A
