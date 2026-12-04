@@ -1,6 +1,6 @@
 # Dependency security and license review
 
-Review date: 2026-12-01 (advisory refresh of the 2026-09-02 review; evidence
+Review date: 2026-12-04 (advisory refresh of the 2026-09-02 review; evidence
 regenerated on 2026-11-02 after `follow-redirects` moved to 1.16.2, on
 2026-11-03 after the move from pnpm 8.6.0 to pnpm 11.28.9, on 2026-11-05
 after merging `release/1.0.8` at #140, which removed unused dependencies from
@@ -13,7 +13,9 @@ critical `GHSA-8vv3-6qpc-gpw6`; on 2026-11-17 the high `picomatch` advisory
 2026-11-19 after `@qbit/wallet-core` dropped `@bitcoinerlab/secp256k1`, on
 2026-11-20 after the cold-wallet QR flow's `@zxing/library`,
 `@zxing/browser` and `@unisat/animated-qr` were removed, and on 2026-12-01
-after `cross-spawn` moved to 7.1.2 for the critical `GHSA-ghv9-86vm-4v8m`.)
+after `cross-spawn` moved to 7.1.2 for the critical `GHSA-ghv9-86vm-4v8m`,
+and on 2026-12-04 after `react-router-dom` moved to 7.18.7 for the high
+`GHSA-x8j4-g9rr-8j87`.)
 
 Scope: the complete frozen pnpm workspace closure, including shipped extension
 runtime packages, extension build and packaging dependencies, test-only tooling,
@@ -31,18 +33,18 @@ policy, and lockfile that were executed.
 
 | Evidence | Value |
 | --- | --- |
-| Audited commit | `f5dbf35de5ad83e0b1c40f44c2c2f185e65aa748` |
+| Audited commit | `0499a10dc848acdecdd22f10e702fa23bda859e8` |
 | Comparison commit (`origin/release/1.0.5`) | `c3d0f3a3674f76e4a3ff1a8efa1865638c5b2909` |
 | Evidence-generation command | `corepack pnpm security:evidence` |
 | Audit command | `corepack pnpm audit --json` |
 | Frozen-install command | `corepack pnpm install --frozen-lockfile` |
-| `pnpm-lock.yaml` SHA-256 | `c7571c52073dab5ab9af6f93426f0964573f7b23629be5a7522209fb74b814d2` |
-| [Raw audit output](./dependency-audit.json) SHA-256 | `a096772d565bea0d8ce8980af88a8b33f3abfa96187dd2b848c9787af21f4e14` |
-| [Package inventory](./dependency-inventory.json) SHA-256 | `df4b674f7f8602fda8909b4d419944da4ff0cdb1a54cd7af1a67e81a96d89b3c` |
+| `pnpm-lock.yaml` SHA-256 | `6c44b82c6b500e9a538a964938787941cc92b27f59f5fc6f7ef0b407c6a90727` |
+| [Raw audit output](./dependency-audit.json) SHA-256 | `533f81c6a85b648f927b68e8708f5fd4603bf13e520764d1d61f16a96c0c90e1` |
+| [Package inventory](./dependency-inventory.json) SHA-256 | `1f1c1c76acf21ef8c7fefa6248628362c5d1db71989de1d010a768e4bf6e9253` |
 | Qbit SDK npm packages | `@qbit-oss/pqc` 0.1.1 and `@qbit-oss/protocol`, `@qbit-oss/api` 0.1.2, pinned in `scripts/security/sdk-package-pins.json` |
 
 The inventory is the package-by-package machine-readable record. It contains
-all 382 direct declarations, all 177 resolved packages classified as crypto-,
+all 381 direct declarations, all 179 resolved packages classified as crypto-,
 serialization-, networking-, or archive-adjacent, and every advisory with
 directness, dependency paths, delivery context, and reachability.
 
@@ -155,6 +157,28 @@ cleared the critical record and left 44 records: 0 critical, 0 high,
 remediated: `i18next` is patched only in 26.3.4, five major versions above the
 installed one, and `glob` only in 14.0.6.
 
+With the lockfile unchanged since `f5dbf35`, GitHub published 22 high records,
+for 21 advisories, from 2026-12-01 to 2026-12-03: 19 for `tar` 7.5.22, which
+only `lerna`, `pacote` and `node-gyp` load; `GHSA-37g9-w4hg-h9qr` for `ws`,
+one record each for 7.5.13 and 8.21.1, under `jsdom`; and
+`GHSA-x8j4-g9rr-8j87` for `react-router` 6.3.0, a quadratic-time regular
+expression in `matchPath` and `matchRoutes`, fixed in 7.18.3 with no fixed
+6.x release. It also published three moderate records: `tar`
+`GHSA-p96f-8xj2-g85p`, `minimatch` `GHSA-c859-jr93-m5j4` for 9.0.9 and
+10.2.6, and `terser` `GHSA-6jpm-p5cq-9q44` for 5.44.0. The live result at
+`10eb3979` on `release/1.0.14` on 2026-12-04 was 69 records: 0 critical,
+22 high, 38 moderate, and 9 low, and the dependency-policy job failed on every
+pull request (#267). `react-router` ships in the extension's UI, but the
+shipped 6.3.0 is not reachable: the slow expression runs only on the part of
+a path that a splat route matched, and none of the wallet's routes is a splat
+route. Moving `react-router-dom` to 7.18.7 in `apps/extension`, and removing
+the `react-router-dom` peer declaration that nothing in `@qbit/wallet-state`
+used, cleared that record and the two moderate `react-router` records
+`GHSA-9jcx-v3wj-wh4m` and `GHSA-wrjc-x8rr-h8h6`, and left 66 records:
+0 critical, 21 high, 36 moderate, and 9 low. The 21 high records are the
+`tar` and `ws` ones, which separate changes for 1.0.14 clear (#267); until
+they land, the dependency-policy job fails on them alone.
+
 | Snapshot | Critical | High | Moderate | Low | Total occurrences |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Merged baseline `dfc6c2e` | 9 | 103 | 85 | 19 | 216 |
@@ -189,13 +213,16 @@ installed one, and `glob` only in 14.0.6.
 | Advisory-feed drift at unchanged-lock `release/1.0.12` `fa23068` (2026-11-20, `tiny-secp256k1` record published) | 0 | 0 | 33 | 9 | 42 |
 | Audited result `7ee90e9` (2026-11-20, cold-wallet QR packages removed) | 0 | 0 | 33 | 9 | 42 |
 | Advisory-feed drift at unchanged-lock `release/1.0.12` `82ee864` (2026-12-01, `cross-spawn`, `i18next` and `glob` records published) | 1 | 0 | 35 | 9 | 45 |
-| Current audited result `f5dbf35` (2026-12-01, `cross-spawn` 7.1.2) | 0 | 0 | 35 | 9 | 44 |
+| Audited result `f5dbf35` (2026-12-01, `cross-spawn` 7.1.2) | 0 | 0 | 35 | 9 | 44 |
+| Advisory-feed drift at unchanged-lock `release/1.0.14` `10eb397` (2026-12-04, `tar`, `ws` and `react-router` records published) | 0 | 22 | 38 | 9 | 69 |
+| Current audited result `0499a10` (2026-12-04, `react-router-dom` 7.18.7) | 0 | 21 | 36 | 9 | 66 |
 
 pnpm 8's metadata counted vulnerable dependency occurrences and pnpm 11's
 counts advisory records, one per record however many installed versions it
 lists as findings. Neither counts independent vulnerabilities. The current
-audit contains 44 advisory records. Six affect a directly declared package
-and 38 are transitive. It reports zero critical or high advisories.
+audit contains 66 advisory records. Six affect a directly declared package
+and 60 are transitive. It reports zero critical and 21 high advisory records,
+none of them accepted.
 
 Registry advisory data can change without a repository change, so this
 snapshot is not permanent. The live audit runs in the `Dependency policy` CI
@@ -271,8 +298,8 @@ needs major-version moves rather than an override bump.
 
 ## Package inventory
 
-The 18 workspaces contain 2,064 registry lock entries and 382 direct dependency
-declarations. Lockfile v9 keeps one entry per name@version; its 2,215 peer
+The 18 workspaces contain 2,065 registry lock entries and 381 direct dependency
+declarations. Lockfile v9 keeps one entry per name@version; its 2,216 peer
 variants are snapshots. Direct declarations are classified by how they enter
 the product or engineering process:
 
@@ -282,7 +309,7 @@ the product or engineering process:
 | Extension build/packaging | 70 | Compilers, loaders, bundlers, service-worker tooling, and packaging inputs |
 | Test-only tooling | 33 | Unit, browser, fixture, and conformance test dependencies |
 | Development/quality tooling | 123 | Lint, formatting, repository tooling, and non-release developer commands |
-| Workspace contract | 22 | Root/workspace linkage declarations that inherit use from consumers |
+| Workspace contract | 21 | Root/workspace linkage declarations that inherit use from consumers |
 
 The `workspace contract` classification is kept separate because a root or
 workspace-link declaration does not establish runtime reachability on its own.
@@ -297,7 +324,7 @@ package may also serialize attacker-controlled data.
 | --- | ---: |
 | Crypto | 56 |
 | Serialization | 91 |
-| Networking | 25 |
+| Networking | 27 |
 | Archive/compression | 8 |
 
 ## Advisory directness and reachability
@@ -313,9 +340,9 @@ The final audit has the following direct advisory records:
 | `@babel/core` | `GHSA-4x5r-pxfx-6jf8` | Low | Build, test, and quality-tooling paths; reachable under the production-closure rule because `apps/extension` declares its build tooling as dependencies |
 | `tsup` | `GHSA-3mv9-4h5g-vhg3` | Low | Development build tooling |
 
-Across all advisory dependency paths, the inventory records 35 reachable path
-occurrences, 984 extension-build occurrences, 548 test-only occurrences, and
-558 development-tooling occurrences. At `eae9633` they were 35, 1,000, 606 and
+Across all advisory dependency paths, the inventory records 31 reachable path
+occurrences, 1,040 extension-build occurrences, 750 test-only occurrences, and
+807 development-tooling occurrences. At `eae9633` they were 35, 1,000, 606 and
 609. The advisory feed then narrowed the `minimatch` record
 `GHSA-g3hv-75wg-m249` to 9.0.9 and 10.2.6, though 3.1.5 and 5.1.9 stayed in the
 lockfile, which took out 114 paths: they were 35, 994, 565 and 542 at
@@ -326,7 +353,12 @@ the `moment` record's two reachable paths. The `tiny-secp256k1` record published
 on 2026-11-19 added one reachable and one development-tooling path. The
 `i18next` record published on 2026-11-23 added four reachable paths, and the
 `glob` record published on 2026-12-01 added 27 development-tooling paths, all
-through `lerna`. pnpm 11's audit listed 2,250 paths
+through `lerna`. The records published from 2026-12-01 to 2026-12-03 added
+180 development-tooling paths for `tar`, 59 test-only paths for `ws`, 69
+development-tooling, 89 test-only and 2 extension-build paths for
+`minimatch`, and 54 test-only and 54 extension-build paths for `terser`;
+moving `react-router-dom` to 7.18.7 took out the four reachable paths of the
+two moderate `react-router` records. pnpm 11's audit listed 2,250 paths
 at `eae9633` where pnpm 8 listed 5,313: it no longer prints a root path for an
 overridden package (such as `. > fast-uri@3.1.7`), and it reports a workspace
 package's dependencies from that package's own importer rather than through
@@ -360,14 +392,18 @@ or reachability classification.
 
 Moderate and low findings remain visible and fail neither the current policy
 nor this release baseline. They include reachable records in transitive
-packages such as `bn.js`, `react-router` and `uuid`, the direct
+packages such as `bn.js` and `uuid`, the direct
 `tiny-secp256k1` and `i18next` records, the exact direct and transitive `yaml` parser closure, and the reviewed low-severity
 `elliptic` record. They remain modernization work;
 their lower severity is not evidence of unreachability.
 
 ## Accepted high-risk dispositions
 
-No high advisory record remains, and no schema-v2 exception is in force.
+No schema-v2 exception is in force. The 21 high records of the 2026-12-04
+audit, 19 for `tar` and two for `ws`, are not accepted: the dependency-policy
+job fails on them until the changes tracked in #267 clear them. The high
+`react-router` record `GHSA-x8j4-g9rr-8j87` was cleared by the move to
+`react-router-dom` 7.18.7, not accepted.
 
 The two PostCSS records accepted on 2026-09-02 (`GHSA-6g55-p6wh-862q` and
 `GHSA-r28c-9q8g-f849`, `postcss@6.0.1/7.0.39`) were reachable only through the
@@ -600,10 +636,10 @@ commit and audit bytes.
 ## License baseline
 
 `scripts/security/dependency-license-baseline.json` records the package,
-version, and normalized license expression for all 2,064 distinct identities
+version, and normalized license expression for all 2,065 distinct identities
 in the complete lockfile closure, including parallel versions and
 platform-specific optional packages. The baseline is bound to the exact
-`pnpm-lock.yaml` SHA-256, while every one of the 2,064 registry entries must retain
+`pnpm-lock.yaml` SHA-256, while every one of the 2,065 registry entries must retain
 SHA-512 registry integrity. Package additions, removals, version changes, and
 any lockfile change therefore fail CI until the license review is deliberately
 updated.
@@ -659,6 +695,12 @@ rebound the baseline to the new lockfile by hand, since the evidence host had
 no installed `node_modules` for the pending-review flow to read. 7.1.2's
 registry manifest says MIT, and the `LICENSE` in its registry tarball, checked
 against the lockfile integrity, is byte-identical to 7.0.6's, leaving 2,064.
+The 2026-12-04 move to `react-router-dom` 7.18.7 dropped `history@5.3.0`,
+`react-router@6.3.0` and `react-router-dom@6.3.0`, and onboarded
+`react-router@7.18.7`, `react-router-dom@7.18.7`, `cookie@1.1.1` and
+`set-cookie-parser@2.7.3` through the pending-review flow. Each declares MIT
+in its installed `package.json` and ships the MIT license text (`LICENSE.md`
+for the two router packages, `LICENSE` for the other two), leaving 2,065.
 
 Lockfile changes are onboarded with
 `corepack pnpm security:dependencies -- --write-license-baseline`. The command
