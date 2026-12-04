@@ -1,5 +1,12 @@
 # @qbit/phishing-detect
 
+## 0.6.1
+
+### Patch Changes
+
+- Updated dependencies [305d25a]
+  - @qbit/wallet-shared@4.0.1
+
 ## 0.6.0
 
 ### Minor Changes

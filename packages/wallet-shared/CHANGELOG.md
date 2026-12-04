@@ -1,5 +1,11 @@
 # @qbit/wallet-shared
 
+## 4.0.1
+
+### Patch Changes
+
+- 305d25a: `QbitSendPlanView` gains an optional `paidElsewhere: true`, set when another transaction paid the recipient in the plan's place, so the payment it lists was not signed by this wallet.
+
 ## 4.0.0
 
 ### Major Changes

@@ -1,5 +1,22 @@
 # @qbit/wallet-background
 
+## 11.0.1
+
+### Patch Changes
+
+- 305d25a: The auto-lock locks no sooner than a minute (`AUTO_LOCK_SIGNING_HANDOFF_MS`) after a send plan's hold on it ends past the deadline or less than a minute before it, and no sooner than a minute after a send plan completes while the wallet is unlocked (`QbitSendPlanEngineHost.completed`, a new required host method the engine calls once when a plan is stored completed), never later than the limit the signings already had: `AUTO_LOCK_SIGNING_GRACE_MS` past the deadline, or the plan's ceiling when its signing held the auto-lock. A wall clock moved back, before or after the deadline, no longer makes the auto-lock lock later: the deadline's timer, armed with each deadline, is re-armed by nothing until the deadline starts over, and locks when nothing holds the auto-lock; every minute owed, a page's or the send plans', ends by its own timer.
+- 305d25a: A send plan looks up the merges it has sent while it is still signing, so a merge that confirmed shows as confirmed within a lookup interval instead of only once the signing ends.
+- Updated dependencies [305d25a]
+  - @qbit/wallet-shared@4.0.1
+  - @qbit/approval-service@2.1.2
+  - @qbit/keyring-service@2.1.1
+  - @qbit/phishing-detect@0.6.1
+  - @qbit/preference-service@2.0.1
+  - @qbit/tx-helpers@1.2.12
+  - @qbit/wallet-core@1.1.9
+  - @qbit/contact-book@1.1.10
+  - @qbit/permission-service@2.0.3
+
 ## 11.0.0
 
 ### Major Changes
