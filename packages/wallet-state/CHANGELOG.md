@@ -1,5 +1,15 @@
 # @qbit/wallet-state
 
+## 8.0.1
+
+### Patch Changes
+
+- 305d25a: The success screen of a send plan's payment returns the plan's stages, all done, carried from the screen that opens it and then decided by the plan's own read; on the plan screen, combining stays active while the plan signs on after a merge confirmed.
+- 305d25a: A lock no longer removes a completed send plan whose "Transaction Sent" screen it took the page away from, and `qbitSendPlanShownScreen` names the screen that shows an account's open send plan, so that an unlock can open it.
+- Updated dependencies [305d25a]
+  - @qbit/wallet-shared@4.0.1
+  - @qbit/keyring-service@2.1.1
+
 ## 8.0.0
 
 ### Major Changes

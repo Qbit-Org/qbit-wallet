@@ -2013,7 +2013,7 @@
     "message": "Paiement"
   },
   "send_plan_to": {
-    "message": "À $1"
+    "message": "À : $1"
   },
   "send_plan_fee_summary": {
     "message": "Frais totaux : $1 $2 ($3 bit/vB)"
@@ -2035,6 +2035,9 @@
   },
   "send_plan_combine_progress": {
     "message": "$1 confirmées sur $2"
+  },
+  "send_plan_signed_count": {
+    "message": "Signées : $1"
   },
   "send_plan_signing_close_note": {
     "message": "Vous pouvez fermer cette fenêtre : la signature continue. Verrouiller le portefeuille la met en pause."

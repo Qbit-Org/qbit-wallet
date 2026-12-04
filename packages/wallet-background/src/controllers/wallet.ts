@@ -648,6 +648,14 @@ export const AUTO_LOCK_SIGNING_GRACE_MS = 10 * 60_000
  */
 export const AUTO_LOCK_SIGNING_HANDOFF_MS = 60_000
 /**
+ * The send plans' place among the owed minutes after a signing
+ * (`WalletController.autoLockHoldPages`): the minute after a plan's hold on
+ * the auto-lock ends past its deadline or less than a minute before it, or
+ * after a plan completes. No UI port has it, and every plan shares it; see
+ * `oweQbitSendPlansAutoLockMinute`.
+ */
+const QBIT_SEND_PLANS_AUTO_LOCK_OWNER = Symbol('qbit send plans')
+/**
  * How many closed UI ports the controller remembers, so that a signing call
  * that arrives after its page closed (it waited on its page's earlier calls)
  * stops at once. Port ids are never reused, and such a wait is short.
@@ -12388,7 +12396,12 @@ export class WalletController extends BaseController {
    * the deadline is AUTO_LOCK_SIGNING_GRACE_MS plus twice the time the
    * plan's remaining signatures are expected to take
    * (`estimateQbitSendPlanSigningSeconds`), so a slow machine still
-   * finishes and a stalled one locks in the end. The lock button, the
+   * finishes and a stalled one locks in the end. When the hold ends past the
+   * deadline, or less than a minute before it, while the wallet is
+   * unlocked, the auto-lock locks no sooner than a minute
+   * (AUTO_LOCK_SIGNING_HANDOFF_MS) after that: the plan's broadcasts follow,
+   * and its completion may come seconds later, which is owed its own minute
+   * (`holdAutoLockAfterQbitSendPlanCompleted`). The lock button, the
    * computer locking and the last window closing lock at once all the same.
    * Returns the function that ends the hold.
    */
@@ -12519,6 +12532,7 @@ export class WalletController extends BaseController {
         params: { planId, revision, backgroundId: this.qbitSendPlans.backgroundId },
       })
     },
+    completed: (): void => this.holdAutoLockAfterQbitSendPlanCompleted(),
     afterSigning: address => this.refreshDisplayedQbitAccountAfterSigning(address),
     judgeRemoval: id => this.judgeQbitSendPlanRemoval(id),
     forgetRemoval: id => preferenceService.forgetQbitSendPlanRemoval(id),
@@ -14140,9 +14154,11 @@ export class WalletController extends BaseController {
   private autoLockHoldEndsAt: number | undefined
 
   /**
-   * Set when the hold began because the deadline's timer ran out (or the
-   * deadline was found overdue): the deadline has passed even if the wall
-   * clock moved back since. See `settleAutoLockAfterSignings`.
+   * Set once a timer saw the deadline pass: its marker ran out
+   * (`autoLockDeadlineTimer`), or a hold began because the deadline's timer
+   * ran out (or the deadline was found overdue). The deadline has passed
+   * even if the wall clock moved back since, until a new deadline starts
+   * (`clearAutoLockHold`). See `settleAutoLockAfterSignings`.
    */
   private autoLockHeldPastDeadline = false
 
@@ -14161,28 +14177,56 @@ export class WalletController extends BaseController {
   /**
    * The timer of the ordinary signing's limit, AUTO_LOCK_SIGNING_GRACE_MS
    * past the deadline, armed with the hold and never moved by a send plan's
-   * ceiling, and whether it ran out: from then on only a plan's signing
-   * holds the auto-lock, and once none does what is left locks, whatever
-   * the wall clock did. See `holdAutoLockForSigning` and `endLocalSigning`.
+   * ceiling, and whether it ran out: from then on only a plan's signing, or
+   * the send plans' minute while its timer runs, holds the auto-lock, and
+   * once neither does what is left locks, whatever the wall clock did. See
+   * `holdAutoLockForSigning`, `endLocalSigning` and `lockPastAutoLockGrace`.
    */
   private autoLockGraceTimer: ReturnType<typeof setTimeout> | undefined
   private autoLockGraceExpired = false
 
   /**
-   * Marks the deadline passed (`autoLockHeldPastDeadline`) when it comes while
-   * a page is owed its minute and no signing holds the auto-lock: only the
-   * wall clock would know it otherwise, and moving that back would let a
-   * screen action start the time over. See `markAutoLockDeadlineIn`.
+   * The deadline's marker: a timer armed with each deadline (`_resetTimeout`)
+   * for the auto-lock time, and re-armed by nothing until the deadline starts
+   * over or goes (`clearAutoLockHold`); no hold ending clears it. When it
+   * runs out the deadline has passed (`autoLockHeldPastDeadline`), and with
+   * nothing holding the auto-lock it locks, as the auto-lock's timer would
+   * have: that timer is re-armed from the wall clock when a hold ends, and
+   * moving the wall clock back must not move the deadline later. See
+   * `autoLockDeadlineReached`.
    */
   private autoLockDeadlineTimer: ReturnType<typeof setTimeout> | undefined
 
   /**
    * The pages owed the minute after their signing while an auto-lock is held
    * (those whose signing ended while it was held or about to fall due), each
-   * with the wall-clock end of its minute. See `settleAutoLockAfterSignings`
-   * and `stopLocalSigningsOf`.
+   * with the wall-clock end of its minute, and the send plans' minute under
+   * QBIT_SEND_PLANS_AUTO_LOCK_OWNER. See `settleAutoLockAfterSignings`,
+   * `stopLocalSigningsOf` and `oweQbitSendPlansAutoLockMinute`.
    */
-  private autoLockHoldPages = new Map<QbitSendClaimOwner, number>()
+  private autoLockHoldPages = new Map<
+    QbitSendClaimOwner | typeof QBIT_SEND_PLANS_AUTO_LOCK_OWNER,
+    number
+  >()
+
+  /**
+   * The timer that ends every minute owed, AUTO_LOCK_SIGNING_HANDOFF_MS after
+   * the latest event that owed one (`armAutoLockMinutesTimer`). Each minute
+   * lasts as long, so when it runs out every minute in `autoLockHoldPages`
+   * has ended: their ends there are the wall clock's, and moving that back
+   * must not stretch them.
+   */
+  private autoLockMinutesTimer: ReturnType<typeof setTimeout> | undefined
+
+  /**
+   * The timer of the send plans' minute, armed again with each one owed
+   * (`oweQbitSendPlansAutoLockMinute`) for AUTO_LOCK_SIGNING_HANDOFF_MS: it
+   * runs out after the plans' latest minute, where `autoLockMinutesTimer`
+   * runs out after the latest minute of any. Past the ordinary signing's
+   * limit, the plans' minute holds the auto-lock while this runs, whatever
+   * the wall clock did. See `lockPastAutoLockGrace`.
+   */
+  private autoLockPlansMinuteTimer: ReturnType<typeof setTimeout> | undefined
 
   /**
    * Start a local signing call for the wallet page `page`, from its first
@@ -14236,20 +14280,46 @@ export class WalletController extends BaseController {
           (this.autoLockHoldEndsAt !== undefined || dueAt - now < AUTO_LOCK_SIGNING_HANDOFF_MS)))
     ) {
       this.autoLockHoldPages.set(signing.page, now + AUTO_LOCK_SIGNING_HANDOFF_MS)
+      this.armAutoLockMinutesTimer()
     }
+    // A send plan's hold that ends past the deadline, or less than the minute
+    // before it, in the session that took it, is owed the minute as a page's
+    // signing is, whatever the plan does next: signed, it moves on to its
+    // broadcasts, and it may complete seconds later; or it paused, and says
+    // why. With the deadline further away nothing is owed: the deadline
+    // comes later than the minute would. The session check is a safeguard:
+    // every lock ends the plans' holds itself (`QbitSendPlanEngine.onLock`,
+    // from `lockKeyring` before it waits, or from the keyring's own `lock`
+    // event), while the deadline is cleared, so none is left to end in a
+    // later session.
+    const planMinuteDue =
+      signing.planGraceMs !== undefined &&
+      signing.locksBefore === this.lockRequests &&
+      dueAt !== undefined &&
+      (this.autoLockOverdue() || dueAt - now < AUTO_LOCK_SIGNING_HANDOFF_MS)
+    // Owing the minute records it and arms its timer now, before anything
+    // below, which may return while another signing still holds the
+    // auto-lock: the minute stays owed all the same. It is not owed while
+    // the wallet is locked, or a wallet removal or reset is under way.
+    let plansMinuteOwed = false
+    if (planMinuteDue) plansMinuteOwed = this.oweQbitSendPlansAutoLockMinute()
     if (this.signingsHoldingAutoLock() > 0) {
       // A send plan's ceiling held an overdue auto-lock; what still holds it
       // is held as its own signings are, an ordinary one no longer than
-      // AUTO_LOCK_SIGNING_GRACE_MS past the deadline.
+      // AUTO_LOCK_SIGNING_GRACE_MS past the deadline. Past that, only the
+      // plan's minute holds it (settled below).
       if (
-        signing.planGraceMs !== undefined &&
-        this.autoLockHoldEndsAt !== undefined &&
-        this.autoLockOverdue() &&
-        !this.holdAutoLockForSigning()
+        signing.planGraceMs === undefined ||
+        this.autoLockHoldEndsAt === undefined ||
+        !this.autoLockOverdue() ||
+        this.holdAutoLockForSigning()
       ) {
-        this.autoLockNow()
+        return
       }
-      return
+      if (!plansMinuteOwed) {
+        this.autoLockNow()
+        return
+      }
     }
     // Bookkeeping only: it must never turn the signing's own outcome into a
     // failure. If it fails, the auto-lock timer armed before stays.
@@ -14322,18 +14392,26 @@ export class WalletController extends BaseController {
    * armed already: when it runs out the auto-lock locks, and no signing holds
    * it again until it has.
    */
-  /** Mark the deadline passed `ms` from now, or now if that is not ahead: see `autoLockDeadlineTimer`. */
-  private markAutoLockDeadlineIn = (ms: number): void => {
-    clearTimeout(this.autoLockDeadlineTimer)
+  /**
+   * Arm the deadline's marker `ms` from now (see `autoLockDeadlineTimer`),
+   * unless one is armed already: the marker armed first stands, whatever
+   * the wall clock says since.
+   */
+  private armAutoLockDeadline = (ms: number): void => {
+    if (this.autoLockDeadlineTimer !== undefined) return
+    this.autoLockDeadlineTimer = setTimeout(this.autoLockDeadlineReached, ms)
+  }
+
+  /**
+   * The deadline's marker ran out: the deadline has passed, whatever the wall
+   * clock says. With nothing holding the auto-lock (no signing's hold, no
+   * minute owed), it runs now, as its timer would have; a hold in place locks
+   * by its own timers, which no wall clock moves later.
+   */
+  private autoLockDeadlineReached = (): void => {
     this.autoLockDeadlineTimer = undefined
-    if (ms <= 0) {
-      this.autoLockHeldPastDeadline = true
-      return
-    }
-    this.autoLockDeadlineTimer = setTimeout(() => {
-      this.autoLockDeadlineTimer = undefined
-      this.autoLockHeldPastDeadline = true
-    }, ms)
+    this.autoLockHeldPastDeadline = true
+    if (this.autoLockHoldEndsAt === undefined) this.autoLockNow()
   }
 
   private armAutoLockHoldExpiry = (ms: number): void => {
@@ -14350,8 +14428,8 @@ export class WalletController extends BaseController {
   /**
    * Arm the timer of the ordinary signing's limit, `ms` from now, unless one
    * is armed already (see `autoLockGraceTimer`); at once when that is not
-   * ahead. When it runs out with no send plan's signing holding, the
-   * auto-lock locks.
+   * ahead. When it runs out, the auto-lock locks unless a send plan's
+   * signing or the send plans' minute holds it (`lockPastAutoLockGrace`).
    */
   private armAutoLockGraceExpiry = (ms: number): void => {
     if (this.autoLockGraceTimer !== undefined || this.autoLockGraceExpired) return
@@ -14362,7 +14440,7 @@ export class WalletController extends BaseController {
     this.autoLockGraceTimer = setTimeout(() => {
       this.autoLockGraceTimer = undefined
       this.autoLockGraceExpired = true
-      if (!this.planSigningHoldsAutoLock()) this.autoLockNow()
+      this.lockPastAutoLockGrace()
     }, ms)
   }
 
@@ -14371,6 +14449,22 @@ export class WalletController extends BaseController {
     [...this.localSignings].some(
       signing => signing.planGraceMs !== undefined && this.signingHoldsAutoLock(signing)
     )
+
+  /**
+   * Past the ordinary signing's limit (`autoLockGraceExpired`), only a send
+   * plan's signing holds the auto-lock, or the send plans' minute while its
+   * timer runs (`autoLockPlansMinuteTimer`): with neither, it locks. The end
+   * the hold has for good, a plan's ceiling, locks by its own timer.
+   */
+  private lockPastAutoLockGrace = (): void => {
+    if (
+      this.autoLockGraceExpired &&
+      !this.planSigningHoldsAutoLock() &&
+      this.autoLockPlansMinuteTimer === undefined
+    ) {
+      this.autoLockNow()
+    }
+  }
 
   /**
    * Move the end of the hold, armed already, to `ms` from now when that is
@@ -14394,9 +14488,23 @@ export class WalletController extends BaseController {
     })
   }
 
+  /**
+   * End the hold and every minute owed, and the deadline's marker with them:
+   * the deadline starts over (`_resetTimeout`) or goes (a lock, a reset).
+   */
   private clearAutoLockHold = (): void => {
-    this.autoLockHoldEndsAt = undefined
+    this.releaseAutoLockHold()
     this.autoLockHeldPastDeadline = false
+    clearTimeout(this.autoLockDeadlineTimer)
+    this.autoLockDeadlineTimer = undefined
+  }
+
+  /**
+   * End the hold and every minute owed, while the deadline stands: its marker
+   * still runs, and a deadline it saw pass stays passed.
+   */
+  private releaseAutoLockHold = (): void => {
+    this.autoLockHoldEndsAt = undefined
     clearTimeout(this.autoLockHoldTimer)
     this.autoLockHoldTimer = undefined
     this.autoLockHoldExpiresAt = undefined
@@ -14404,9 +14512,104 @@ export class WalletController extends BaseController {
     clearTimeout(this.autoLockGraceTimer)
     this.autoLockGraceTimer = undefined
     this.autoLockGraceExpired = false
-    clearTimeout(this.autoLockDeadlineTimer)
-    this.autoLockDeadlineTimer = undefined
     this.autoLockHoldPages.clear()
+    clearTimeout(this.autoLockMinutesTimer)
+    this.autoLockMinutesTimer = undefined
+    clearTimeout(this.autoLockPlansMinuteTimer)
+    this.autoLockPlansMinuteTimer = undefined
+  }
+
+  /**
+   * A minute is owed from now: arm the timer that ends every minute owed
+   * (`autoLockMinutesTimer`) AUTO_LOCK_SIGNING_HANDOFF_MS from now, after the
+   * latest of them.
+   */
+  private armAutoLockMinutesTimer = (): void => {
+    clearTimeout(this.autoLockMinutesTimer)
+    this.autoLockMinutesTimer = setTimeout(this.autoLockMinutesEnded, AUTO_LOCK_SIGNING_HANDOFF_MS)
+  }
+
+  /** Every minute owed ran out: the auto-lock locks as what still holds it has it. */
+  private autoLockMinutesEnded = (): void => {
+    this.autoLockMinutesTimer = undefined
+    if (this.autoLockHoldPages.size === 0) return
+    this.autoLockHoldPages.clear()
+    if (this.signingsHoldingAutoLock() > 0) return
+    try {
+      this.settleAutoLockAfterSignings()
+    } catch (error) {
+      log.error('[WalletController] Auto-lock update after a minute failed', summarizeError(error))
+    }
+  }
+
+  /**
+   * Owe the send plans the minute from now, while the wallet is unlocked
+   * with an auto-lock time running: it then locks no sooner than
+   * AUTO_LOCK_SIGNING_HANDOFF_MS from now, within the limit
+   * `settleAutoLockAfterSignings` keeps. The latest event's minute replaces
+   * an earlier one, so the minutes of several plans never add up past one
+   * minute after the latest; and its end is a timer's
+   * (`autoLockMinutesTimer`, and its own `autoLockPlansMinuteTimer` past
+   * the ordinary signing's limit), so moving the wall clock back cannot
+   * stretch it. Nothing is owed while a wallet removal or
+   * reset is under way: it ends plans, their holds with them, and what they
+   * would have shown. Returns whether the minute is owed.
+   */
+  private oweQbitSendPlansAutoLockMinute = (): boolean => {
+    if (
+      this.autoLockDueAt === undefined ||
+      this.removalUnderWay !== undefined ||
+      this.qbitSendPlansHaltedForReset
+    ) {
+      return false
+    }
+    try {
+      if (!this.isUnlocked() || !keyringService.hasVault()) return false
+    } catch {
+      return false
+    }
+    this.autoLockHoldPages.set(
+      QBIT_SEND_PLANS_AUTO_LOCK_OWNER,
+      this.now() + AUTO_LOCK_SIGNING_HANDOFF_MS
+    )
+    this.armAutoLockMinutesTimer()
+    clearTimeout(this.autoLockPlansMinuteTimer)
+    this.autoLockPlansMinuteTimer = setTimeout(() => {
+      this.autoLockPlansMinuteTimer = undefined
+      this.lockPastAutoLockGrace()
+    }, AUTO_LOCK_SIGNING_HANDOFF_MS)
+    return true
+  }
+
+  /**
+   * A send plan completed (`QbitSendPlanEngineHost.completed`): the network
+   * took its payment, and the user is shown so. While the wallet is
+   * unlocked, the auto-lock locks no sooner than AUTO_LOCK_SIGNING_HANDOFF_MS
+   * after this: a deadline, or the end of a hold, that falls inside that
+   * minute moves to its end, within the limit `settleAutoLockAfterSignings`
+   * keeps, and a deadline further away stays. An auto-lock past its deadline
+   * that nothing holds has ended its session: a completion does not bring it
+   * back. Never throws.
+   */
+  private holdAutoLockAfterQbitSendPlanCompleted = (): void => {
+    try {
+      const dueAt = this.autoLockDueAt
+      if (dueAt === undefined) return
+      if (
+        this.autoLockOverdue()
+          ? !this.autoLockHeld()
+          : dueAt - this.now() >= AUTO_LOCK_SIGNING_HANDOFF_MS
+      ) {
+        return
+      }
+      if (!this.oweQbitSendPlansAutoLockMinute() || this.signingsHoldingAutoLock() > 0) return
+      this.settleAutoLockAfterSignings()
+    } catch (error) {
+      log.error(
+        '[WalletController] Auto-lock update after a send plan failed',
+        summarizeError(error)
+      )
+    }
   }
 
   /** Whether an auto-lock is held now, by a signing or in the minute after one. */
@@ -14474,10 +14677,15 @@ export class WalletController extends BaseController {
   /**
    * No signing holds the auto-lock any more: a signing ended, or a page closed
    * and stopped its own. The auto-lock locks at its deadline, or at the end of
-   * the last minute still owed to a page (`autoLockHoldPages`) when that comes
-   * later, and never later than AUTO_LOCK_SIGNING_GRACE_MS past the deadline.
-   * Past that time it locks now. Every timer this arms lasts no longer than the
-   * auto-lock time, or the grace and the minute, whatever the wall clock did.
+   * the last minute still owed to a page or to the send plans
+   * (`autoLockHoldPages`) when that comes later, and never later than
+   * AUTO_LOCK_SIGNING_GRACE_MS past the deadline; the send plans' minute
+   * never later than that or the end the hold has for good, a plan's ceiling
+   * when a plan's signing held it, whichever is later. So no minute moves the
+   * latest time the wallet locks, which the hold's timer
+   * (`armAutoLockHoldExpiry`) keeps. Past that time it locks now. Every timer
+   * this arms lasts no longer than the auto-lock time, or the grace and the
+   * minute, whatever the wall clock did.
    */
   private settleAutoLockAfterSignings = (): void => {
     const dueAt = this.autoLockDueAt
@@ -14491,7 +14699,9 @@ export class WalletController extends BaseController {
     const deadline = this.autoLockHeldPastDeadline ? Math.min(dueAt, now) : dueAt
     const owedUntil = Math.max(-Infinity, ...this.autoLockHoldPages.values())
     if (owedUntil <= deadline) {
-      this.clearAutoLockHold()
+      // The deadline stands: its marker runs on, and locks at the deadline
+      // even if the timer armed here, from the wall clock, comes later.
+      this.releaseAutoLockHold()
       if (now >= deadline) {
         this.autoLockNow()
         return
@@ -14499,7 +14709,13 @@ export class WalletController extends BaseController {
       this.armAutoLockTimer(Math.min(deadline - now, this.autoLockTimeMs()))
       return
     }
-    const locksAt = Math.min(deadline + AUTO_LOCK_SIGNING_GRACE_MS, owedUntil)
+    const pageLimit = deadline + AUTO_LOCK_SIGNING_GRACE_MS
+    const plansLimit = Math.max(pageLimit, this.autoLockHoldExpiresAt ?? -Infinity)
+    const locksAt = Math.max(
+      ...[...this.autoLockHoldPages].map(([owner, until]) =>
+        Math.min(owner === QBIT_SEND_PLANS_AUTO_LOCK_OWNER ? plansLimit : pageLimit, until)
+      )
+    )
     if (now >= locksAt) {
       this.clearAutoLockHold()
       this.autoLockNow()
@@ -14515,7 +14731,11 @@ export class WalletController extends BaseController {
         AUTO_LOCK_SIGNING_GRACE_MS + AUTO_LOCK_SIGNING_HANDOFF_MS
       )
     )
-    if (!this.autoLockHeldPastDeadline) this.markAutoLockDeadlineIn(deadline - now)
+    // A deadline the wall clock says has passed stays passed. Otherwise the
+    // deadline's marker, armed with it, tells when it passes; it is armed
+    // here only for a deadline that has none.
+    if (now >= deadline) this.autoLockHeldPastDeadline = true
+    else this.armAutoLockDeadline(deadline - now)
   }
 
   /** The auto-lock time the user chose, in milliseconds. */
@@ -14554,20 +14774,30 @@ export class WalletController extends BaseController {
 
   private _resetTimeout = () => {
     const owed = new Map(this.autoLockHoldPages)
+    // A minute carried keeps the timer that ends it, armed when it was owed.
+    const minutesTimer = this.autoLockMinutesTimer
+    this.autoLockMinutesTimer = undefined
     this.clearAutoLockHold()
     const autoLockMs = this.autoLockTimeMs()
     const now = this.now()
     this.autoLockDueAt = now + autoLockMs
-    // A screen action never cuts a page's minute after its signing short.
+    this.armAutoLockDeadline(autoLockMs)
+    // A screen action never cuts a minute owed short, a page's or the send
+    // plans'. Every auto-lock time offered outlasts the minute, so only a
+    // shorter one carries it. A minute never has more than
+    // AUTO_LOCK_SIGNING_HANDOFF_MS left: an end further away comes only from
+    // a wall clock moved back, and that minute is dropped with its timer, as
+    // one the new deadline outlasts is.
     const owedUntil = Math.max(-Infinity, ...owed.values())
-    if (owedUntil > this.autoLockDueAt) {
-      for (const [page, until] of owed) this.autoLockHoldPages.set(page, until)
+    if (owedUntil > this.autoLockDueAt && owedUntil - now <= AUTO_LOCK_SIGNING_HANDOFF_MS) {
+      for (const [owner, until] of owed) this.autoLockHoldPages.set(owner, until)
+      this.autoLockMinutesTimer = minutesTimer
       this.autoLockHoldEndsAt = owedUntil
       this.armAutoLockTimer(Math.min(owedUntil - now, AUTO_LOCK_SIGNING_HANDOFF_MS))
       this.armAutoLockHoldExpiry(autoLockMs + AUTO_LOCK_SIGNING_GRACE_MS)
-      this.markAutoLockDeadlineIn(autoLockMs)
       return
     }
+    clearTimeout(minutesTimer)
     this.armAutoLockTimer(autoLockMs)
   }
 

@@ -1,5 +1,11 @@
 # @qbit/permission-service
 
+## 2.0.3
+
+### Patch Changes
+
+- @qbit/wallet-storage@0.3.4
+
 ## 2.0.2
 
 ### Patch Changes

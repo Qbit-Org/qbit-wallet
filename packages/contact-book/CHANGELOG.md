@@ -1,5 +1,11 @@
 # @qbit/contact-book
 
+## 1.1.10
+
+### Patch Changes
+
+- @qbit/wallet-storage@0.3.4
+
 ## 1.1.9
 
 ### Patch Changes

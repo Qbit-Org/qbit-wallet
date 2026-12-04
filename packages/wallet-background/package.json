@@ -1,6 +1,6 @@
 {
   "name": "@qbit/wallet-background",
-  "version": "11.0.0",
+  "version": "11.0.1",
   "private": true,
   "description": "Background runtime and wallet controller for Qbit Wallet",
   "main": "lib/index.js",

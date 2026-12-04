@@ -138,7 +138,11 @@ jobs:
     # Lint is not a required check, so a marker hit skips the whole job. A
     # failed marker job never skips it, and neither does a docs-only change.
     if: ${{ !cancelled() && !(needs.tree-pass.result == 'success' && needs.tree-pass.outputs.skip == 'true') }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists ci-lint (docs/ci-runners.md).
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',ci-lint,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     timeout-minutes: 20
     outputs:
       tested: ${{ steps.tested.outputs.tested }}
@@ -191,7 +195,12 @@ jobs:
   # risk exceptions can change their verdict for the same tree.
   dependency-policy:
     name: Dependency policy
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists this job's key,
+    # ci-dependency-policy (docs/ci-runners.md).
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',ci-dependency-policy,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     timeout-minutes: 30
 
     steps:
@@ -289,7 +298,12 @@ jobs:
     name: 'Unit tests: qbit-extension'
     needs: tree-pass
     if: ${{ !cancelled() }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists this job's key,
+    # ci-verify-extension-tests (docs/ci-runners.md).
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',ci-verify-extension-tests,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     timeout-minutes: 30
     outputs:
       tested: ${{ steps.tested.outputs.tested }}
@@ -309,6 +323,17 @@ jobs:
           elif [ "$MARKER_JOB_RESULT" = success ] && [ "$DOCS_ONLY" = true ]; then
             echo 'skip=true' >> "$GITHUB_OUTPUT"
             echo "This pull request changes only documentation that no skipped step reads, so its steps are skipped. Add the $TREE_PASS_FORCE_LABEL label and re-run all jobs to run everything." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # QBIT_RUNNER_ISOLATED=1 only on self-hosted runners, whose cores far
+      # outnumber what a job may use.
+      - name: Cap Vitest workers on self-hosted runners
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            echo 'VITEST_MAX_FORKS=8' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_THREADS=8' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_WORKERS=8' >> "$GITHUB_ENV"
           fi
 
       - name: Checkout
@@ -375,7 +400,12 @@ jobs:
     name: 'Unit tests: wallet-background'
     needs: tree-pass
     if: ${{ !cancelled() }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists this job's key,
+    # ci-verify-wallet-background-tests (docs/ci-runners.md).
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',ci-verify-wallet-background-tests,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     timeout-minutes: 30
     outputs:
       tested: ${{ steps.tested.outputs.tested }}
@@ -395,6 +425,17 @@ jobs:
           elif [ "$MARKER_JOB_RESULT" = success ] && [ "$DOCS_ONLY" = true ]; then
             echo 'skip=true' >> "$GITHUB_OUTPUT"
             echo "This pull request changes only documentation that no skipped step reads, so its steps are skipped. Add the $TREE_PASS_FORCE_LABEL label and re-run all jobs to run everything." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # QBIT_RUNNER_ISOLATED=1 only on self-hosted runners, whose cores far
+      # outnumber what a job may use.
+      - name: Cap Vitest workers on self-hosted runners
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            echo 'VITEST_MAX_FORKS=8' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_THREADS=8' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_WORKERS=8' >> "$GITHUB_ENV"
           fi
 
       - name: Checkout
@@ -460,7 +501,12 @@ jobs:
     name: Typecheck, security checks and other unit tests
     needs: tree-pass
     if: ${{ !cancelled() }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists this job's key,
+    # ci-verify-workspace (docs/ci-runners.md).
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',ci-verify-workspace,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     timeout-minutes: 30
     outputs:
       tested: ${{ steps.tested.outputs.tested }}
@@ -480,6 +526,17 @@ jobs:
           if [ "$MARKER_JOB_RESULT" = success ] && [ "$MARKER_SKIP" = true ]; then
             echo 'skip=true' >> "$GITHUB_OUTPUT"
             echo "This tree already passed this job in $MARKER_RUN_URL, so its steps are skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # QBIT_RUNNER_ISOLATED=1 only on self-hosted runners, whose cores far
+      # outnumber what a job may use; pnpm -r runs four packages at once.
+      - name: Cap Vitest workers on self-hosted runners
+        if: steps.gate.outputs.skip != 'true'
+        run: |
+          if [ "$QBIT_RUNNER_ISOLATED" = 1 ]; then
+            echo 'VITEST_MAX_FORKS=2' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_THREADS=2' >> "$GITHUB_ENV"
+            echo 'VITEST_MAX_WORKERS=2' >> "$GITHUB_ENV"
           fi
 
       - name: Checkout
@@ -571,7 +628,12 @@ jobs:
     name: Build and reproduce the extension
     needs: tree-pass
     if: ${{ !cancelled() }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists this job's key,
+    # ci-verify-package (docs/ci-runners.md).
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',ci-verify-package,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     timeout-minutes: 30
     outputs:
       tested: ${{ steps.tested.outputs.tested }}
@@ -686,11 +748,17 @@ jobs:
     # run, shows failure on the older commit; one after every lane passed
     # shows the lanes' real result. One that lands before this job can start
     # may still show cancelled, which does not pass either. It is a few shell
-    # lines, so that it cannot be cancelled costs nothing. On a marker hit or a
+    # lines, so that it cannot be cancelled costs a few seconds on a runner,
+    # after any wait for one (docs/ci-runners.md). On a marker hit or a
     # docs-only change only its last step is skipped, and a failed marker job
     # runs everything.
     if: ${{ always() }}
-    runs-on: blacksmith-2vcpu-ubuntu-2404
+    # Self-hosted unless CI_POOL_OFF lists this job's key,
+    # ci-verify (docs/ci-runners.md).
+    runs-on: ${{ (vars.CI_POOL_OFF == 'all' || contains(format(',{0},', vars.CI_POOL_OFF), ',ci-verify,')
+      || !contains(fromJSON('["push","pull_request","schedule","workflow_dispatch","merge_group"]'), github.event_name)
+      || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository))
+      && 'blacksmith-2vcpu-ubuntu-2404' || fromJSON('["self-hosted","linux","x64","qbit-trusted-ci"]') }}
     timeout-minutes: 10
     # It reads only `needs`: no checkout, no token.
     permissions: {}
