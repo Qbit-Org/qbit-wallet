@@ -1727,6 +1727,9 @@
   "qbit_recovery_error_body": {
     "message": "La migration n’a pas pu continuer en toute sécurité. Les deux portefeuilles et le dossier de récupération chiffré restent disponibles ; vérifiez le réseau et réessayez."
   },
+  "qbit_recovery_floors_pending": {
+    "message": "Ce portefeuille ne peut pas signer tant que l'analyse de ses signatures n'est pas terminée : ses fonds ne peuvent donc pas encore être déplacés. L'analyse est relancée au déverrouillage du portefeuille. Rien n'a été modifié."
+  },
   "qbit_recovery_review_interrupted": {
     "message": "L’examen a été interrompu avant que tous les mouvements soient signés. Examinez les mouvements restants et signez à nouveau."
   },
@@ -1747,6 +1750,9 @@
   },
   "qbit_recovery_archived_signing_blocked": {
     "message": "Ce portefeuille récupéré est archivé et en lecture seule."
+  },
+  "qbit_recovery_unknown_status_signing_blocked": {
+    "message": "Le dossier de récupération de ce portefeuille n'est pas connu de cette version de Qbit Wallet : il ne peut donc pas signer. Mettez Qbit Wallet à jour et réessayez."
   },
   "qbit_recovery_migration_signing_only": {
     "message": "Pendant la migration, le portefeuille récupéré ne peut signer que les mouvements de fonds qu’il a fait vérifier."

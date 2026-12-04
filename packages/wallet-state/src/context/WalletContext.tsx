@@ -32,6 +32,7 @@ import {
   QbitRestoreFloorScanSummary,
   QbitReceiveState,
   QbitRestoreReport,
+  QbitRestoredKeyringIdentity,
   QbitSendBroadcastClaim,
   QbitSendPlanPrepareParams,
   QbitSendPlanPrepareResult,
@@ -271,7 +272,11 @@ export interface WalletController {
 
   getQbitRestoreFloorsPending(): Promise<boolean>
 
-  getQbitConcurrentInstanceHint(): Promise<boolean>
+  /**
+   * The persisted two-live-wallet hint: with a restored wallet's identity,
+   * that wallet's own; without, whether any Qbit wallet latched one.
+   */
+  getQbitConcurrentInstanceHint(restored?: QbitRestoredKeyringIdentity): Promise<boolean>
 
   getQbitRecoveryState(keyringIndex?: number, anchorPubkey?: string): Promise<QbitRecoveryState>
   confirmQbitRestoredFloorSigning(challengeId: string): Promise<void>

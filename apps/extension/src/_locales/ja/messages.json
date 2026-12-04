@@ -1727,6 +1727,9 @@
   "qbit_recovery_error_body": {
     "message": "移行を安全に続行できませんでした。両方のウォレットと暗号化された復旧記録は保持されています。ネットワークを確認して再試行してください。"
   },
+  "qbit_recovery_floors_pending": {
+    "message": "署名のスキャンが完了するまでこのウォレットは署名できないため、資金はまだ移動できません。スキャンはウォレットのロック解除時に再試行されます。何も変更されていません。"
+  },
   "qbit_recovery_review_interrupted": {
     "message": "すべての移動に署名する前に確認が中断されました。残りの移動を確認して、もう一度署名してください。"
   },
@@ -1747,6 +1750,9 @@
   },
   "qbit_recovery_archived_signing_blocked": {
     "message": "この復旧済みウォレットはアーカイブされ、読み取り専用です。"
+  },
+  "qbit_recovery_unknown_status_signing_blocked": {
+    "message": "このウォレットの復元記録はこのバージョンの Qbit Wallet では認識できないため、署名できません。Qbit Wallet を更新してから再試行してください。"
   },
   "qbit_recovery_migration_signing_only": {
     "message": "移行中、復旧済みウォレットが署名できるのは確認済みの資金移動だけです。"

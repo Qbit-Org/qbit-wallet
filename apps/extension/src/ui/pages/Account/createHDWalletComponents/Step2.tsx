@@ -70,7 +70,11 @@ export function Step2({
   const [phase, setPhase] = useState<'form' | 'scanning' | 'report' | 'about'>('form');
   const [report, setReport] = useState<QbitRestoreReport | null>(null);
   const [retrying, setRetrying] = useState(false);
+  // The restored wallet's own two-live-wallet signs: its latched hint, and
+  // what the restore's scan of that wallet found. Other wallets' hints say
+  // nothing about this phrase.
   const [concurrentHint, setConcurrentHint] = useState(false);
+  const [ownScanConcurrent, setOwnScanConcurrent] = useState(false);
   const restoreInProgress = useRef(false);
   // Authoritative passphrase: seeded at mount, then written only by the input's
   // onChange. Never synced back from contextData — a stale parent update must
@@ -229,6 +233,13 @@ export function Step2({
           contextData.addressType
         );
         setReport(restoreReport);
+        setOwnScanConcurrent(
+          Boolean(
+            restoreReport.restoredKeyring &&
+              restoreReport.floorsCompleted &&
+              restoreReport.floorScan.possibleConcurrentInstance
+          )
+        );
         setPhase('report');
         return;
       }
@@ -268,8 +279,12 @@ export function Step2({
   };
 
   const refreshConcurrentHint = () => {
+    const restored = report?.restoredKeyring;
+    // A background older than the report's wallet identity can only answer
+    // for every wallet at once, which may be another wallet's hint.
+    if (!restored) return;
     wallet
-      .getQbitConcurrentInstanceHint()
+      .getQbitConcurrentInstanceHint(restored)
       .then((hint) => setConcurrentHint(hint))
       .catch(() => undefined);
   };
@@ -339,9 +354,7 @@ export function Step2({
   // Activity beyond the restored addresses: another copy of this phrase may
   // be signing too. Shown on the report, which a closed popup or an auto-lock
   // may be the last of, and again beside the offer to move the funds.
-  const possibleConcurrentUse = Boolean(
-    report && ((report.floorsCompleted && report.floorScan.possibleConcurrentInstance) || concurrentHint)
-  );
+  const possibleConcurrentUse = Boolean(report?.restoredKeyring) && (ownScanConcurrent || concurrentHint);
 
   if (phase === 'report' && report) {
     // Accounts whose history is too long to enumerate had their floor read

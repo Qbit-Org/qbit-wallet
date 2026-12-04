@@ -61,10 +61,11 @@ export type QbitRestoreReport = {
   discovery: QbitRestoreDiscoverySummary
   /**
    * The wallet this restore added: its anchor (first account's) pubkey, and
-   * its index when the restore added it as a tie-break, as the migration
-   * screen takes them. The UI must not read the current wallet instead:
-   * another window can switch wallets during the floor scan. Absent from a
-   * background older than 1.0.14.
+   * its index when the restore added it, as the migration screen takes them.
+   * The background finds the wallet by the anchor; the index is used only
+   * when no anchor is given. The UI must not read the current wallet
+   * instead: another window can switch wallets during the floor scan.
+   * Absent from a background older than 1.0.14.
    */
   restoredKeyring?: QbitRestoredKeyringIdentity
 } & (

@@ -304,6 +304,35 @@ describe('QbitRecoveryMigrationScreen', () => {
     );
   });
 
+  it('says in plain words why it cannot start while the source cannot sign yet', async () => {
+    wallet.createQbitRecoveryMigrationWallet.mockRejectedValue({
+      code: 'PQC_FLOORS_PENDING',
+      message: 'PQC signature-counter floors have not been reconstructed'
+    });
+    render(<QbitRecoveryMigrationScreen />);
+
+    fireEvent.click(await screen.findByTestId('create-fresh-seed'));
+    fireEvent.click(await screen.findByTestId('confirm-fresh-seed-backup'));
+
+    const error = await screen.findByTestId('qbit-recovery-error');
+    expect(error.textContent).toContain('qbit_recovery_floors_pending');
+    expect(error.textContent).not.toContain('qbit_recovery_error_body');
+    expect(wallet.advanceQbitRecoveryMigration).not.toHaveBeenCalled();
+  });
+
+  it('says the same when the sibling migration to the existing destination is refused', async () => {
+    wallet.getQbitRecoveryState.mockResolvedValue({ ...seedOnlyState, migrationDestinationReusable: true });
+    wallet.beginQbitRecoveryMigrationToExistingDestination.mockRejectedValue({
+      code: 'PQC_FLOORS_PENDING',
+      message: 'PQC signature-counter floors have not been reconstructed'
+    });
+    render(<QbitRecoveryMigrationScreen />);
+
+    const error = await screen.findByTestId('qbit-recovery-error');
+    expect(error.textContent).toContain('qbit_recovery_floors_pending');
+    expect(wallet.createQbitRecoveryMigrationWallet).not.toHaveBeenCalled();
+  });
+
   it('requires normal fresh-seed confirmation, exact review, guarded signing, and ends archived', async () => {
     render(<QbitRecoveryMigrationScreen />);
 

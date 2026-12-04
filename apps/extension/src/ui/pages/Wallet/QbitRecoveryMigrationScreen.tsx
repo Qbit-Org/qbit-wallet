@@ -82,6 +82,12 @@ function isMigrationReviewInterruptedError(error: unknown): boolean {
 // between. The review was interrupted too.
 const REVIEW_INTERRUPTED = { code: ErrorCodes.QBIT_RECOVERY_REVIEW_INTERRUPTED };
 
+// The source wallet cannot sign yet: its restore floor scan is pending, and
+// the background refuses to start a migration whose plans could not sign.
+function isFloorsPendingError(error: unknown): boolean {
+  return !!error && typeof error === 'object' && (error as { code?: unknown }).code === 'PQC_FLOORS_PENDING';
+}
+
 function isMigrationDestinationUnavailableError(error: unknown): boolean {
   return (
     !!error &&
@@ -282,7 +288,11 @@ export default function QbitRecoveryMigrationScreen() {
           await resumeMigration();
         }
       } catch (error) {
-        showError(step, error, t('qbit_recovery_error_body'));
+        showError(
+          step,
+          error,
+          isFloorsPendingError(error) ? t('qbit_recovery_floors_pending') : t('qbit_recovery_error_body')
+        );
       }
     };
     void load();
@@ -310,8 +320,13 @@ export default function QbitRecoveryMigrationScreen() {
         });
         setContextData((previous) => ({ ...previous, mnemonics: '' }));
         await resumeMigration();
-      } catch {
+      } catch (createError) {
         setContextData((previous) => ({ ...previous, mnemonics: '' }));
+        if (isFloorsPendingError(createError)) {
+          // Refused before anything was written: the source stays restored.
+          showError('create', createError, t('qbit_recovery_floors_pending'));
+          return;
+        }
         try {
           const current = await wallet.getQbitRecoveryState(sourceKeyringIndex!, sourceAnchorPubkey);
           if (current.status === 'migrating' || current.status === 'migrated') {

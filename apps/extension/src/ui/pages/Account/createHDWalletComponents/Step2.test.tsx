@@ -505,6 +505,48 @@ describe('Step2 restore flow', () => {
     expect(notice.querySelector('[data-color="error"]')).toBeNull();
   });
 
+  it('shows no concurrent-use notice for a hint another wallet latched, and asks only about the restored one', async () => {
+    restoreQbitWallet.mockResolvedValue(completedReport());
+    // An earlier restore of another phrase latched its hint: only a read for
+    // every wallet at once, or for that wallet, says so.
+    getQbitConcurrentInstanceHint.mockImplementation(
+      async (restored?: { anchorPubkey: string }) => restored?.anchorPubkey !== 'restored-anchor'
+    );
+    renderStep2(true);
+
+    fireEvent.click(await screen.findByTestId('address-type-continue-button'));
+    await screen.findByTestId('restore-report');
+    await waitFor(() =>
+      expect(getQbitConcurrentInstanceHint).toHaveBeenCalledWith({ index: 2, anchorPubkey: 'restored-anchor' })
+    );
+    expect(getQbitConcurrentInstanceHint.mock.calls.every(([restored]) => restored !== undefined)).toBe(true);
+    expect(screen.queryByTestId('restore-report-concurrent')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('restore-report-continue'));
+    await screen.findByTestId('restore-about');
+    await waitFor(() => expect(getQbitConcurrentInstanceHint).toHaveBeenCalledTimes(2));
+    expect(screen.queryByTestId('restore-about-concurrent')).toBeNull();
+  });
+
+  it('shows no concurrent-use notice when the restore did not name its wallet', async () => {
+    // A background older than the report's wallet identity: its hint and its
+    // scan flag cover every wallet, so neither speaks for this one.
+    const { restoredKeyring: _omitted, ...withoutIdentity } = completedReport({
+      floorScan: { ...completedReport().floorScan, gapIndexesWithActivity: [7], possibleConcurrentInstance: true }
+    });
+    restoreQbitWallet.mockResolvedValue(withoutIdentity);
+    getQbitConcurrentInstanceHint.mockResolvedValue(true);
+    renderStep2(true);
+
+    fireEvent.click(await screen.findByTestId('address-type-continue-button'));
+    await screen.findByTestId('restore-report');
+    expect(screen.queryByTestId('restore-report-concurrent')).toBeNull();
+    fireEvent.click(screen.getByTestId('restore-report-continue'));
+    await screen.findByTestId('restore-about');
+    expect(screen.queryByTestId('restore-about-concurrent')).toBeNull();
+    expect(getQbitConcurrentInstanceHint).not.toHaveBeenCalled();
+  });
+
   it('names the accounts whose floor was read from address statistics', async () => {
     vi.mocked(useI18n).mockReturnValue({
       t: (key: string, substitutions?: string[]) =>

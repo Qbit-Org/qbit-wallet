@@ -19,7 +19,9 @@ const restoredWalletKeys = [
   'qbit_restore_continue_to_wallet',
   'qbit_recovery_move_funds',
   'wallet_menu_move_funds',
-  'qbit_receive_restored_count'
+  'qbit_receive_restored_count',
+  'qbit_recovery_floors_pending',
+  'qbit_recovery_unknown_status_signing_blocked'
 ];
 // Gone with the home warning and the per-signature confirmation.
 const droppedRestoredWalletKeys = [

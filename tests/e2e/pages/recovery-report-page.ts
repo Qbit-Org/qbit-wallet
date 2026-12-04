@@ -34,11 +34,18 @@ export class RecoveryReportPage extends ExtensionPageObject {
     return { accountsRestored, network }
   }
 
-  /** The report keeps to facts: no counter or concurrent-use cards. */
+  /** The report keeps to facts: no counter warning card. */
   async expectFactsOnly(): Promise<void> {
     await expect(this.pageRoot).toBeVisible()
     await expect(this.byTestId('restore-report-warning-counters')).toHaveCount(0)
-    await expect(this.byTestId('restore-report-warning-concurrent')).toHaveCount(0)
+  }
+
+  /**
+   * The report's concurrent-use notice, shown when the restore found activity
+   * beyond the restored wallet's addresses.
+   */
+  async expectReportConcurrentUseNotice(shown: boolean): Promise<void> {
+    await expect(this.byTestId('restore-report-concurrent')).toHaveCount(shown ? 1 : 0)
   }
 
   get aboutRoot(): Locator {
