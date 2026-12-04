@@ -5,6 +5,19 @@ the project's earlier, private tracker, not to issues or pull requests in this
 repository. From 1.0.8, issue numbers such as #30 refer to issues in this
 repository.
 
+## 1.0.14
+
+### Repository and release
+
+- The wallet's router, `react-router-dom`, moves from 6.3.0 to 7.18.7 for
+  the advisory GHSA-x8j4-g9rr-8j87 (#267). Screens and navigation behave as
+  before, as do the returns to the send form and to a send plan's screens
+  after an unlock. One difference: after a lock and an unlock in the same
+  window, Back on a screen opened from Security or Advanced settings now
+  steps back in the window's history, as it did before any lock, instead of
+  adding history entries; the screens it shows are the same. The store ZIP
+  grows by 12,172 bytes, to 1,701,979, all of it in the UI's script.
+
 ## 1.0.13
 
 ### Sending and fees
