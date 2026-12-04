@@ -641,43 +641,6 @@
       "github_advisory_id": "GHSA-48c2-rrv3-qjmp",
       "url": "https://github.com/advisories/GHSA-48c2-rrv3-qjmp"
     },
-    "1119438": {
-      "findings": [
-        {
-          "version": "1.1.2",
-          "paths": [
-            "apps__extension>jest>@jest/core>jest-config>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest>@jest/core>jest-config>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest>@jest/core>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest>jest-cli>@jest/core>jest-config>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest>jest-cli>@jest/core>jest-config>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest>jest-cli>@jest/core>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest>jest-cli>jest-config>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest>jest-cli>jest-config>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest-watch-typeahead>jest>@jest/core>jest-config>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest-watch-typeahead>jest>@jest/core>jest-config>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest-watch-typeahead>jest>@jest/core>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest-watch-typeahead>jest>jest-cli>@jest/core>jest-config>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest-watch-typeahead>jest>jest-cli>@jest/core>jest-config>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest-watch-typeahead>jest>jest-cli>@jest/core>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest-watch-typeahead>jest>jest-cli>jest-config>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once",
-            "apps__extension>jest-watch-typeahead>jest>jest-cli>jest-config>jest-runner>jest-environment-jsdom>jsdom>http-proxy-agent>@tootallnate/once"
-          ],
-          "dev": false,
-          "optional": false,
-          "bundled": false
-        }
-      ],
-      "id": 1119438,
-      "title": "@tootallnate/once vulnerable to Incorrect Control Flow Scoping",
-      "module_name": "@tootallnate/once",
-      "vulnerable_versions": "<2.0.1",
-      "patched_versions": ">=2.0.1",
-      "severity": "low",
-      "cwe": "CWE-705",
-      "github_advisory_id": "GHSA-vpq2-c234-7xj6",
-      "url": "https://github.com/advisories/GHSA-vpq2-c234-7xj6"
-    },
     "1119440": {
       "findings": [
         {
@@ -839,24 +802,6 @@
           "version": "7.20.2",
           "paths": [
             "apps__extension>@babel/core",
-            "apps__extension>babel-jest>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-async-generators>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-bigint>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-class-properties>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-class-static-block>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-import-attributes>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-import-meta>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-json-strings>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-logical-assignment-operators>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-nullish-coalescing-operator>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-numeric-separator>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-object-rest-spread>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-optional-catch-binding>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-optional-chaining>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-private-property-in-object>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-top-level-await>@babel/core",
             "apps__extension>babel-loader>@babel/core",
             "apps__extension>babel-plugin-named-asset-import>@babel/core",
             "apps__extension>@babel/plugin-proposal-private-property-in-object>@babel/core",
@@ -1640,7 +1585,7 @@
             ".>lerna>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch>brace-expansion",
             ".>lerna>nx>brace-expansion",
             ".>lerna>nx>minimatch>brace-expansion",
-            "apps__extension>babel-jest>@jest/transform>babel-plugin-istanbul>test-exclude>glob>minimatch>brace-expansion",
+            "apps__extension>browserify>glob>minimatch>brace-expansion",
             "packages__approval-service>tsup>sucrase>glob>minimatch>brace-expansion",
             "packages__base-utils>@typescript-eslint/eslint-plugin>@typescript-eslint/parser>eslint>@eslint/eslintrc>minimatch>brace-expansion",
             "packages__contact-book>tsup>sucrase>glob>minimatch>brace-expansion",
@@ -3112,19 +3057,960 @@
       "cwe": "CWE-400, CWE-405, CWE-770",
       "github_advisory_id": "GHSA-qxr8-q827-836c",
       "url": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+    },
+    "1251034": {
+      "findings": [
+        {
+          "version": "10.2.6",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/map-workspaces>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/map-workspaces>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/map-workspaces>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>npm-packlist>ignore-walk>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>sigstore>@sigstore/sign>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>sigstore>@sigstore/tuf>tuf-js>@tufjs/models>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>sigstore>@sigstore/tuf>tuf-js>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>minimatch",
+            ".>lerna>@npmcli/arborist>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>npm-packlist>ignore-walk>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>sigstore>@sigstore/sign>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>sigstore>@sigstore/tuf>tuf-js>@tufjs/models>minimatch",
+            ".>lerna>@npmcli/arborist>pacote>sigstore>@sigstore/tuf>tuf-js>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/run-script>@npmcli/package-json>glob>minimatch",
+            ".>lerna>@npmcli/run-script>node-gyp>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>@nx/devkit>minimatch",
+            ".>lerna>@nx/devkit>nx>minimatch",
+            ".>lerna>init-package-json>@npmcli/package-json>glob>minimatch",
+            ".>lerna>libnpmaccess>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>libnpmpublish>@npmcli/package-json>glob>minimatch",
+            ".>lerna>libnpmpublish>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>libnpmpublish>sigstore>@sigstore/sign>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>libnpmpublish>sigstore>@sigstore/tuf>tuf-js>@tufjs/models>minimatch",
+            ".>lerna>libnpmpublish>sigstore>@sigstore/tuf>tuf-js>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>npm-packlist>ignore-walk>minimatch",
+            ".>lerna>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>nx>minimatch",
+            ".>lerna>pacote>@npmcli/package-json>glob>minimatch",
+            ".>lerna>pacote>@npmcli/run-script>@npmcli/package-json>glob>minimatch",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>pacote>cacache>glob>minimatch",
+            ".>lerna>pacote>npm-packlist>ignore-walk>minimatch",
+            ".>lerna>pacote>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>pacote>sigstore>@sigstore/sign>make-fetch-happen>cacache>glob>minimatch",
+            ".>lerna>pacote>sigstore>@sigstore/tuf>tuf-js>@tufjs/models>minimatch",
+            ".>lerna>pacote>sigstore>@sigstore/tuf>tuf-js>make-fetch-happen>cacache>glob>minimatch",
+            "packages__wallet-core>@vitest/coverage-v8>test-exclude>minimatch",
+            "packages__wallet-shared>@vitest/coverage-v8>test-exclude>minimatch",
+            "packages__wallet-types>@vitest/coverage-v8>test-exclude>minimatch"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        },
+        {
+          "version": "9.0.9",
+          "paths": [
+            ".>rimraf>glob>minimatch",
+            ".>tsup>sucrase>glob>minimatch",
+            ".>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            ".>vitest>vite>stylus>glob>minimatch",
+            ".>vitest>vite-node>vite>stylus>glob>minimatch",
+            "apps__extension>stylus>glob>minimatch",
+            "apps__extension>stylus-loader>stylus>glob>minimatch",
+            "packages__approval-service>tsup>sucrase>glob>minimatch",
+            "packages__approval-service>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__approval-service>vitest>vite>stylus>glob>minimatch",
+            "packages__approval-service>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__approval-service>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__approval-service>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__approval-service>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__base-utils>tsup>sucrase>glob>minimatch",
+            "packages__base-utils>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__base-utils>vitest>vite>stylus>glob>minimatch",
+            "packages__base-utils>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__base-utils>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__base-utils>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__base-utils>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__contact-book>tsup>sucrase>glob>minimatch",
+            "packages__contact-book>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__contact-book>vitest>vite>stylus>glob>minimatch",
+            "packages__contact-book>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__contact-book>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__contact-book>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__contact-book>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__keyring-service>tsup>sucrase>glob>minimatch",
+            "packages__keyring-service>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__keyring-service>vitest>vite>stylus>glob>minimatch",
+            "packages__keyring-service>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__keyring-service>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__keyring-service>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__keyring-service>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__permission-service>tsup>sucrase>glob>minimatch",
+            "packages__permission-service>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__permission-service>vitest>vite>stylus>glob>minimatch",
+            "packages__permission-service>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__permission-service>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__permission-service>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__permission-service>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__phishing-detect>tsup>sucrase>glob>minimatch",
+            "packages__phishing-detect>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__phishing-detect>vitest>vite>stylus>glob>minimatch",
+            "packages__phishing-detect>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__phishing-detect>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__phishing-detect>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__phishing-detect>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__preference-service>tsup>sucrase>glob>minimatch",
+            "packages__preference-service>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__preference-service>vitest>vite>stylus>glob>minimatch",
+            "packages__preference-service>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__preference-service>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__preference-service>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__preference-service>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__tx-helpers>tsup>sucrase>glob>minimatch",
+            "packages__tx-helpers>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__tx-helpers>vitest>vite>stylus>glob>minimatch",
+            "packages__tx-helpers>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__tx-helpers>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__tx-helpers>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__tx-helpers>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-background>tsup>sucrase>glob>minimatch",
+            "packages__wallet-background>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-background>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-background>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-background>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-background>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-background>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-connect>tsup>sucrase>glob>minimatch",
+            "packages__wallet-connect>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-connect>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-connect>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-connect>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-connect>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-connect>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-connect-react>tsup>sucrase>glob>minimatch",
+            "packages__wallet-connect-react>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-connect-react>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-connect-react>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-connect-react>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-connect-react>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-connect-react>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/coverage-v8>test-exclude>glob>minimatch",
+            "packages__wallet-core>@vitest/coverage-v8>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/coverage-v8>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/coverage-v8>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/coverage-v8>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/coverage-v8>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/coverage-v8>vitest>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-core>@vitest/ui>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-core>tsup>sucrase>glob>minimatch",
+            "packages__wallet-core>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-core>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-core>vitest>vite-node>vite>stylus>glob>minimatch",
+            "packages__wallet-core>vitest>@vitest/ui>vitest>@vitest/mocker>vite>stylus>glob>minimatch",
+            "packages__wallet-core>vitest>@vitest/ui>vitest>vite>stylus>glob>minimatch",
+            "packages__wallet-shared>@vitest/coverage-v8>test-exclude>glob>minimatch",
+            "packages__wallet-state>tsup>sucrase>glob>minimatch",
+            "packages__wallet-storage>tsup>sucrase>glob>minimatch",
+            "packages__wallet-types>@vitest/coverage-v8>test-exclude>glob>minimatch"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251034,
+      "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+      "module_name": "minimatch",
+      "vulnerable_versions": ">=7.4.0 <=11.0.7",
+      "patched_versions": ">=11.0.8",
+      "severity": "moderate",
+      "cwe": "CWE-116",
+      "github_advisory_id": "GHSA-c859-jr93-m5j4",
+      "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4"
+    },
+    "1251040": {
+      "findings": [
+        {
+          "version": "5.44.0",
+          "paths": [
+            ".>vitest>@vitest/mocker>vite>terser",
+            ".>vitest>vite>terser",
+            ".>vitest>vite-node>vite>terser",
+            "apps__extension>@pmmmwh/react-refresh-webpack-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>@pmmmwh/react-refresh-webpack-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>babel-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>babel-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>css-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>css-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>css-minimizer-webpack-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>css-minimizer-webpack-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>eslint-webpack-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>eslint-webpack-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>file-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>file-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>html-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>html-webpack-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>html-webpack-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>mini-css-extract-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>mini-css-extract-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>postcss-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>postcss-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>react-dev-utils>fork-ts-checker-webpack-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>react-dev-utils>fork-ts-checker-webpack-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>react-dev-utils>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>react-dev-utils>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>source-map-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>source-map-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>style-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>style-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>style-resources-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>style-resources-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>terser-webpack-plugin>terser",
+            "apps__extension>terser-webpack-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>terser-webpack-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>ts-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>ts-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>webpack-manifest-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>webpack-manifest-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>copy-webpack-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>copy-webpack-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>less-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>less-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>sass-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>sass-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>stylus-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>stylus-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>wasm-module-webpack-plugin>babel-loader>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>wasm-module-webpack-plugin>babel-loader>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>wasm-module-webpack-plugin>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>wasm-module-webpack-plugin>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>webpack-cli>@webpack-cli/configtest>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>webpack-cli>@webpack-cli/configtest>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "apps__extension>webpack-cli>webpack>minimizer-webpack-plugin>terser",
+            "apps__extension>webpack-cli>webpack>minimizer-webpack-plugin>html-minifier-terser>terser",
+            "packages__approval-service>vitest>@vitest/mocker>vite>terser",
+            "packages__approval-service>vitest>vite>terser",
+            "packages__approval-service>vitest>vite-node>vite>terser",
+            "packages__approval-service>vitest>@vitest/ui>vitest>@vitest/mocker>vite>terser",
+            "packages__approval-service>vitest>@vitest/ui>vitest>vite>terser",
+            "packages__approval-service>vitest>@vitest/ui>vitest>vite-node>vite>terser",
+            "packages__base-utils>vitest>@vitest/mocker>vite>terser",
+            "packages__base-utils>vitest>vite>terser",
+            "packages__base-utils>vitest>vite-node>vite>terser",
+            "packages__base-utils>vitest>@vitest/ui>vitest>@vitest/mocker>vite>terser",
+            "packages__base-utils>vitest>@vitest/ui>vitest>vite>terser",
+            "packages__base-utils>vitest>@vitest/ui>vitest>vite-node>vite>terser",
+            "packages__contact-book>vitest>@vitest/mocker>vite>terser",
+            "packages__contact-book>vitest>vite>terser",
+            "packages__contact-book>vitest>vite-node>vite>terser",
+            "packages__contact-book>vitest>@vitest/ui>vitest>@vitest/mocker>vite>terser",
+            "packages__contact-book>vitest>@vitest/ui>vitest>vite>terser",
+            "packages__contact-book>vitest>@vitest/ui>vitest>vite-node>vite>terser",
+            "packages__keyring-service>vitest>@vitest/mocker>vite>terser",
+            "packages__keyring-service>vitest>vite>terser",
+            "packages__keyring-service>vitest>vite-node>vite>terser",
+            "packages__keyring-service>vitest>@vitest/ui>vitest>@vitest/mocker>vite>terser",
+            "packages__keyring-service>vitest>@vitest/ui>vitest>vite>terser",
+            "packages__keyring-service>vitest>@vitest/ui>vitest>vite-node>vite>terser",
+            "packages__permission-service>vitest>@vitest/mocker>vite>terser",
+            "packages__permission-service>vitest>vite>terser",
+            "packages__permission-service>vitest>vite-node>vite>terser",
+            "packages__permission-service>vitest>@vitest/ui>vitest>@vitest/mocker>vite>terser",
+            "packages__permission-service>vitest>@vitest/ui>vitest>vite>terser",
+            "packages__permission-service>vitest>@vitest/ui>vitest>vite-node>vite>terser",
+            "packages__phishing-detect>vitest>@vitest/mocker>vite>terser",
+            "packages__phishing-detect>vitest>vite>terser",
+            "packages__phishing-detect>vitest>vite-node>vite>terser",
+            "packages__phishing-detect>vitest>@vitest/ui>vitest>@vitest/mocker>vite>terser",
+            "packages__phishing-detect>vitest>@vitest/ui>vitest>vite>terser",
+            "packages__phishing-detect>vitest>@vitest/ui>vitest>vite-node>vite>terser",
+            "packages__preference-service>vitest>@vitest/mocker>vite>terser",
+            "packages__preference-service>vitest>vite>terser",
+            "packages__preference-service>vitest>vite-node>vite>terser",
+            "packages__preference-service>vitest>@vitest/ui>vitest>@vitest/mocker>vite>terser",
+            "packages__preference-service>vitest>@vitest/ui>vitest>vite>terser",
+            "packages__preference-service>vitest>@vitest/ui>vitest>vite-node>vite>terser",
+            "packages__tx-helpers>vitest>@vitest/mocker>vite>terser",
+            "packages__wallet-background>vitest>@vitest/mocker>vite>terser",
+            "packages__wallet-connect>vitest>@vitest/mocker>vite>terser",
+            "packages__wallet-connect-react>vitest>@vitest/mocker>vite>terser",
+            "packages__wallet-core>@vitest/coverage-v8>vitest>@vitest/mocker>vite>terser",
+            "packages__wallet-shared>@vitest/coverage-v8>vitest>@vitest/mocker>vite>terser",
+            "packages__wallet-state>vitest>@vitest/mocker>vite>terser",
+            "packages__wallet-storage>vitest>@vitest/mocker>vite>terser",
+            "packages__wallet-types>@vitest/coverage-v8>vitest>@vitest/mocker>vite>terser"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251040,
+      "title": "Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+      "module_name": "terser",
+      "vulnerable_versions": ">=5.0.0 <5.51.3",
+      "patched_versions": ">=5.51.3",
+      "severity": "moderate",
+      "cwe": "CWE-540",
+      "github_advisory_id": "GHSA-6jpm-p5cq-9q44",
+      "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44"
+    },
+    "1251043": {
+      "findings": [
+        {
+          "version": "6.3.0",
+          "paths": [
+            "apps__extension>react-router-dom>react-router",
+            "packages__wallet-state>react-router-dom>react-router"
+          ],
+          "dev": false,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251043,
+      "title": "React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling",
+      "module_name": "react-router",
+      "vulnerable_versions": ">=6.0.0 <7.18.3",
+      "patched_versions": ">=7.18.3",
+      "severity": "high",
+      "cwe": "CWE-400, CWE-1333",
+      "github_advisory_id": "GHSA-x8j4-g9rr-8j87",
+      "url": "https://github.com/advisories/GHSA-x8j4-g9rr-8j87"
+    },
+    "1251052": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251052,
+      "title": "node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.5.22 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-667, CWE-696, CWE-911",
+      "github_advisory_id": "GHSA-25mm-r35j-6hgm",
+      "url": "https://github.com/advisories/GHSA-25mm-r35j-6hgm"
+    },
+    "1251100": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251100,
+      "title": "node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-22, CWE-59",
+      "github_advisory_id": "GHSA-mhqm-9wj8-w7r4",
+      "url": "https://github.com/advisories/GHSA-mhqm-9wj8-w7r4"
+    },
+    "1251101": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251101,
+      "title": "node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.5.5 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-22",
+      "github_advisory_id": "GHSA-jmj2-9c5q-vw73",
+      "url": "https://github.com/advisories/GHSA-jmj2-9c5q-vw73"
+    },
+    "1251102": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251102,
+      "title": "node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-22, CWE-59",
+      "github_advisory_id": "GHSA-hqgx-p3r3-2cfg",
+      "url": "https://github.com/advisories/GHSA-hqgx-p3r3-2cfg"
+    },
+    "1251103": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251103,
+      "title": "node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-22, CWE-59",
+      "github_advisory_id": "GHSA-gvrf-jx37-rjv5",
+      "url": "https://github.com/advisories/GHSA-gvrf-jx37-rjv5"
+    },
+    "1251104": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251104,
+      "title": "node-tar: Nested symlink target can escape node-tar extraction root",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.5.22 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-59",
+      "github_advisory_id": "GHSA-6wwr-g865-f46r",
+      "url": "https://github.com/advisories/GHSA-6wwr-g865-f46r"
+    },
+    "1251105": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251105,
+      "title": "node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.5.5 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-22, CWE-59",
+      "github_advisory_id": "GHSA-4pf9-5fpx-xmr6",
+      "url": "https://github.com/advisories/GHSA-4pf9-5fpx-xmr6"
+    },
+    "1251106": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251106,
+      "title": "node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.5.5 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-22, CWE-59",
+      "github_advisory_id": "GHSA-3wwj-8j6r-q339",
+      "url": "https://github.com/advisories/GHSA-3wwj-8j6r-q339"
+    },
+    "1251107": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251107,
+      "title": "node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.5.22 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-667, CWE-833",
+      "github_advisory_id": "GHSA-98v3-7xjr-fg83",
+      "url": "https://github.com/advisories/GHSA-98v3-7xjr-fg83"
+    },
+    "1251110": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251110,
+      "title": "node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-158",
+      "github_advisory_id": "GHSA-wpwg-r92p-fjjh",
+      "url": "https://github.com/advisories/GHSA-wpwg-r92p-fjjh"
+    },
+    "1251111": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251111,
+      "title": "node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.5.0 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-20, CWE-436",
+      "github_advisory_id": "GHSA-rgjp-p5j7-w36x",
+      "url": "https://github.com/advisories/GHSA-rgjp-p5j7-w36x"
+    },
+    "1251112": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251112,
+      "title": "node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-436",
+      "github_advisory_id": "GHSA-qv2w-fc3h-pm27",
+      "url": "https://github.com/advisories/GHSA-qv2w-fc3h-pm27"
+    },
+    "1251113": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251113,
+      "title": "node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling ",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.0.0 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "moderate",
+      "cwe": "CWE-436",
+      "github_advisory_id": "GHSA-p96f-8xj2-g85p",
+      "url": "https://github.com/advisories/GHSA-p96f-8xj2-g85p"
+    },
+    "1251114": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251114,
+      "title": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-22, CWE-93",
+      "github_advisory_id": "GHSA-mpg7-vg3p-wc3m",
+      "url": "https://github.com/advisories/GHSA-mpg7-vg3p-wc3m"
+    },
+    "1251115": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251115,
+      "title": "node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-20, CWE-345",
+      "github_advisory_id": "GHSA-ffhw-4r4q-5cwv",
+      "url": "https://github.com/advisories/GHSA-ffhw-4r4q-5cwv"
+    },
+    "1251116": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251116,
+      "title": "node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.2",
+      "patched_versions": ">=8.0.2",
+      "severity": "high",
+      "cwe": "CWE-401, CWE-407, CWE-770",
+      "github_advisory_id": "GHSA-7c32-79xj-j3jp",
+      "url": "https://github.com/advisories/GHSA-7c32-79xj-j3jp"
+    },
+    "1251117": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251117,
+      "title": "node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.5.22 <8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-248, CWE-755",
+      "github_advisory_id": "GHSA-72fp-85cc-g945",
+      "url": "https://github.com/advisories/GHSA-72fp-85cc-g945"
+    },
+    "1251118": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251118,
+      "title": "node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing",
+      "module_name": "tar",
+      "vulnerable_versions": ">=7.0.0 <7.5.24",
+      "patched_versions": ">=7.5.24",
+      "severity": "high",
+      "cwe": "CWE-1284",
+      "github_advisory_id": "GHSA-ph3c-p786-j4rp",
+      "url": "https://github.com/advisories/GHSA-ph3c-p786-j4rp"
+    },
+    "1251319": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251319,
+      "title": "node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-400",
+      "github_advisory_id": "GHSA-xm6h-2993-3ch9",
+      "url": "https://github.com/advisories/GHSA-xm6h-2993-3ch9"
+    },
+    "1251320": {
+      "findings": [
+        {
+          "version": "7.5.22",
+          "paths": [
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/metavuln-calculator>pacote>tar",
+            ".>lerna>@npmcli/arborist>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>@npmcli/arborist>pacote>tar",
+            ".>lerna>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>@npmcli/run-script>node-gyp>tar",
+            ".>lerna>pacote>tar",
+            ".>lerna>tar"
+          ],
+          "dev": true,
+          "optional": false,
+          "bundled": false
+        }
+      ],
+      "id": 1251320,
+      "title": "node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound",
+      "module_name": "tar",
+      "vulnerable_versions": "<8.0.0",
+      "patched_versions": ">=8.0.0",
+      "severity": "high",
+      "cwe": "CWE-409, CWE-770",
+      "github_advisory_id": "GHSA-9hmx-4f52-v64x",
+      "url": "https://github.com/advisories/GHSA-9hmx-4f52-v64x"
     }
   },
   "metadata": {
     "vulnerabilities": {
       "info": 0,
-      "low": 9,
-      "moderate": 35,
-      "high": 0,
+      "low": 8,
+      "moderate": 38,
+      "high": 20,
       "critical": 0
     },
-    "dependencies": 1175,
-    "devDependencies": 862,
-    "optionalDependencies": 110,
-    "totalDependencies": 2064
+    "dependencies": 972,
+    "devDependencies": 913,
+    "optionalDependencies": 111,
+    "totalDependencies": 1912
   }
 }
