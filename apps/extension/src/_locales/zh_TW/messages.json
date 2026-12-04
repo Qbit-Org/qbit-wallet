@@ -161,12 +161,6 @@
   "qbit_restore_accounts_restored": {
     "message": "已恢復的地址"
   },
-  "qbit_restore_concurrent_instance_warning": {
-    "message": "在此錢包已恢復的地址範圍之外發現了活動。此助記詞的另一份副本可能正在使用中。在確定沒有其他副本處於使用狀態之前，請勿使用此錢包簽名；建議將資金轉移到新的助記詞。"
-  },
-  "qbit_restore_counters_minimum_warning": {
-    "message": "簽名計數器是根據鏈上歷史重建的，屬於最小值。訊息簽名和從未廣播的交易對此掃描不可見。\n\n因此，如果此助記詞曾在其他錢包中使用過，請將資金轉移到全新的錢包，而不要重複使用舊地址。"
-  },
   "qbit_restore_floors_incomplete_warning": {
     "message": "簽名計數器重建未完成。在重建成功之前，簽名將保持鎖定；接收不受影響。請立即重試，或稍後解鎖錢包以自動重試。"
   },
@@ -175,6 +169,27 @@
   },
   "qbit_restore_report_title": {
     "message": "錢包已恢復"
+  },
+  "qbit_restore_about_title": {
+    "message": "關於復原的錢包"
+  },
+  "qbit_restore_about_body": {
+    "message": "此錢包是從助記詞復原的。錢包會記錄每個地址的簽章次數，復原後，這個次數會根據區塊鏈重建。未上鏈的簽章（例如已簽署的訊息）可能不會計入。一般使用不受影響。"
+  },
+  "qbit_restore_about_move_hint": {
+    "message": "如果此助記詞曾在其他錢包中使用，而您想重新開始，可以將資金移至使用新助記詞的新錢包。"
+  },
+  "qbit_restore_concurrent_use_notice": {
+    "message": "在已復原的地址之外發現了活動，此助記詞的另一份副本可能正在使用中。如果您不認得這些活動，請將資金移至新錢包。"
+  },
+  "qbit_restore_move_funds_after_scan": {
+    "message": "簽章掃描完成後即可使用；在此之前，此錢包無法簽章。"
+  },
+  "qbit_restore_about_later": {
+    "message": "您也可以稍後從主畫面帳戶切換器中此錢包的選單執行此操作。"
+  },
+  "qbit_restore_continue_to_wallet": {
+    "message": "前往錢包"
   },
   "qbit_restore_retry_floor_scan": {
     "message": "重試計數器重建"
@@ -286,6 +301,9 @@
   },
   "qbit_receive_restored_floor": {
     "message": "復原下限"
+  },
+  "qbit_receive_restored_count": {
+    "message": "復原後根據鏈上歷史重建的簽章次數：$1"
   },
   "qbit_receive_retry": {
     "message": "重試"
@@ -1577,32 +1595,11 @@
   "qbit_known_onchain_usage_none": {
     "message": "已知鏈上使用量：無"
   },
-  "qbit_recovery_warning_title": {
-    "message": "已復原的 Qbit 錢包需要注意"
-  },
-  "qbit_recovery_warning_body": {
-    "message": "鏈上歷史只能提供 PQC 簽署使用量的最低值。訊息、鏈下或從未廣播的簽署無法觀察，因此無法得知確切剩餘簽署額度。"
-  },
-  "qbit_recovery_warning_recommendation": {
-    "message": "強烈建議將資金移至全新錢包，並停止使用舊種子以獲得最大安全性。"
-  },
-  "qbit_recovery_or_divider": {
-    "message": "或"
-  },
-  "qbit_recovery_continue_confirmation": {
-    "message": "我了解確切計數器未知，而且每個簽署要求都需要再次明確確認。"
-  },
-  "qbit_recovery_continue_using": {
-    "message": "繼續使用已復原錢包"
-  },
   "qbit_recovery_move_funds": {
     "message": "將資金移至全新的 Qbit 錢包"
   },
-  "qbit_recovery_warning_collapsed_title": {
-    "message": "警告：這是已復原的錢包"
-  },
-  "qbit_recovery_dismiss_warning": {
-    "message": "永久關閉此警告"
+  "qbit_recovery_move_funds_new_wallet": {
+    "message": "將資金移至新錢包"
   },
   "qbit_recovery_signing_warning_title": {
     "message": "以復原最低值簽署的警告"
@@ -2641,6 +2638,9 @@
   },
   "wallet_menu_backup_seed_phrase": {
     "message": "備份/顯示助記詞"
+  },
+  "wallet_menu_move_funds": {
+    "message": "將資金移至新錢包"
   },
   "wallet_tag_read_only": {
     "message": "唯讀"

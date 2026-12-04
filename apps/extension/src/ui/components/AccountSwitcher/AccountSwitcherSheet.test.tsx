@@ -729,6 +729,38 @@ describe('AccountSwitcherSheet menus', () => {
     expect(screen.queryByText('show_secret_recovery_phrase')).toBeNull();
   });
 
+  it.each([
+    ['seed-only-restored', true],
+    ['clean', false],
+    ['migrating', false],
+    ['migrated', false]
+  ] as const)('offers moving funds to a new wallet for a %s Qbit wallet: %s', async (status, shown) => {
+    const items = await walletMenu(makeKeyring(1, KeyringType.QbitHdKeyring, 1, { qbitRecovery: recovery(status) }));
+
+    expect(items.includes('wallet-menu-move-funds')).toBe(shown);
+  });
+
+  it('opens the migration screen for a seed-only restored wallet from its menu, keeping its tag', async () => {
+    const restored = makeKeyring(1, KeyringType.QbitHdKeyring, 2, { qbitRecovery: recovery('seed-only-restored') });
+
+    expect(await walletMenu(restored)).toEqual([
+      'wallet-menu-add-account',
+      'wallet-menu-rename',
+      'wallet-menu-change-color',
+      'wallet-menu-move-funds',
+      'wallet-menu-show-phrase',
+      'wallet-menu-remove'
+    ]);
+    expect(screen.getByTestId('wallet-menu-move-funds').textContent).toBe('wallet_menu_move_funds');
+    expect(screen.getByTestId('wallet-tag-recovered-keyring_1')).toBeTruthy();
+
+    fireEvent.click(screen.getByTestId('wallet-menu-move-funds'));
+    expect(harness.nav.navigate).toHaveBeenLastCalledWith('QbitRecoveryMigrationScreen', {
+      sourceKeyringIndex: 1,
+      sourceAnchorPubkey: restored.accounts[0].pubkey
+    });
+  });
+
   it('puts "+" and the menu button of a wallet side by side, the menu button last', async () => {
     await renderSheet([makeKeyring(0, KeyringType.QbitHdKeyring, 1), makeKeyring(1, KeyringType.SimpleKeyring, 1)]);
 

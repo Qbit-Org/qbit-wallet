@@ -34,12 +34,37 @@ export class RecoveryReportPage extends ExtensionPageObject {
     return { accountsRestored, network }
   }
 
-  async expectCounterMinimumWarning(): Promise<void> {
-    await expect(this.byTestId('restore-report-warning-counters')).toBeVisible()
+  /** The report keeps to facts: no counter or concurrent-use cards. */
+  async expectFactsOnly(): Promise<void> {
+    await expect(this.pageRoot).toBeVisible()
+    await expect(this.byTestId('restore-report-warning-counters')).toHaveCount(0)
+    await expect(this.byTestId('restore-report-warning-concurrent')).toHaveCount(0)
   }
 
-  async expectNoConcurrentInstanceWarning(): Promise<void> {
-    await expect(this.byTestId('restore-report-warning-concurrent')).toHaveCount(0)
+  get aboutRoot(): Locator {
+    return this.byTestId('restore-about-page')
+  }
+
+  /** Continue on the report: the one page about restored wallets. */
+  async continueToAboutRestoredWallets(): Promise<void> {
+    await this.clickTestId('restore-report-continue')
+    await expect(this.aboutRoot).toBeVisible()
+  }
+
+  /** Calm and neutral: nothing to tick, moving funds offered. */
+  async expectAboutRestoredWallets(): Promise<void> {
+    await expect(this.byTestId('restore-about')).toHaveText('About restored wallets')
+    await expect(this.byTestId('restore-about-body')).toContainText(
+      'after a restore that count is rebuilt from the blockchain'
+    )
+    await expect(this.aboutRoot.locator('input[type="checkbox"]')).toHaveCount(0)
+    await expect(this.byTestId('restore-about-move-funds')).toBeVisible()
+    await expect(this.byTestId('restore-about-move-funds-unavailable')).toHaveCount(0)
+    await expect(this.byTestId('restore-about-later')).toBeVisible()
+  }
+
+  async expectNoConcurrentUseNotice(): Promise<void> {
+    await expect(this.byTestId('restore-about-concurrent')).toHaveCount(0)
   }
 
   async isDiscoveryTruncated(): Promise<boolean> {
@@ -60,8 +85,12 @@ export class RecoveryReportPage extends ExtensionPageObject {
     await this.expectFloorsCompleted()
   }
 
+  /** From the report, or from the page about restored wallets, to home. */
   async continueToWallet(): Promise<void> {
-    await this.clickTestId('restore-report-continue')
+    if (!(await this.aboutRoot.isVisible())) {
+      await this.continueToAboutRestoredWallets()
+    }
+    await this.clickTestId('restore-about-continue')
     await this.waitForHashRoute('/main')
   }
 }

@@ -140,11 +140,15 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   })
   expect(restored.reportSummary).toEqual({ accountsRestored: 2, network: 'Regtest' })
   expect(restored.restoreDurationMs).toBeGreaterThan(0)
-  await restored.report.expectCounterMinimumWarning()
-  await restored.report.expectNoConcurrentInstanceWarning()
+  await restored.report.expectFactsOnly()
   expect(await restored.report.isDiscoveryTruncated()).toBe(false)
   expect(await restored.report.hasNoActivityHint()).toBe(false)
   await restored.report.expectFloorsCompleted()
+  // One calm page about restored wallets, with the move-funds offer and no
+  // concurrent-use notice on this single-instance restore.
+  await restored.report.continueToAboutRestoredWallets()
+  await restored.report.expectAboutRestoredWallets()
+  await restored.report.expectNoConcurrentUseNotice()
   await restored.report.continueToWallet()
   await restored.home.waitUntilReady()
   expect(await restored.home.networkLabel()).toContain('Regtest')
@@ -205,7 +209,9 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
 
   await restored.page.goBack()
   await restored.home.waitUntilReady()
-  await restored.home.expectSeedOnlyRecoveryWarning()
+  // No home card for a seed-only restored wallet; the stored acknowledgement
+  // is left as the restore wrote it and asks for nothing.
+  await restored.home.expectNoRecoveryCard()
   const sourceKeyringIndex = restoredKeyring!.index
   const initialRecoveryState = await extension.requestWalletController<RecoveryStateProbe>(
     restored.page,
@@ -217,20 +223,8 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
     acknowledgement: 'required',
   })
 
-  await restored.home.acceptContinuedRecoveryUse()
-  await expect
-    .poll(
-      () =>
-        extension.requestWalletController<RecoveryStateProbe>(
-          restored.page,
-          'getQbitRecoveryState',
-          [sourceKeyringIndex]
-        ),
-      { timeout: 30_000, intervals: [250, 500, 1_000] }
-    )
-    .toMatchObject({ status: 'seed-only-restored', acknowledgement: 'accepted' })
-
-  await restored.home.openRecoveryMigration()
+  // The restore's offer to move the funds stays in the wallet's menu.
+  await restored.home.openRecoveryMigrationFromWalletMenu(restoredKeyring!.key)
   const migration = new RecoveryMigrationPage(restored.page)
   const freshWords = await migration.createAndConfirmFreshSeed()
   expect(freshWords.length).toBe(24)

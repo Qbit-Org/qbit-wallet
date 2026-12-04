@@ -161,12 +161,6 @@
   "qbit_restore_accounts_restored": {
     "message": "Adresses restaurées"
   },
-  "qbit_restore_concurrent_instance_warning": {
-    "message": "Une activité a été détectée au-delà des adresses restaurées de ce portefeuille. Une autre copie de cette phrase de récupération est peut-être en cours d'utilisation. Ne signez pas avec ce portefeuille tant que vous n'êtes pas certain qu'aucune autre copie n'est active. Préférez transférer les fonds vers une nouvelle phrase de récupération."
-  },
-  "qbit_restore_counters_minimum_warning": {
-    "message": "Les compteurs de signatures ont été reconstruits à partir de l'historique de la chaîne et constituent des minimums. Les signatures de messages et les transactions jamais diffusées sont invisibles pour cette analyse.\n\nSi cette phrase a déjà été utilisée dans un autre portefeuille, transférez les fonds vers un nouveau portefeuille au lieu de réutiliser d'anciennes adresses."
-  },
   "qbit_restore_floors_incomplete_warning": {
     "message": "La reconstruction des compteurs de signatures ne s'est pas terminée. La signature reste verrouillée jusqu'à ce qu'elle réussisse. La réception n'est pas affectée. Réessayez maintenant, ou déverrouillez le portefeuille plus tard pour réessayer automatiquement."
   },
@@ -175,6 +169,27 @@
   },
   "qbit_restore_report_title": {
     "message": "Portefeuille restauré"
+  },
+  "qbit_restore_about_title": {
+    "message": "À propos des portefeuilles restaurés"
+  },
+  "qbit_restore_about_body": {
+    "message": "Ce portefeuille a été restauré à partir d'une phrase de récupération. Le portefeuille compte les signatures de chaque adresse et, après une restauration, ce décompte est reconstruit à partir de la blockchain. Il peut manquer des signatures qui n'ont jamais atteint la chaîne, comme les messages signés. Pour un usage normal, cela ne change rien."
+  },
+  "qbit_restore_about_move_hint": {
+    "message": "Si cette phrase a été utilisée dans un autre portefeuille et que vous souhaitez repartir de zéro, vous pouvez transférer vos fonds vers un nouveau portefeuille doté d'une nouvelle phrase de récupération."
+  },
+  "qbit_restore_concurrent_use_notice": {
+    "message": "Une activité a été détectée au-delà des adresses restaurées : une autre copie de cette phrase est peut-être utilisée. Si vous ne la reconnaissez pas, transférez vos fonds vers un nouveau portefeuille."
+  },
+  "qbit_restore_move_funds_after_scan": {
+    "message": "Disponible une fois l'analyse des signatures terminée, car le portefeuille ne peut pas signer avant."
+  },
+  "qbit_restore_about_later": {
+    "message": "Vous pourrez le faire plus tard depuis le menu de ce portefeuille dans le sélecteur de compte de l'écran d'accueil."
+  },
+  "qbit_restore_continue_to_wallet": {
+    "message": "Continuer vers le portefeuille"
   },
   "qbit_restore_retry_floor_scan": {
     "message": "Réessayer la reconstruction des compteurs"
@@ -286,6 +301,9 @@
   },
   "qbit_receive_restored_floor": {
     "message": "Minimum restauré"
+  },
+  "qbit_receive_restored_count": {
+    "message": "Décompte des signatures reconstruit à partir de l'historique de la chaîne après la restauration : $1"
   },
   "qbit_receive_retry": {
     "message": "Réessayer"
@@ -1577,32 +1595,11 @@
   "qbit_known_onchain_usage_none": {
     "message": "Utilisation connue sur la chaîne : aucune"
   },
-  "qbit_recovery_warning_title": {
-    "message": "Le portefeuille Qbit récupéré nécessite votre attention"
-  },
-  "qbit_recovery_warning_body": {
-    "message": "L’historique de la chaîne ne fournit qu’une borne inférieure de l’utilisation des signatures PQC. Les signatures de messages, hors chaîne ou jamais diffusées sont invisibles ; le budget restant exact est donc inconnu."
-  },
-  "qbit_recovery_warning_recommendation": {
-    "message": "Il est fortement recommandé de déplacer les fonds vers un nouveau portefeuille et de ne plus utiliser l’ancienne phrase de récupération pour une sécurité maximale."
-  },
-  "qbit_recovery_or_divider": {
-    "message": "OU"
-  },
-  "qbit_recovery_continue_confirmation": {
-    "message": "Je comprends que le compteur exact est inconnu et que chaque demande de signature nécessitera une nouvelle confirmation explicite."
-  },
-  "qbit_recovery_continue_using": {
-    "message": "Continuer avec le portefeuille récupéré"
-  },
   "qbit_recovery_move_funds": {
     "message": "Déplacer les fonds vers un nouveau portefeuille Qbit"
   },
-  "qbit_recovery_warning_collapsed_title": {
-    "message": "Avertissement : ceci est un portefeuille récupéré"
-  },
-  "qbit_recovery_dismiss_warning": {
-    "message": "Masquer définitivement cet avertissement"
+  "qbit_recovery_move_funds_new_wallet": {
+    "message": "Transférer les fonds vers un nouveau portefeuille"
   },
   "qbit_recovery_signing_warning_title": {
     "message": "Avertissement de signature au seuil restauré"
@@ -2641,6 +2638,9 @@
   },
   "wallet_menu_backup_seed_phrase": {
     "message": "Sauvegarder/Afficher la Phrase de Récupération"
+  },
+  "wallet_menu_move_funds": {
+    "message": "Transférer les Fonds vers un Nouveau Portefeuille"
   },
   "wallet_tag_read_only": {
     "message": "Lecture seule"

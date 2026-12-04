@@ -64,10 +64,15 @@ export function Step2({
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const [phase, setPhase] = useState<'form' | 'scanning' | 'report'>('form');
+  // After a restore: the report (facts only), then one page about restored
+  // wallets, which explains the rebuilt signature count and offers to move
+  // the funds to a new wallet with a new seed phrase.
+  const [phase, setPhase] = useState<'form' | 'scanning' | 'report' | 'about'>('form');
   const [report, setReport] = useState<QbitRestoreReport | null>(null);
   const [retrying, setRetrying] = useState(false);
   const [concurrentHint, setConcurrentHint] = useState(false);
+  // The wallet the restore added and selected, read once it is done.
+  const [restoredKeyring, setRestoredKeyring] = useState<{ index: number; anchorPubkey?: string } | null>(null);
   const restoreInProgress = useRef(false);
   // Authoritative passphrase: seeded at mount, then written only by the input's
   // onChange. Never synced back from contextData — a stale parent update must
@@ -78,9 +83,6 @@ export function Step2({
   const createAccount = useCreateAccountCallback();
   const restoreQbitWallet = useRestoreQbitWalletCallback();
   const navigate = useNavigate();
-  const [counterMinimumWarning, counterReuseWarning] = t('qbit_restore_counters_minimum_warning').split(
-    '\n\n'
-  );
 
   const [recommendedTypeIndex, setRecommendedTypeIndex] = useState(0);
 
@@ -99,10 +101,17 @@ export function Step2({
   // below also raise the flag imperatively — this mirror reconciles it and
   // clears it when scanning ends. The cleanup keeps the flag from sticking
   // if this step ever unmounts mid-scan.
+  // Once the restore is done the wallet exists: the step tabs stay locked so
+  // the seed form cannot run the restore again, and Back only steps from the
+  // page about restored wallets to the report.
   useEffect(() => {
-    updateContextData({ restoreScanning: phase === 'scanning' || retrying });
+    updateContextData({
+      restoreScanning: phase === 'scanning' || retrying,
+      restoreFinished: phase === 'report' || phase === 'about',
+      restoreBack: phase === 'about' ? () => setPhase('report') : undefined
+    });
     return () => {
-      updateContextData({ restoreScanning: false });
+      updateContextData({ restoreScanning: false, restoreBack: undefined });
     };
   }, [phase, retrying, updateContextData]);
 
@@ -223,6 +232,7 @@ export function Step2({
         );
         setReport(restoreReport);
         setPhase('report');
+        void readRestoredKeyring();
         return;
       }
 
@@ -241,6 +251,34 @@ export function Step2({
     }
   };
 
+  const readRestoredKeyring = async () => {
+    try {
+      const keyring = await wallet.getCurrentKeyring();
+      const restored = { index: keyring.index, anchorPubkey: keyring.accounts[0]?.pubkey };
+      setRestoredKeyring(restored);
+      return restored;
+    } catch {
+      return null;
+    }
+  };
+
+  // The migration screen for the wallet just restored, with the parameters
+  // the home screen's recovery cards pass. The restore screen is replaced by
+  // home first, so Back from the migration returns home instead of to a seed
+  // form that would run the restore again.
+  const moveFundsToNewWallet = async () => {
+    const restored = restoredKeyring ?? (await readRestoredKeyring());
+    if (!restored) {
+      tools.toastError(t('unknown_error'));
+      return;
+    }
+    navigate('MainScreen', undefined, undefined, { replace: true });
+    navigate('QbitRecoveryMigrationScreen', {
+      sourceKeyringIndex: restored.index,
+      sourceAnchorPubkey: restored.anchorPubkey
+    });
+  };
+
   const refreshConcurrentHint = () => {
     wallet
       .getQbitConcurrentInstanceHint()
@@ -249,7 +287,7 @@ export function Step2({
   };
 
   useEffect(() => {
-    if (phase !== 'report') {
+    if (phase !== 'report' && phase !== 'about') {
       return;
     }
     refreshConcurrentHint();
@@ -338,27 +376,6 @@ export function Step2({
           <Text text={`${report.accountsRestored}`} data-testid="restore-report-accounts" />
         </Row>
 
-        <Card data-testid="restore-report-warning-counters">
-          <Column gap="lg">
-            <Text text={counterMinimumWarning} color="warning" />
-            {counterReuseWarning && (
-              <Text
-                text={counterReuseWarning}
-                preset="bold"
-                color="warning"
-                data-testid="restore-report-warning-recommendation"
-              />
-            )}
-          </Column>
-        </Card>
-
-        {((report.floorsCompleted && report.floorScan.possibleConcurrentInstance) ||
-          concurrentHint) && (
-          <Card data-testid="restore-report-warning-concurrent">
-            <Text text={t('qbit_restore_concurrent_instance_warning')} color="error" />
-          </Card>
-        )}
-
         {statsFloorIndexes.length > 0 && (
           <Text
             text={t('qbit_restore_stats_floor_notice', [statsFloorIndexes.join(', ')])}
@@ -392,9 +409,60 @@ export function Step2({
           <Button
             text={t('continue')}
             preset="primary"
-            onClick={() => navigate('MainScreen')}
+            onClick={() => setPhase('about')}
             disabled={retrying}
             data-testid="restore-report-continue"
+          />
+        </FooterButtonContainer>
+      </Column>
+    );
+  }
+
+  if (phase === 'about' && report) {
+    // Activity beyond the restored addresses: another copy of this phrase
+    // may be signing too.
+    const possibleConcurrentUse =
+      (report.floorsCompleted && report.floorScan.possibleConcurrentInstance) || concurrentHint;
+    return (
+      <Column gap="lg" data-testid="restore-about-page">
+        <Text text={t('qbit_restore_about_title')} preset="title-bold" textCenter data-testid="restore-about" />
+        <Text text={t('qbit_restore_about_body')} data-testid="restore-about-body" />
+        <Text text={t('qbit_restore_about_move_hint')} data-testid="restore-about-move-hint" />
+
+        {possibleConcurrentUse && (
+          <Card data-testid="restore-about-concurrent">
+            <Text text={t('qbit_restore_concurrent_use_notice')} color="warning" />
+          </Card>
+        )}
+
+        <Column gap="sm">
+          <Button
+            text={t('qbit_recovery_move_funds_new_wallet')}
+            preset="defaultV2"
+            // Moving funds signs, which the restore's floor scan keeps locked
+            // until it completes.
+            disabled={!report.floorsCompleted}
+            onClick={() => void moveFundsToNewWallet()}
+            full
+            data-testid="restore-about-move-funds"
+          />
+          {!report.floorsCompleted && (
+            <Text
+              text={t('qbit_restore_move_funds_after_scan')}
+              preset="sub"
+              data-testid="restore-about-move-funds-unavailable"
+            />
+          )}
+        </Column>
+
+        <Text text={t('qbit_restore_about_later')} preset="sub" data-testid="restore-about-later" />
+
+        <FooterButtonContainer>
+          <Button
+            text={t('qbit_restore_continue_to_wallet')}
+            preset="primary"
+            onClick={() => navigate('MainScreen', undefined, undefined, { replace: true })}
+            data-testid="restore-about-continue"
           />
         </FooterButtonContainer>
       </Column>
