@@ -7,17 +7,24 @@ repository.
 
 ## 1.0.14
 
+### Locking and unlocking
+
+- In a window where an unlock put Home in the unlock screen's place, Back
+  on Security, and on a screen opened from Security or Advanced settings,
+  now steps back in the window's history, as it does before any lock
+  (#269). Before, it put Settings in the screen's own history entry, and for
+  a screen opened from Security or Advanced settings added the parent screen
+  in a new entry after it; the screens it shows are the same. After an
+  unlock that returns to the send form or to a send plan's screen, Back is
+  unchanged.
+
 ### Repository and release
 
 - The wallet's router, `react-router-dom`, moves from 6.3.0 to 7.18.7 for
   the advisory GHSA-x8j4-g9rr-8j87 (#267, #269). Screens and navigation
   behave as before, as do the returns to the send form and to a send plan's
-  screens after an unlock. One difference: after a lock and an unlock in the
-  same window, Back on a screen opened from Security or Advanced settings
-  now steps back in the window's history, as it did before any lock,
-  instead of adding history entries; the screens it shows are the same. The
-  store ZIP grows by 12,172 bytes, to 1,701,979, all of it in the UI's
-  script.
+  screens after an unlock, apart from the change to Back above. The store
+  ZIP grows by 12,177 bytes, to 1,701,984, all of it in the UI's script.
 
 ## 1.0.13
 
