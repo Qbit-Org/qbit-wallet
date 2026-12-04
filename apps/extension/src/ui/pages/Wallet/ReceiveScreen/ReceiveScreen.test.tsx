@@ -632,10 +632,13 @@ describe('ReceiveScreen custody flow', () => {
     expect(screen.getAllByTestId('budget-state-normal')).toHaveLength(1);
     expect(screen.getAllByTestId('counter-provenance-local').length).toBeGreaterThan(0);
     expect(screen.getAllByTestId('counter-provenance-restored-floor').length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId('restored-floor-budget-details')).toHaveLength(3);
-    expect(screen.getAllByText('qbit_recovery_status_seed_only')).toHaveLength(3);
-    expect(screen.getAllByText('qbit_counter_confidence_chain_floor_only')).toHaveLength(3);
-    expect(screen.getAllByText('qbit_known_onchain_usage_lower_bound(12+)')).toHaveLength(3);
+    // One plain line per restored-floor address, with the chain floor.
+    const restoredDetails = screen.getAllByTestId('restored-floor-budget-details');
+    expect(restoredDetails).toHaveLength(3);
+    restoredDetails.forEach((details) => expect(details.textContent).toBe('qbit_receive_restored_count(12+)'));
+    expect(screen.queryByText('qbit_recovery_status_seed_only')).toBeNull();
+    expect(screen.queryByText('qbit_counter_confidence_chain_floor_only')).toBeNull();
+    expect(screen.queryByText('qbit_known_onchain_usage_lower_bound(12+)')).toBeNull();
     expect(screen.queryByText('qbit_receive_budget_available(12)')).toBeNull();
 
     const exhaustedCopy = screen.getByRole('button', { name: 'copy_address 3' });

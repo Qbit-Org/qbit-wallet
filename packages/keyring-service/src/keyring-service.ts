@@ -71,7 +71,11 @@ import type {
   QbitRecoveryVaultStatus,
   QbitReceiveNetworkName,
 } from './keyrings/qbit-hd-keyring'
-import { QBIT_RECOVERY_NETWORKS, qbitReceiveNetworksForHdPath } from './keyrings/qbit-hd-keyring'
+import {
+  QBIT_RECOVERY_NETWORKS,
+  QbitPqcFloorsPendingError,
+  qbitReceiveNetworksForHdPath,
+} from './keyrings/qbit-hd-keyring'
 
 const KEYRING_SDK_TYPES = {
   SimpleKeyring,
@@ -154,6 +158,11 @@ class DisplayKeyring {
   hdPath = ''
   accountIndexDerivation = false
   qbitRecovery?: QbitRecoveryState
+  /**
+   * Set while a restored Qbit wallet's signature-counter floor scan has not
+   * completed, so the wallet cannot sign yet.
+   */
+  qbitFloorsPending?: true
 
   constructor(keyring: Keyring) {
     this.accounts = keyring.accounts || []
@@ -870,6 +879,10 @@ export class KeyringService extends EventEmitter {
         if (lockedSourceState?.networks?.[network]?.status !== 'seed-only-restored') {
           throw new Error('Qbit recovery migration is already active or unavailable')
         }
+        // Every plan of the migration signs, which the restore's floor gate
+        // refuses: starting now would save the source as migrating, with a
+        // destination, and then stop at its first signature.
+        if (source.pqcFloorsPending === true) throw new QbitPqcFloorsPendingError()
 
         const destinationKeyringIndex = this.keyrings.length
         source.beginQbitRecoveryMigration!(network, {
@@ -1011,6 +1024,8 @@ export class KeyringService extends EventEmitter {
         if (lockedSourceState?.networks?.[network]?.status !== 'seed-only-restored') {
           throw new Error('Qbit recovery migration is already active or unavailable')
         }
+        // As in createQbitMigrationKeyring: not while the source cannot sign.
+        if (source.pqcFloorsPending === true) throw new QbitPqcFloorsPendingError()
 
         source.beginQbitRecoveryMigration!(network, {
           destinationKeyringIndex,
@@ -2515,9 +2530,12 @@ export class KeyringService extends EventEmitter {
       metadata === undefined
         ? undefined
         : this.qbitSigningRecoveryStatus(keyring, metadata.recoveryStatus)
-    const restored =
-      !metadata || metadata.provenance === 'restored-floor' || recoveryStatus !== 'clean'
-    if (!restored) return budget
+    if (metadata !== undefined && !qbitKnownSigningRecoveryStatus(recoveryStatus)) {
+      throw new QbitRestoredFloorConfirmationError(
+        this.t('qbit_recovery_unknown_status_signing_blocked')
+      )
+    }
+    if (!qbitRestoredFloorChallengeRequired(metadata, recoveryStatus)) return budget
     if (recoveryStatus === 'migrated') {
       throw new QbitRestoredFloorConfirmationError(this.t('qbit_recovery_archived_signing_blocked'))
     }
@@ -2620,9 +2638,16 @@ export class KeyringService extends EventEmitter {
       metadata === undefined
         ? undefined
         : this.qbitSigningRecoveryStatus(keyring, metadata.recoveryStatus)
-    const restored =
-      !metadata || metadata.provenance === 'restored-floor' || recoveryStatus !== 'clean'
-    if (!restored) return undefined
+    // Read again here, under the signing lock, so a preflight taken under one
+    // status never authorises a signature under another: a request approved
+    // with no challenge while the key was seed-only restored is refused once
+    // a migration has started or archived it.
+    if (metadata !== undefined && !qbitKnownSigningRecoveryStatus(recoveryStatus)) {
+      throw new QbitRestoredFloorConfirmationError(
+        this.t('qbit_recovery_unknown_status_signing_blocked')
+      )
+    }
+    if (!qbitRestoredFloorChallengeRequired(metadata, recoveryStatus)) return undefined
     if (recoveryStatus === 'migrated') {
       throw new QbitRestoredFloorConfirmationError(this.t('qbit_recovery_archived_signing_blocked'))
     }
@@ -3886,6 +3911,7 @@ export class KeyringService extends EventEmitter {
         keyring,
         display ? display.network : this.activeQbitDisplayNetwork()
       )
+      if (keyring.pqcFloorsPending === true) displayKeyring.qbitFloorsPending = true
     }
     for (let i = 0; i < accounts.length; i++) {
       const pubkey = accounts[i]
@@ -4233,6 +4259,46 @@ function qbitRecoveryPlanOpenFor(keyring: Keyring, pubkey: string): boolean {
       record.migration?.plans.some(
         plan => plan.sourcePubkey === pubkey && plan.status !== 'confirmed'
       ) === true
+  )
+}
+
+/**
+ * The recovery statuses this version signs under (or refuses, for `migrated`).
+ * A defensive guard: loading a vault normalises any other stored network
+ * status to `seed-only-restored`, so stored data does not reach the refusal.
+ */
+function qbitKnownSigningRecoveryStatus(
+  recoveryStatus: QbitRecoveryVaultStatus | 'clean' | undefined
+): boolean {
+  return (
+    recoveryStatus === 'clean' ||
+    recoveryStatus === 'seed-only-restored' ||
+    recoveryStatus === 'migrating' ||
+    recoveryStatus === 'migrated'
+  )
+}
+
+/**
+ * Whether signing with a key needs a confirmed restored-floor challenge.
+ * SLH-DSA is stateless: a signature's leaf comes from the message and the
+ * secret key, never from the counter, which only stops a key at
+ * PQC_MAX_SIGNATURES. A seed-only restored key, whose counter is rebuilt from
+ * chain history as a minimum, and a clean key whose counter came from such a
+ * floor therefore sign as any other key does, with no per-signature
+ * confirmation. A challenge remains where it carries an authorisation: a
+ * migrating key signs only its reviewed migration plans and the
+ * consolidations they allow, and an archived key signs nothing. A key whose
+ * counter metadata cannot be read fails closed with a challenge. A missing
+ * or unknown recovery status never gets this far: both callers refuse to
+ * sign under it (qbitKnownSigningRecoveryStatus), as for an archived key.
+ */
+function qbitRestoredFloorChallengeRequired(
+  metadata: unknown,
+  recoveryStatus: QbitRecoveryVaultStatus | 'clean' | undefined
+): boolean {
+  return (
+    metadata === undefined ||
+    (recoveryStatus !== 'clean' && recoveryStatus !== 'seed-only-restored')
   )
 }
 

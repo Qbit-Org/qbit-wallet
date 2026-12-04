@@ -131,12 +131,16 @@ export interface QbitRecoveryNetworkVaultState {
 
 export interface QbitRecoveryVaultState {
   version: 2
-  /** Seed-level: the exposure hazard is the mnemonic, not any one chain. */
+  /**
+   * Seed-level: the exposure hazard is the mnemonic, not any one chain.
+   * Releases before 1.0.14 asked for it on the home screen; nothing reads it
+   * to allow or show anything now, and older vaults keep it as written.
+   */
   acknowledgement: 'required' | 'accepted'
   /**
-   * The user permanently dismissed the home-screen recovery warning. Only
-   * meaningful after acknowledgement; it hides the residual banner, not the
-   * per-request restored-floor signing confirmations.
+   * Written by releases before 1.0.14 when the user dismissed their
+   * home-screen recovery warning. Kept as stored; that warning no longer
+   * exists, and it never affected signing.
    */
   warningDismissed?: true
   networks: Partial<Record<QbitReceiveNetworkName, QbitRecoveryNetworkVaultState>>

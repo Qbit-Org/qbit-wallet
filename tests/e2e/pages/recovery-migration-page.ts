@@ -92,7 +92,7 @@ export class RecoveryMigrationPage extends ExtensionPageObject {
 
   /**
    * Structure-preserving reviews list one mapping line per plan; version-1
-   * consolidated plans keep the single fresh-destination line.
+   * consolidated plans keep the single new-destination line.
    */
   private reviewDestinationLine(): Locator {
     return this.byTestId('qbit-recovery-account-mapping')

@@ -27,9 +27,7 @@ function BudgetDetails({ address, t }: { address: QbitReceiveAddressState; t: Tr
   if (counter.provenance === 'restored-floor') {
     return (
       <div className="receive-budget-copy" data-testid="restored-floor-budget-details">
-        <span>{t('qbit_recovery_status_seed_only')}</span>
-        <span>{t('qbit_counter_confidence_chain_floor_only')}</span>
-        <span>{t('qbit_known_onchain_usage_lower_bound', `${counter.knownOnChainSignatures}+`)}</span>
+        <span>{t('qbit_receive_restored_count', `${counter.knownOnChainSignatures}+`)}</span>
       </div>
     );
   }
