@@ -141,6 +141,7 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   expect(restored.reportSummary).toEqual({ accountsRestored: 2, network: 'Regtest' })
   expect(restored.restoreDurationMs).toBeGreaterThan(0)
   await restored.report.expectFactsOnly()
+  await restored.report.expectReportConcurrentUseNotice(false)
   expect(await restored.report.isDiscoveryTruncated()).toBe(false)
   expect(await restored.report.hasNoActivityHint()).toBe(false)
   await restored.report.expectFloorsCompleted()

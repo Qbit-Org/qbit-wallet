@@ -86,10 +86,12 @@ budget per 32-byte P2MR pubkey inside the encrypted keyring vault.
   warning-level notice on the restore report and again on the page about
   restored wallets that follows it. The hazard also latches as a
   vault-persisted `pqcConcurrentInstanceHint` (never auto-cleared), so a scan
-  that completes on a deferred unlock/chain-switch path still records it:
-  `getQbitConcurrentInstanceHint` gives it to those restore pages, and the
-  Receive screen shows its concurrent-instance notice for the current wallet
-  from the same flag.
+  that completes on a deferred unlock/chain-switch path still records it.
+  Both are per wallet: the restore pages show the notice only for the wallet
+  the restore added (its own scan result, and `getQbitConcurrentInstanceHint`
+  asked with the report's `restoredKeyring`), never for a hint another wallet
+  latched, and the Receive screen shows its concurrent-instance notice for
+  the current wallet from that wallet's own hint.
 - `changeHdPath` re-arms the gate for mnemonic-restored keyrings whenever the
   path actually changes (network switches re-derive keys whose floors were
   never observed on the new network); chain switches kick a fresh scan.

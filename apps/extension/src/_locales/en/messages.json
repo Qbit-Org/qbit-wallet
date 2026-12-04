@@ -1614,13 +1614,13 @@
     "message": "Review and confirm each recovered-wallet signing request individually."
   },
   "qbit_recovery_migrating_title": {
-    "message": "Fresh-wallet migration in progress"
+    "message": "Migration to the new wallet in progress"
   },
   "qbit_recovery_migrating_body": {
     "message": "The recovered wallet remains available while signed transactions are broadcast and confirmed. Resume here after an interruption."
   },
   "qbit_recovery_destination_value": {
-    "message": "Fresh destination: $1"
+    "message": "New destination: $1"
   },
   "qbit_recovery_destination_label": {
     "message": "New wallet address:"
@@ -1629,7 +1629,7 @@
     "message": "Confirmed movements: $1 of $2"
   },
   "qbit_recovery_resume_migration": {
-    "message": "Resume fresh-wallet migration"
+    "message": "Resume migration to the new wallet"
   },
   "qbit_recovery_archived_title": {
     "message": "Archived recovered wallet"
@@ -1668,7 +1668,7 @@
     "message": "Network fees:"
   },
   "qbit_recovery_migration_action": {
-    "message": "Move recovered funds to fresh wallet"
+    "message": "Move recovered funds to the new wallet"
   },
   "qbit_recovery_migration_consequence": {
     "message": "This signs and broadcasts spendable balances to the new wallet. Dust that cannot fund a standard movement stays in the retained source. A failure or interruption keeps both wallets and the recovery record available."
@@ -1704,10 +1704,10 @@
     "message": "Confirmed"
   },
   "qbit_recovery_complete_title": {
-    "message": "Fresh wallet migration complete"
+    "message": "Migration to the new wallet complete"
   },
   "qbit_recovery_complete_body": {
-    "message": "All economically spendable recovered funds were confirmed at the fresh destination. Dust that cannot fund a standard movement remains in the read-only recovered wallet."
+    "message": "All economically spendable recovered funds were confirmed at the new destination. Dust that cannot fund a standard movement remains in the read-only recovered wallet."
   },
   "qbit_recovery_complete_archived_body": {
     "message": "The originally recovered wallet is read-only. Its keys and recovery record remain available so failed, reorganized, or newly received funds can be detected and moved safely."
@@ -1726,6 +1726,9 @@
   },
   "qbit_recovery_error_body": {
     "message": "The migration could not continue safely. Both wallets and the encrypted recovery record remain available; check the network and try again."
+  },
+  "qbit_recovery_floors_pending": {
+    "message": "This wallet cannot sign until its signature scan completes, so its funds cannot move yet. The scan is tried again when you unlock the wallet. Nothing was changed."
   },
   "qbit_recovery_review_interrupted": {
     "message": "The review was interrupted before every movement was signed. Review the remaining movements and sign again."
@@ -1747,6 +1750,9 @@
   },
   "qbit_recovery_archived_signing_blocked": {
     "message": "This recovered wallet is archived and read-only."
+  },
+  "qbit_recovery_unknown_status_signing_blocked": {
+    "message": "This wallet's recovery record is not one this version of Qbit Wallet knows, so it cannot sign. Update Qbit Wallet and try again."
   },
   "qbit_recovery_migration_signing_only": {
     "message": "While migration is active, the recovered wallet can sign only its reviewed fund movements."
@@ -1797,7 +1803,7 @@
     "message": "Check status and resume"
   },
   "qbit_recovery_return_home": {
-    "message": "Continue to fresh wallet"
+    "message": "Continue to the new wallet"
   },
   "qbit_core_recovery_descriptors": {
     "message": "qbit Core recovery descriptors"

@@ -4380,7 +4380,7 @@ describe('qbit-hd-keyring', () => {
       ['a missing', undefined],
       ['an unrecognised', 'quarantined'],
     ])(
-      'fails closed on %s recovery status, when issuing and when validating',
+      'refuses to sign under %s recovery status, when issuing and when validating',
       async (_name, status) => {
         const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 2)
         const fixture = await buildP2mrSpendFixture(keyring)
@@ -4396,28 +4396,21 @@ describe('qbit-hd-keyring', () => {
           recoveryStatus: status as never,
         }))
 
-        // Validate: the approval carries no challenge, so it is refused.
+        // Validate: an earlier approval signs nothing under it.
         await expect(service.signP2mrPsbtWithCounter(pubkey, request, approved)).rejects.toThrow(
-          'qbit_recovery_signing_confirmation_required'
+          'qbit_recovery_unknown_status_signing_blocked'
         )
         await expect(
           service.signP2mrMessageWithCounter(pubkey, DIGEST_A, approvedMessage)
-        ).rejects.toThrow('qbit_recovery_signing_confirmation_required')
-        expect(await service.getPqcSignatureCounter(pubkey)).toBe(2)
-
-        // Issue: a preflight now asks for a challenge, and only its
-        // confirmation lets the request sign.
-        const budget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_B])
-        expect(budget.restoredFloorRisk?.challengeId).toBeTruthy()
-        await expect(service.signP2mrMessageWithCounter(pubkey, DIGEST_B, budget)).rejects.toThrow(
-          'qbit_recovery_signing_confirmation_required'
+        ).rejects.toThrow('qbit_recovery_unknown_status_signing_blocked')
+        // Issue: no challenge a checkbox could confirm, as for an archived key.
+        await expect(service.preflightP2mrMessageSigning(pubkey, [DIGEST_B])).rejects.toThrow(
+          'qbit_recovery_unknown_status_signing_blocked'
         )
-        await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
-        await expect(
-          service.signP2mrMessageWithCounter(pubkey, DIGEST_B, budget)
-        ).resolves.toMatchObject({
-          counter: expect.objectContaining({ previousCounter: 2, newCounter: 3 }),
-        })
+        await expect(service.preflightP2mrPsbtSigning(pubkey, request)).rejects.toThrow(
+          'qbit_recovery_unknown_status_signing_blocked'
+        )
+        expect(await service.getPqcSignatureCounter(pubkey)).toBe(2)
       }
     )
 
@@ -5297,6 +5290,116 @@ describe('qbit-hd-keyring', () => {
       expect(keyring.getQbitRecoveryState()!.networks.testnet4!.migration!.network).toBe(
         'testnet4'
       )
+    })
+
+    it('refuses to start a migration while the source cannot sign, its floor scan pending', async () => {
+      const service = new KeyringService()
+      await service.init({
+        storage: new MemoryStorage(),
+        encryptor: new JsonEncryptor(),
+        logger: testLogger(),
+        t: (key: string) => key,
+      })
+      await service.boot('password')
+      const keyring = service.createTmpKeyring(QbitHdKeyring.type, {
+        mnemonic: sampleMnemonic,
+        activeIndexes: [0],
+        hdPath: "m/87'/1'/0'/0",
+      }) as QbitHdKeyring
+      await service.addDiscoveredQbitKeyring(keyring, 1, true, 'regtest')
+      const [pubkey] = await keyring.getAccounts()
+      const freshMnemonic = await service.generatePreMnemonic()
+
+      await expect(
+        service.createQbitMigrationKeyring({
+          sourceAddress: pubkey!,
+          mnemonic: freshMnemonic,
+          hdPath: "m/87'/1'/0'/0",
+          passphrase: '',
+          network: 'regtest',
+        })
+      ).rejects.toMatchObject({ code: 'PQC_FLOORS_PENDING' })
+      // Nothing was written: no destination, the source still restored, and
+      // the backed-up phrase kept for a later try.
+      expect(service.keyrings).toHaveLength(1)
+      await expect(service.getQbitRecoveryState(pubkey!, 'regtest')).resolves.toMatchObject({
+        status: 'seed-only-restored',
+      })
+      expect(await service.getPreMnemonics()).toBe(freshMnemonic)
+
+      await service.restorePqcSignatureCounterFloors(pubkey!, () => ({ observedSignatures: 3 }), {
+        lookahead: 0,
+      })
+      await expect(
+        service.createQbitMigrationKeyring({
+          sourceAddress: pubkey!,
+          mnemonic: freshMnemonic,
+          hdPath: "m/87'/1'/0'/0",
+          passphrase: '',
+          network: 'regtest',
+        })
+      ).resolves.toMatchObject({ destinationKeyringIndex: 1 })
+    })
+
+    it('refuses to begin a sibling migration to the existing destination while the source cannot sign', async () => {
+      const { service, keyring, pubkey } = await createRestoredQbitService()
+      const created = await service.createQbitMigrationKeyring({
+        sourceAddress: pubkey,
+        mnemonic: await service.generatePreMnemonic(),
+        hdPath: "m/87'/1'/0'/0",
+        passphrase: '',
+        network: 'regtest',
+      })
+      await service.markQbitRecoveryMigrated(pubkey, 'regtest')
+      const destination = service.keyrings[created.destinationKeyringIndex] as QbitHdKeyring
+      const anchor = await destination.getQbitReceiveAccount(0)
+      // The source's floor gate re-armed since (a path change, say).
+      keyring.pqcFloorsPending = true
+
+      await expect(
+        service.beginQbitRecoveryMigrationToExistingDestination({
+          sourceAddress: pubkey,
+          network: 'testnet4',
+          destinationPubkey: anchor.pubkey,
+          destinationAddress: anchor.addresses.testnet4,
+        })
+      ).rejects.toMatchObject({ code: 'PQC_FLOORS_PENDING' })
+      expect(service.keyrings).toHaveLength(2)
+      await expect(service.getQbitRecoveryState(pubkey, 'testnet4')).resolves.toMatchObject({
+        status: 'seed-only-restored',
+      })
+    })
+
+    it('still resumes a migration whose source gate re-armed after it started', async () => {
+      const { service, keyring, pubkey } = await createRestoredQbitService()
+      const created = await service.createQbitMigrationKeyring({
+        sourceAddress: pubkey,
+        mnemonic: await service.generatePreMnemonic(),
+        hdPath: "m/87'/1'/0'/0",
+        passphrase: '',
+        network: 'regtest',
+      })
+      keyring.pqcFloorsPending = true
+      const fixture = await buildP2mrSpendFixture(keyring)
+
+      // Resuming records plans as before; only signing waits for the scan.
+      await expect(
+        service.replaceQbitRecoveryMigrationPlans(pubkey, 'regtest', [
+          {
+            id: `${pubkey}:0`,
+            sourcePubkey: pubkey,
+            sourceAddress: (await keyring.getQbitAccounts())[0]!.addresses.regtest,
+            destinationAddress: created.destinationAddress,
+            amount: 98_000,
+            fee: 2_000,
+            psbtHex: protocolBytesToHex(serializePsbt(fixture.psbt)),
+            status: 'prepared' as const,
+          },
+        ])
+      ).resolves.toMatchObject({ status: 'migrating' })
+      await expect(
+        service.preflightP2mrPsbtSigning(pubkey, { psbt: fixture.psbt, keys: fixture.keys })
+      ).rejects.toMatchObject({ code: 'PQC_FLOORS_PENDING' })
     })
 
     it('refuses to reuse a restored or unknown keyring as a migration destination', async () => {

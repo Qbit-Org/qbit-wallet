@@ -1614,13 +1614,13 @@
     "message": "請逐一檢查並確認已復原錢包的每個簽署要求。"
   },
   "qbit_recovery_migrating_title": {
-    "message": "正在移轉至全新錢包"
+    "message": "正在移轉至新錢包"
   },
   "qbit_recovery_migrating_body": {
     "message": "已簽署交易廣播並確認期間，已復原錢包仍可存取。中斷後可由此繼續。"
   },
   "qbit_recovery_destination_value": {
-    "message": "全新目的地：$1"
+    "message": "新目的地：$1"
   },
   "qbit_recovery_destination_label": {
     "message": "新錢包地址："
@@ -1629,7 +1629,7 @@
     "message": "已確認移轉：$1 / $2"
   },
   "qbit_recovery_resume_migration": {
-    "message": "繼續移轉至全新錢包"
+    "message": "繼續移轉至新錢包"
   },
   "qbit_recovery_archived_title": {
     "message": "已封存的復原錢包"
@@ -1668,7 +1668,7 @@
     "message": "網路費用："
   },
   "qbit_recovery_migration_action": {
-    "message": "將復原資金移至全新錢包"
+    "message": "將復原資金移至新錢包"
   },
   "qbit_recovery_migration_consequence": {
     "message": "這會簽署並廣播將可花費的餘額移至新錢包的交易。無法支付標準移轉成本的零錢會留在保留的來源錢包中。失敗或中斷時，兩個錢包與復原記錄都會保留。"
@@ -1704,10 +1704,10 @@
     "message": "已確認"
   },
   "qbit_recovery_complete_title": {
-    "message": "全新錢包移轉完成"
+    "message": "新錢包移轉完成"
   },
   "qbit_recovery_complete_body": {
-    "message": "所有經濟上可花費的復原資金都已在全新目的地確認。無法支付標準移轉成本的零錢仍留在唯讀的復原錢包中。全新錢包現已啟用。"
+    "message": "所有經濟上可花費的復原資金都已在新目的地確認。無法支付標準移轉成本的零錢仍留在唯讀的復原錢包中。新錢包現已啟用。"
   },
   "qbit_recovery_complete_archived_body": {
     "message": "最初復原的錢包為唯讀。其金鑰與復原記錄會保留，以便安全偵測並移動失敗、重組或新收到的資金。"
@@ -1726,6 +1726,9 @@
   },
   "qbit_recovery_error_body": {
     "message": "無法安全地繼續移轉。兩個錢包與加密的復原記錄仍保留；請檢查網路後再試一次。"
+  },
+  "qbit_recovery_floors_pending": {
+    "message": "此錢包在簽章掃描完成前無法簽章，因此資金暫時無法移動。解鎖錢包時會重新嘗試掃描。未做任何變更。"
   },
   "qbit_recovery_review_interrupted": {
     "message": "檢查在所有移轉簽署完成前中斷了。請檢查其餘的移轉並再次簽署。"
@@ -1747,6 +1750,9 @@
   },
   "qbit_recovery_archived_signing_blocked": {
     "message": "此復原錢包已封存，且為唯讀。"
+  },
+  "qbit_recovery_unknown_status_signing_blocked": {
+    "message": "此版本的 Qbit Wallet 無法辨識此錢包的復原記錄，因此無法簽章。請更新 Qbit Wallet 後再試一次。"
   },
   "qbit_recovery_migration_signing_only": {
     "message": "移轉進行期間，復原錢包只能簽署已檢閱的資金移動。"
@@ -1797,7 +1803,7 @@
     "message": "檢查狀態並繼續"
   },
   "qbit_recovery_return_home": {
-    "message": "返回全新錢包"
+    "message": "返回新錢包"
   },
   "qbit_core_recovery_descriptors": {
     "message": "qbit Core 復原描述符"

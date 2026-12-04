@@ -156,25 +156,33 @@ describe('WalletController qbit restore with floors', () => {
     async (_name, outcome) => {
       const otherWallet = pendingQbitKeyring('pubkey-other', false)
       ;(keyringService.keyrings as any[]).push(otherWallet)
-      vi.mocked(controller.displayedKeyringToWalletKeyring).mockReturnValue({
+      const restoredWallet = {
         index: 1,
         type: KeyringType.QbitHdKeyring,
         addressType: AddressType.P2MR,
         accounts: [{ pubkey: 'anchor-restored' }],
-      } as any)
+      }
+      const switchedTo = {
+        index: 0,
+        type: KeyringType.QbitHdKeyring,
+        addressType: AddressType.P2MR,
+        accounts: [{ pubkey: 'pubkey-other' }],
+      }
+      vi.mocked(controller.displayedKeyringToWalletKeyring).mockReturnValue(restoredWallet as any)
+      // What the current selection reads: the restored wallet until another
+      // window switches away from it during the scan.
+      let current = restoredWallet
+      vi.spyOn(controller, 'getCurrentKeyring').mockImplementation(async () => current as any)
+      ;(preferenceService as any).getCurrentKeyringIndex = vi.fn(() => current.index)
+      ;(preferenceService as any).getCurrentAccount = vi.fn(() => current.accounts[0])
       vi.mocked(discoverQbitActiveIndexes).mockResolvedValue({
         activeIndexes: [0],
         highestActiveIndex: 0,
         scannedCount: 21,
         truncated: false,
       })
-      const selectKeyring = vi.mocked((controller as any).selectKeyring)
       vi.mocked(keyringService.restorePqcSignatureCounterFloors).mockImplementation(async () => {
-        // Another window switches to the other wallet while the scan runs.
-        await (controller as any).selectKeyring({
-          index: 0,
-          accounts: [{ pubkey: 'pubkey-other' }],
-        })
+        current = switchedTo
         if (outcome === 'fail') throw new Error('esplora unreachable')
         if (outcome === 'complete') adoptedKeyring.pqcFloorsPending = false
         return { floors: [], gapIndexesWithActivity: [], possibleConcurrentInstance: false } as any
@@ -187,7 +195,8 @@ describe('WalletController qbit restore with floors', () => {
         AddressType.P2MR
       )
 
-      expect(selectKeyring).toHaveBeenCalledTimes(2)
+      // The selection did move: a report filled from it would name the other wallet.
+      expect((await controller.getCurrentKeyring())!.accounts[0]!.pubkey).toBe('pubkey-other')
       expect(report.floorsCompleted).toBe(outcome === 'complete')
       expect(report.restoredKeyring).toEqual({ index: 1, anchorPubkey: 'anchor-restored' })
     }
@@ -978,6 +987,80 @@ describe('WalletController qbit restore with floors', () => {
     })
     expect(await controller.getQbitConcurrentInstanceHint()).toBe(true)
   })
+
+  it("answers for the restored wallet's own hint when asked by its identity", async () => {
+    ;(keyringService.keyrings as any[]).push(
+      { type: KeyringType.QbitHdKeyring, pqcConcurrentInstanceHint: true },
+      { type: KeyringType.QbitHdKeyring, pqcConcurrentInstanceHint: false }
+    )
+    vi.spyOn(controller, 'getKeyrings').mockResolvedValue([
+      { index: 0, type: KeyringType.QbitHdKeyring, accounts: [{ pubkey: 'anchor-earlier' }] },
+      { index: 1, type: KeyringType.QbitHdKeyring, accounts: [{ pubkey: 'anchor-restored' }] },
+    ] as any)
+
+    // Another wallet's latched hint says nothing about this phrase.
+    expect(
+      await controller.getQbitConcurrentInstanceHint({ index: 1, anchorPubkey: 'anchor-restored' })
+    ).toBe(false)
+    expect(
+      await controller.getQbitConcurrentInstanceHint({ index: 0, anchorPubkey: 'anchor-earlier' })
+    ).toBe(true)
+    // By its anchor, not its index; a wallet no longer listed has none.
+    expect(
+      await controller.getQbitConcurrentInstanceHint({ index: 1, anchorPubkey: 'anchor-earlier' })
+    ).toBe(true)
+    expect(
+      await controller.getQbitConcurrentInstanceHint({ index: 0, anchorPubkey: 'anchor-gone' })
+    ).toBe(false)
+    // Without an identity, as before: any Qbit wallet's hint.
+    expect(await controller.getQbitConcurrentInstanceHint()).toBe(true)
+  })
+
+  it.each([
+    ['another pending wallet', 'pubkey-other', false],
+    ['the restored wallet itself', 'pubkey-a', true],
+  ])(
+    "reports concurrent use found by %s's scan only when it is the restored wallet's",
+    async (_name, concurrentPubkey, expected) => {
+      const otherPending = pendingQbitKeyring('pubkey-other')
+      ;(keyringService.keyrings as any[]).push(otherPending)
+      vi.mocked(discoverQbitActiveIndexes).mockResolvedValue({
+        activeIndexes: [0],
+        highestActiveIndex: 0,
+        scannedCount: 21,
+        truncated: false,
+      })
+      vi.mocked(keyringService.restorePqcSignatureCounterFloors).mockImplementation(
+        async (address: string) => {
+          otherPending.pqcFloorsPending = false
+          adoptedKeyring.pqcFloorsPending = false
+          const concurrent = address === concurrentPubkey
+          return {
+            floors: [],
+            gapIndexesWithActivity: concurrent ? [5] : [],
+            possibleConcurrentInstance: concurrent,
+          } as any
+        }
+      )
+
+      const report = await controller.restoreQbitKeyringWithFloors(
+        mnemonic,
+        "m/87'/0'/0'/0",
+        '',
+        AddressType.P2MR
+      )
+
+      expect(keyringService.restorePqcSignatureCounterFloors).toHaveBeenCalledTimes(2)
+      expect(report).toMatchObject({
+        floorsCompleted: true,
+        floorScan: {
+          keyringsScanned: 2,
+          possibleConcurrentInstance: expected,
+          gapIndexesWithActivity: expected ? [5] : [],
+        },
+      })
+    }
+  )
 
   it('kicks a deferred floor scan only when a restore is still pending', async () => {
     const scanSpy = vi
