@@ -156,6 +156,7 @@ function completedReport(overrides: Record<string, unknown> = {}) {
     network: 'mainnet',
     accountsRestored: 3,
     discovery: { activeIndexes: [0, 2], highestActiveIndex: 2, scannedCount: 23, truncated: false },
+    restoredKeyring: { index: 2, anchorPubkey: 'restored-anchor' },
     floorsCompleted: true,
     floorScan: {
       network: 'mainnet',
@@ -211,7 +212,9 @@ describe('Step2 restore flow', () => {
       getCurrentKeyring
     } as any);
     getQbitConcurrentInstanceHint.mockResolvedValue(false);
-    getCurrentKeyring.mockResolvedValue({ index: 2, accounts: [{ pubkey: 'restored-anchor' }] });
+    // Another window switched wallets during the floor scan: the current
+    // wallet is not the restored one.
+    getCurrentKeyring.mockResolvedValue({ index: 0, accounts: [{ pubkey: 'other-wallet-anchor' }] });
   });
 
   afterEach(() => {
@@ -240,6 +243,7 @@ describe('Step2 restore flow', () => {
     // The report keeps to facts; the restored-wallet explanation comes next.
     expect(screen.queryByTestId('restore-report-warning-counters')).toBeNull();
     expect(screen.queryByTestId('restore-report-warning-concurrent')).toBeNull();
+    expect(screen.queryByTestId('restore-report-concurrent')).toBeNull();
     expect(screen.queryByTestId('restore-about')).toBeNull();
   });
 
@@ -462,7 +466,7 @@ describe('Step2 restore flow', () => {
     });
   });
 
-  it('surfaces the concurrent-use notice, at warning level, on the page about restored wallets', async () => {
+  it('surfaces the concurrent-use notice, at warning level, on the report and on the page about restored wallets', async () => {
     restoreQbitWallet.mockResolvedValue(
       completedReport({
         floorScan: {
@@ -482,7 +486,17 @@ describe('Step2 restore flow', () => {
     fireEvent.click(await screen.findByTestId('address-type-continue-button'));
 
     await screen.findByTestId('restore-report');
+    // The report is where a closed popup or an auto-lock may leave the user,
+    // so the notice is there too, under the facts.
     expect(screen.queryByTestId('restore-report-warning-concurrent')).toBeNull();
+    const reportNotice = screen.getByTestId('restore-report-concurrent');
+    expect(reportNotice.textContent).toBe(englishTranslations.qbit_restore_concurrent_use_notice.message);
+    expect(reportNotice.querySelector('[data-color="warning"]')).toBeTruthy();
+    expect(reportNotice.querySelector('[data-color="error"]')).toBeNull();
+    const reportChildren = Array.from(screen.getByTestId('restore-report-page').children);
+    expect(reportChildren.indexOf(reportNotice)).toBeGreaterThan(
+      reportChildren.indexOf(screen.getByTestId('restore-report-accounts-row'))
+    );
     fireEvent.click(screen.getByTestId('restore-report-continue'));
 
     const notice = await screen.findByTestId('restore-about-concurrent');
@@ -577,7 +591,7 @@ describe('Step2 restore flow', () => {
     expect(navigateMock.mock.calls).toEqual([['MainScreen', undefined, undefined, { replace: true }]]);
   });
 
-  it('opens the migration screen for the restored wallet, over home', async () => {
+  it('opens the migration screen for the wallet the restore named, not the current one, over home', async () => {
     restoreQbitWallet.mockResolvedValue(completedReport());
     renderStep2(true);
 
@@ -593,7 +607,22 @@ describe('Step2 restore flow', () => {
         ['QbitRecoveryMigrationScreen', { sourceKeyringIndex: 2, sourceAnchorPubkey: 'restored-anchor' }]
       ]);
     });
-    expect(getCurrentKeyring).toHaveBeenCalledTimes(1);
+    expect(getCurrentKeyring).not.toHaveBeenCalled();
+  });
+
+  it('opens nothing, and says so, when the restore did not name its wallet', async () => {
+    // A background older than the report's wallet identity.
+    const { restoredKeyring: _omitted, ...withoutIdentity } = completedReport();
+    restoreQbitWallet.mockResolvedValue(withoutIdentity);
+    renderStep2(true);
+
+    fireEvent.click(await screen.findByTestId('address-type-continue-button'));
+    fireEvent.click(await screen.findByTestId('restore-report-continue'));
+    fireEvent.click(await screen.findByTestId('restore-about-move-funds'));
+
+    expect(toastError).toHaveBeenCalledWith(englishTranslations.unknown_error.message);
+    expect(navigateMock).not.toHaveBeenCalled();
+    expect(getCurrentKeyring).not.toHaveBeenCalled();
   });
 
   it('keeps moving funds unavailable, and says why, while the floor scan is incomplete', async () => {
@@ -716,6 +745,14 @@ describe('Step2 restore flow', () => {
       expect(screen.queryByTestId('restore-report-floors-incomplete')).toBeNull();
     });
     expect(runQbitRestoreFloorScan).toHaveBeenCalledTimes(1);
+
+    // The retried report keeps the wallet the restore named.
+    fireEvent.click(screen.getByTestId('restore-report-continue'));
+    fireEvent.click(await screen.findByTestId('restore-about-move-funds'));
+    expect(navigateMock).toHaveBeenLastCalledWith('QbitRecoveryMigrationScreen', {
+      sourceKeyringIndex: 2,
+      sourceAnchorPubkey: 'restored-anchor'
+    });
   });
 
   it('surfaces the persisted concurrent hint even when floors failed', async () => {
@@ -732,7 +769,7 @@ describe('Step2 restore flow', () => {
     fireEvent.click(await screen.findByTestId('address-type-continue-button'));
 
     await screen.findByTestId('restore-report-floors-incomplete');
-    await waitFor(() => expect(getQbitConcurrentInstanceHint).toHaveBeenCalled());
+    await screen.findByTestId('restore-report-concurrent');
     fireEvent.click(screen.getByTestId('restore-report-continue'));
     await screen.findByTestId('restore-about-concurrent');
   });

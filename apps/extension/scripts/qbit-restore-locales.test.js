@@ -17,7 +17,7 @@ const restoredWalletKeys = [
   'qbit_restore_move_funds_after_scan',
   'qbit_restore_about_later',
   'qbit_restore_continue_to_wallet',
-  'qbit_recovery_move_funds_new_wallet',
+  'qbit_recovery_move_funds',
   'wallet_menu_move_funds',
   'qbit_receive_restored_count'
 ];

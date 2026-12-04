@@ -6607,6 +6607,12 @@ export class WalletController extends BaseController {
     )
     const walletKeyring = this.displayedKeyringToWalletKeyring(displayedKeyring, keyringIndex)
     await this.selectKeyring(walletKeyring)
+    // The report names this wallet: the selection can change in another
+    // window while the floor scan below runs.
+    const restoredAnchorPubkey = walletKeyring.accounts[0]?.pubkey
+    const restoredKeyring = restoredAnchorPubkey
+      ? { restoredKeyring: { index: keyringIndex, anchorPubkey: restoredAnchorPubkey } }
+      : {}
 
     if (discovery.activeIndexes.length > 0) {
       // The keyring this restore added, not the last slot: another wallet
@@ -6633,6 +6639,7 @@ export class WalletController extends BaseController {
           network: qbitNetwork,
           accountsRestored: accountCount,
           discovery,
+          ...restoredKeyring,
           floorsCompleted: false as const,
           floorError: 'restore floor scan did not lift the signing gate',
         }
@@ -6641,6 +6648,7 @@ export class WalletController extends BaseController {
         network: qbitNetwork,
         accountsRestored: accountCount,
         discovery,
+        ...restoredKeyring,
         floorsCompleted: true as const,
         floorScan,
       }
@@ -6650,6 +6658,7 @@ export class WalletController extends BaseController {
         network: qbitNetwork,
         accountsRestored: accountCount,
         discovery,
+        ...restoredKeyring,
         floorsCompleted: false as const,
         floorError: error instanceof Error ? error.message : String(error),
       }
@@ -13018,6 +13027,9 @@ export class WalletController extends BaseController {
       accountIndexDerivation,
       ...(type === KeyringType.QbitHdKeyring && displayedKeyring.keyring.qbitRecovery
         ? { qbitRecovery: displayedKeyring.keyring.qbitRecovery }
+        : {}),
+      ...(type === KeyringType.QbitHdKeyring && displayedKeyring.keyring.qbitFloorsPending === true
+        ? { qbitFloorsPending: true as const }
         : {}),
     }
     return keyring

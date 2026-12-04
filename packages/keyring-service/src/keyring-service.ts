@@ -154,6 +154,11 @@ class DisplayKeyring {
   hdPath = ''
   accountIndexDerivation = false
   qbitRecovery?: QbitRecoveryState
+  /**
+   * Set while a restored Qbit wallet's signature-counter floor scan has not
+   * completed, so the wallet cannot sign yet.
+   */
+  qbitFloorsPending?: true
 
   constructor(keyring: Keyring) {
     this.accounts = keyring.accounts || []
@@ -3886,6 +3891,7 @@ export class KeyringService extends EventEmitter {
         keyring,
         display ? display.network : this.activeQbitDisplayNetwork()
       )
+      if (keyring.pqcFloorsPending === true) displayKeyring.qbitFloorsPending = true
     }
     for (let i = 0; i < accounts.length; i++) {
       const pubkey = accounts[i]
@@ -4245,14 +4251,18 @@ function qbitRecoveryPlanOpenFor(keyring: Keyring, pubkey: string): boolean {
  * floor therefore sign as any other key does, with no per-signature
  * confirmation. A challenge remains where it carries an authorisation: a
  * migrating key signs only its reviewed migration plans and the
- * consolidations they allow, and an archived key signs nothing. A key whose
- * counter metadata cannot be read fails closed.
+ * consolidations they allow, and an archived key signs nothing. Everything
+ * else fails closed: a key whose counter metadata cannot be read, or whose
+ * recovery status is missing or one this version does not know.
  */
 function qbitRestoredFloorChallengeRequired(
   metadata: unknown,
   recoveryStatus: QbitRecoveryVaultStatus | 'clean' | undefined
 ): boolean {
-  return metadata === undefined || recoveryStatus === 'migrating' || recoveryStatus === 'migrated'
+  return (
+    metadata === undefined ||
+    (recoveryStatus !== 'clean' && recoveryStatus !== 'seed-only-restored')
+  )
 }
 
 /** Whether `psbtHex` is a prepared plan of a migration of `pubkey`, as its review shows it. */

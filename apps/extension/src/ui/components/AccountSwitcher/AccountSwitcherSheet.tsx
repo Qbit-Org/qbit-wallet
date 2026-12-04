@@ -569,11 +569,14 @@ function AccountSwitcherContent() {
     }
     // A seed-only restored wallet keeps the option the restore offered once,
     // to move its funds to a new wallet; a migrating or archived wallet has
-    // its own card on the home screen instead.
+    // its own card on the home screen instead. Not while its floor scan is
+    // pending: moving funds signs, and the migration would stop at its first
+    // signature with the wallet already marked as migrating.
     if (
       !corrupted &&
       keyring.type === KeyringType.QbitHdKeyring &&
-      keyring.qbitRecovery?.status === 'seed-only-restored'
+      keyring.qbitRecovery?.status === 'seed-only-restored' &&
+      keyring.qbitFloorsPending !== true
     ) {
       items.push({
         label: t('wallet_menu_move_funds'),

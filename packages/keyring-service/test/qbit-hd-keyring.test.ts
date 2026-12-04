@@ -3648,6 +3648,35 @@ describe('qbit-hd-keyring', () => {
       })
     })
 
+    it('shows a restored wallet as unable to sign until its floor scan completes', async () => {
+      const service = new KeyringService()
+      await service.init({
+        storage: new MemoryStorage(),
+        encryptor: new JsonEncryptor(),
+        logger: testLogger(),
+        t: (key: string) => key,
+      })
+      await service.boot('password')
+      const keyring = service.createTmpKeyring(QbitHdKeyring.type, {
+        mnemonic: sampleMnemonic,
+        activeIndexes: [0],
+        hdPath: "m/87'/1'/0'/0",
+      }) as QbitHdKeyring
+      await service.addDiscoveredQbitKeyring(keyring, 1, true, 'regtest')
+      const [pubkey] = await keyring.getAccounts()
+
+      const [pending] = await service.getAllDisplayedKeyrings()
+      expect(pending!.keyring.qbitFloorsPending).toBe(true)
+      expect(pending!.keyring.qbitRecovery).toMatchObject({ status: 'seed-only-restored' })
+
+      await service.restorePqcSignatureCounterFloors(pubkey!, () => ({ observedSignatures: 3 }), {
+        lookahead: 0,
+      })
+      // The scan's write forgets the shown wallets, so the next read is fresh.
+      const [scanned] = await service.getAllDisplayedKeyrings()
+      expect(scanned!.keyring.qbitFloorsPending).toBeUndefined()
+    })
+
     it('signs a seed-only restored message with no confirmation or restored-floor risk', async () => {
       const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 5)
       const budget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
@@ -4346,6 +4375,51 @@ describe('qbit-hd-keyring', () => {
       }
       expect(await service.getPqcSignatureCounter(pubkey!)).toBe(PQC_MAX_SIGNATURES)
     })
+
+    it.each([
+      ['a missing', undefined],
+      ['an unrecognised', 'quarantined'],
+    ])(
+      'fails closed on %s recovery status, when issuing and when validating',
+      async (_name, status) => {
+        const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 2)
+        const fixture = await buildP2mrSpendFixture(keyring)
+        const request = { psbt: fixture.psbt, keys: fixture.keys }
+        // Approved while the key read as seed-only restored: no challenge.
+        const approved = await service.preflightP2mrPsbtSigning(pubkey, request)
+        const approvedMessage = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
+        expect(approved).not.toHaveProperty('restoredFloorRisk')
+
+        const getMetadata = keyring.getPqcSignatureCounterMetadata.bind(keyring)
+        vi.spyOn(keyring, 'getPqcSignatureCounterMetadata').mockImplementation(async address => ({
+          ...(await getMetadata(address)),
+          recoveryStatus: status as never,
+        }))
+
+        // Validate: the approval carries no challenge, so it is refused.
+        await expect(service.signP2mrPsbtWithCounter(pubkey, request, approved)).rejects.toThrow(
+          'qbit_recovery_signing_confirmation_required'
+        )
+        await expect(
+          service.signP2mrMessageWithCounter(pubkey, DIGEST_A, approvedMessage)
+        ).rejects.toThrow('qbit_recovery_signing_confirmation_required')
+        expect(await service.getPqcSignatureCounter(pubkey)).toBe(2)
+
+        // Issue: a preflight now asks for a challenge, and only its
+        // confirmation lets the request sign.
+        const budget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_B])
+        expect(budget.restoredFloorRisk?.challengeId).toBeTruthy()
+        await expect(service.signP2mrMessageWithCounter(pubkey, DIGEST_B, budget)).rejects.toThrow(
+          'qbit_recovery_signing_confirmation_required'
+        )
+        await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
+        await expect(
+          service.signP2mrMessageWithCounter(pubkey, DIGEST_B, budget)
+        ).resolves.toMatchObject({
+          counter: expect.objectContaining({ previousCounter: 2, newCounter: 3 }),
+        })
+      }
+    )
 
     it('signs with no confirmation from stored vaults that still record a recovery acknowledgement', async () => {
       for (const recorded of [

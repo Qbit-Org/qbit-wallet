@@ -260,7 +260,7 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   expect(preparedPlans[0]!.destinationAddress).toBe(preparedState.migration!.destinationAddress)
   expect(review.amount).toContain('QBT')
   expect(review.fee).toContain('QBT')
-  expect(review.consequence).toContain('fresh destination')
+  expect(review.consequence).toContain('new wallet')
 
   for (const plan of preparedPlans) {
     regtest.trackAccount(plan.destinationAddress)

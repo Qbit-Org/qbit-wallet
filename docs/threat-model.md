@@ -274,11 +274,13 @@ Residual risk:
   each). An understated floor therefore matters only near that limit, and
   the release UX treats it so: the restore flow explains once that the count
   is rebuilt from chain history, and offers moving the funds to a new wallet
-  (also reachable later from the wallet's menu in the account switcher); a
-  seed-only restored wallet gets no home-screen warning and no per-signature
-  confirmation. The concurrent-use notice (activity found beyond the
-  restored addresses, possibly another copy of the phrase) stays, in that
-  restore step. A migrating wallet keeps its confirmed challenge on every
+  (also reachable later from the wallet's menu in the account switcher, once
+  the wallet can sign); a seed-only restored wallet gets no home-screen
+  warning and no per-signature confirmation. The concurrent-use notice
+  (activity found beyond the restored addresses, possibly another copy of the
+  phrase) stays: on the restore report and again beside the offer to move
+  the funds, and, for a hint a later scan latches, in the Receive screen's
+  notice for that wallet. A migrating wallet keeps its confirmed challenge on every
   signature, since it authorises only reviewed migration plans, and an
   archived wallet signs nothing. A stronger multi-source/authenticated
   restore design requires protocol/product work.
