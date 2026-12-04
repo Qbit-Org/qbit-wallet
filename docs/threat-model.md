@@ -268,9 +268,20 @@ Residual risk:
   history). A stale backup or maliciously incomplete indexer can therefore
   understate the restored usage floor. This is a bounded-signing budget and
   stale-backup risk, not evidence that the current SLH-DSA primitive reuses a
-  stateful one-time key. Release UX must retain restored-floor and
-  concurrent-instance warnings; a stronger multi-source/authenticated restore
-  design requires protocol/product work.
+  stateful one-time key. SLH-DSA is stateless: a signature's leaf comes from
+  the message and the secret key, never from the counter, which only stops a
+  key at `2^30` signatures (about 20 years of continuous signing at 0.6 s
+  each). An understated floor therefore matters only near that limit, and
+  the release UX treats it so: the restore flow explains once that the count
+  is rebuilt from chain history, and offers moving the funds to a new wallet
+  (also reachable later from the wallet's menu in the account switcher); a
+  seed-only restored wallet gets no home-screen warning and no per-signature
+  confirmation. The concurrent-use notice (activity found beyond the
+  restored addresses, possibly another copy of the phrase) stays, in that
+  restore step. A migrating wallet keeps its confirmed challenge on every
+  signature, since it authorises only reviewed migration plans, and an
+  archived wallet signs nothing. A stronger multi-source/authenticated
+  restore design requires protocol/product work.
 - a lying or buggy indexer can also overstate the floor of an address whose
   history is too long to enumerate, since that floor is read from the
   address statistics. No path lowers a floor, so one near the 2^30 budget

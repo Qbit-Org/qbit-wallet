@@ -163,6 +163,58 @@ async function createRestoredQbitService(
   return { service, keyring, storage, pubkey: pubkey! }
 }
 
+/**
+ * Start a regtest recovery migration of a restored key with `fixtures` as its
+ * prepared plans. A migrating key signs only through a confirmed challenge:
+ * its reviewed plans, and the transfers and consolidations the controller
+ * vouches for.
+ */
+async function startMigrationWithPlans(
+  service: KeyringService,
+  keyring: QbitHdKeyring,
+  pubkey: string,
+  fixtures: readonly { psbt: Psbt }[]
+) {
+  keyring.beginQbitRecoveryMigration('regtest', {
+    destinationKeyringIndex: 1,
+    destinationPubkey: 'ff'.repeat(32),
+    destinationAddress: 'qbit-regtest-destination',
+    network: 'regtest',
+  })
+  const sourceAddress = (await keyring.getQbitAccounts())[0]!.addresses.regtest
+  await service.replaceQbitRecoveryMigrationPlans(
+    pubkey,
+    'regtest',
+    fixtures.map((fixture, index) => ({
+      id: `${pubkey}:${index}`,
+      sourcePubkey: pubkey,
+      sourceAddress,
+      destinationAddress: 'qbit-regtest-destination',
+      amount: 98_000,
+      fee: 2_000,
+      psbtHex: protocolBytesToHex(serializePsbt(fixture.psbt)),
+      status: 'prepared' as const,
+    }))
+  )
+}
+
+/** A budget as an approval or send plan stored before 1.0.14 carries it. */
+function withStaleRestoredFloorChallenge<T extends object>(
+  budget: T,
+  knownOnChainSignatures: number
+) {
+  return {
+    ...budget,
+    restoredFloorRisk: {
+      recoveryStatus: 'seed-only-restored' as const,
+      counterConfidence: 'chain-floor-only' as const,
+      knownOnChainSignatures,
+      // No challenge of this id exists: the extension restarted on upgrade.
+      challengeId: 'aa'.repeat(16),
+    },
+  }
+}
+
 function vaultPayload(storage: MemoryStorage) {
   const state = storage.values.get('keyringState')
   return JSON.parse(state.vault).data
@@ -3596,25 +3648,18 @@ describe('qbit-hd-keyring', () => {
       })
     })
 
-    it('requires a fresh exact-request confirmation for restored message signing', async () => {
+    it('signs a seed-only restored message with no confirmation or restored-floor risk', async () => {
       const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 5)
       const budget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
 
-      expect(budget.restoredFloorRisk).toMatchObject({
-        recoveryStatus: 'seed-only-restored',
-        counterConfidence: 'chain-floor-only',
-        knownOnChainSignatures: 5,
+      // SLH-DSA is stateless: the chain-floor counter only bounds the key at
+      // 2^30 signatures, so a restored key asks for no confirmation.
+      expect(budget).not.toHaveProperty('restoredFloorRisk')
+      expect(budget).toMatchObject({
+        required: 1,
+        cached: 0,
+        remainingBefore: PQC_MAX_SIGNATURES - 5,
       })
-      await expect(
-        service.signP2mrMessageWithCounter(pubkey, DIGEST_A, budget)
-      ).rejects.toBeInstanceOf(QbitRestoredFloorConfirmationError)
-      expect(await service.getPqcSignatureCounter(pubkey)).toBe(5)
-
-      await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
-      await expect(
-        service.signP2mrMessageWithCounter(pubkey, DIGEST_B, budget)
-      ).rejects.toBeInstanceOf(QbitRestoredFloorConfirmationError)
-      expect(await service.getPqcSignatureCounter(pubkey)).toBe(5)
       await expect(
         service.signP2mrMessageWithCounter(pubkey, DIGEST_A, budget)
       ).resolves.toMatchObject({
@@ -3628,32 +3673,28 @@ describe('qbit-hd-keyring', () => {
         knownOnChainSignatures: 5,
       })
 
-      // Replaying the consumed approval shifts its required signature to
-      // cached, which the strict budget assertion rejects before the
-      // consumed one-shot challenge is even consulted.
+      // Replaying the spent approval shifts its required signature to cached,
+      // which the strict budget assertion still rejects.
       await expect(service.signP2mrMessageWithCounter(pubkey, DIGEST_A, budget)).rejects.toThrow(
         'P2MR signature budget changed after approval'
       )
       const cachedBudget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
-      await expect(
-        service.signP2mrMessageWithCounter(pubkey, DIGEST_A, cachedBudget)
-      ).rejects.toBeInstanceOf(QbitRestoredFloorConfirmationError)
-      await service.confirmQbitRestoredFloorSigning(cachedBudget.restoredFloorRisk!.challengeId)
+      expect(cachedBudget).not.toHaveProperty('restoredFloorRisk')
       await expect(
         service.signP2mrMessageWithCounter(pubkey, DIGEST_A, cachedBudget)
       ).resolves.toMatchObject({ cached: true, counter: null })
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(6)
-      await expect(
-        service.confirmQbitRestoredFloorSigning(cachedBudget.restoredFloorRisk!.challengeId)
-      ).rejects.toBeInstanceOf(QbitRestoredFloorConfirmationError)
+      // Every new signature still advances the counter by exactly one.
+      await expect(service.signP2mrMessageWithCounter(pubkey, DIGEST_B)).resolves.toMatchObject({
+        cached: false,
+        counter: expect.objectContaining({ previousCounter: 6, newCounter: 7 }),
+      })
     })
 
-    it('retains a confirmed restored-floor message challenge after a pre-sign persist failure', async () => {
+    it('retries a seed-only restored message signing after a pre-sign persist failure', async () => {
       const { service, keyring, storage, pubkey } = await createRestoredQbitService(undefined, 5)
       const budget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
-      const challengeId = budget.restoredFloorRisk!.challengeId
       const signer = vi.spyOn(keyring, 'signPqcDigest')
-      await service.confirmQbitRestoredFloorSigning(challengeId)
       storage.failSetKeys.add('keyringState')
 
       await expect(
@@ -3663,8 +3704,7 @@ describe('qbit-hd-keyring', () => {
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(5)
 
       storage.failSetKeys.delete('keyringState')
-      // The confirmed challenge survived the persist failure, so retrying the
-      // approved signing with the original budget needs no re-confirmation.
+      // The reservation was rolled back, so the approved budget still holds.
       await expect(
         service.signP2mrMessageWithCounter(pubkey, DIGEST_A, budget)
       ).resolves.toMatchObject({
@@ -3673,46 +3713,58 @@ describe('qbit-hd-keyring', () => {
       })
       expect(signer).toHaveBeenCalledTimes(1)
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(6)
-      await expect(
-        service.confirmQbitRestoredFloorSigning(challengeId)
-      ).rejects.toBeInstanceOf(QbitRestoredFloorConfirmationError)
     })
 
-    it('rejects challenge overflow without evicting live restored-floor approvals', async () => {
-      const { service, pubkey } = await createRestoredQbitService(undefined, 5)
+    it('rejects challenge overflow without evicting live migration approvals', async () => {
+      const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 5)
+      const fixtures = await Promise.all(
+        Array.from({ length: 130 }, (_, index) =>
+          buildP2mrSpendFixture(keyring, { txidSeed: index + 1 })
+        )
+      )
+      await startMigrationWithPlans(service, keyring, pubkey, [])
+      // Each transfer the controller vouches for gets its own challenge.
+      const allow = { allowMigrationProtectedAssetTransfer: true }
+      const request = (index: number) => ({
+        psbt: fixtures[index]!.psbt,
+        keys: fixtures[index]!.keys,
+      })
       const now = 1_000_000
       const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(now)
 
       try {
-        const confirmedBudget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
+        const confirmedBudget = await service.preflightP2mrPsbtSigning(pubkey, request(0), allow)
         await service.confirmQbitRestoredFloorSigning(
           confirmedBudget.restoredFloorRisk!.challengeId
         )
 
         const pendingBudgets = []
         for (let index = 1; index < 128; index += 1) {
-          const digest = index.toString(16).padStart(64, '0')
-          pendingBudgets.push(await service.preflightP2mrMessageSigning(pubkey, [digest]))
+          pendingBudgets.push(await service.preflightP2mrPsbtSigning(pubkey, request(index), allow))
         }
 
-        await expect(
-          service.preflightP2mrMessageSigning(pubkey, ['ff'.repeat(32)])
-        ).rejects.toThrow('qbit_recovery_secure_confirmation_unavailable')
+        await expect(service.preflightP2mrPsbtSigning(pubkey, request(128), allow)).rejects.toThrow(
+          'qbit_recovery_secure_confirmation_unavailable'
+        )
         await Promise.all(
           pendingBudgets.map(budget =>
             service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
           )
         )
         await expect(
-          service.signP2mrMessageWithCounter(pubkey, DIGEST_A, confirmedBudget)
+          service.signP2mrPsbtWithCounter(pubkey, request(0), confirmedBudget)
         ).resolves.toMatchObject({
-          cached: false,
-          counter: expect.objectContaining({ previousCounter: 5, newCounter: 6 }),
+          counterResults: [
+            expect.objectContaining({
+              cached: false,
+              counter: expect.objectContaining({ previousCounter: 5, newCounter: 6 }),
+            }),
+          ],
         })
 
-        const replacement = await service.preflightP2mrMessageSigning(pubkey, ['ff'.repeat(32)])
+        const replacement = await service.preflightP2mrPsbtSigning(pubkey, request(128), allow)
         nowSpy.mockReturnValue(now + 5 * 60 * 1000 + 1)
-        const recovered = await service.preflightP2mrMessageSigning(pubkey, ['fe'.repeat(32)])
+        const recovered = await service.preflightP2mrPsbtSigning(pubkey, request(129), allow)
 
         await expect(
           service.confirmQbitRestoredFloorSigning(replacement.restoredFloorRisk!.challengeId)
@@ -3795,25 +3847,22 @@ describe('qbit-hd-keyring', () => {
       ).rejects.toThrow('qbit_recovery_secure_confirmation_unavailable')
     })
 
-    it('lets duplicate batch entries confirm and sign with their own challenges', async () => {
+    it('lets duplicate batch entries of a seed-only restored key sign with no challenge', async () => {
       const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 5)
       const fixture = await buildP2mrSpendFixture(keyring, { txidSeed: 7 })
       const input = () => ({ psbt: fixture.psbt, keys: fixture.keys })
 
       // A signPsbts batch carrying the same PSBT twice preflights identical
-      // cache keys; without a reuse scope each entry must get its own
-      // one-shot challenge.
+      // cache keys; a restored key asks no confirmation for either.
       const first = await service.preflightP2mrPsbtSigning(pubkey, input())
       const second = await service.preflightP2mrPsbtSigning(pubkey, input())
-      expect(first.restoredFloorRisk!.challengeId).not.toBe(second.restoredFloorRisk!.challengeId)
+      expect(first).not.toHaveProperty('restoredFloorRisk')
+      expect(second).not.toHaveProperty('restoredFloorRisk')
 
       const batch = await service.openP2mrPsbtSigningBatch(pubkey, [
         { ...input(), approvedBudget: first },
         { ...input(), approvedBudget: second },
       ])
-
-      await service.confirmQbitRestoredFloorSigning(first.restoredFloorRisk!.challengeId)
-      await service.confirmQbitRestoredFloorSigning(second.restoredFloorRisk!.challengeId)
 
       const signedFirst = await service.signP2mrPsbtWithCounter(pubkey, input(), first, {
         id: batch.id,
@@ -3821,8 +3870,7 @@ describe('qbit-hd-keyring', () => {
       })
       expect(signedFirst.counterResults.map(result => result.cached)).toEqual([false])
 
-      // The duplicate entry still completes: its own challenge survived the
-      // first consume, and its approved signature is served from the cache
+      // The duplicate entry's approved signature is served from the cache
       // without advancing the counter. Only a member of the batch may find
       // its signature cached by another; without it the shifted budget must
       // reject.
@@ -3837,16 +3885,21 @@ describe('qbit-hd-keyring', () => {
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(6)
     })
 
-    it('asks each entry of a restored-floor batch of different PSBTs for its own confirmation', async () => {
+    it('asks each entry of a batch signed during a migration for its own confirmation', async () => {
       const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 5)
       const fixtures = [
         await buildP2mrSpendFixture(keyring, { inputCount: 2, txidSeed: 7 }),
         await buildP2mrSpendFixture(keyring, { txidSeed: 30 }),
       ]
+      await startMigrationWithPlans(service, keyring, pubkey, [])
       const inputs = fixtures.map(fixture => () => ({ psbt: fixture.psbt, keys: fixture.keys }))
       const budgets = []
       for (const input of inputs) {
-        budgets.push(await service.preflightP2mrPsbtSigning(pubkey, input()))
+        budgets.push(
+          await service.preflightP2mrPsbtSigning(pubkey, input(), {
+            allowMigrationProtectedAssetTransfer: true,
+          })
+        )
       }
       const batch = await service.openP2mrPsbtSigningBatch(
         pubkey,
@@ -3873,43 +3926,59 @@ describe('qbit-hd-keyring', () => {
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(8)
     })
 
-    it('clears confirmed restored-floor challenges when the wallet locks', async () => {
-      const { service, pubkey } = await createRestoredQbitService(undefined, 1)
-      const budget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
+    it('clears confirmed migration challenges when the wallet locks', async () => {
+      const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 1)
+      const fixture = await buildP2mrSpendFixture(keyring)
+      const request = { psbt: fixture.psbt, keys: fixture.keys }
+      await startMigrationWithPlans(service, keyring, pubkey, [fixture])
+      const budget = await service.preflightP2mrPsbtSigning(pubkey, request)
       await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
 
       await service.setLocked()
       await service.submitPassword('password')
 
-      await expect(
-        service.signP2mrMessageWithCounter(pubkey, DIGEST_A, budget)
-      ).rejects.toBeInstanceOf(QbitRestoredFloorConfirmationError)
+      await expect(service.signP2mrPsbtWithCounter(pubkey, request, budget)).rejects.toBeInstanceOf(
+        QbitRestoredFloorConfirmationError
+      )
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(1)
     })
 
-    it('enforces the same one-time restored-floor confirmation for PSBT signing', async () => {
+    it('signs seed-only restored PSBT inputs with no confirmation or restored-floor risk', async () => {
       const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 2)
-      const fixture = await buildP2mrSpendFixture(keyring)
-      const budget = await service.preflightP2mrPsbtSigning(pubkey, {
-        psbt: fixture.psbt,
-        keys: fixture.keys,
-      })
+      const fixture = await buildP2mrSpendFixture(keyring, { inputCount: 2 })
+      const request = { psbt: fixture.psbt, keys: fixture.keys }
+      const budget = await service.preflightP2mrPsbtSigning(pubkey, request)
 
-      await expect(
-        service.signP2mrPsbtWithCounter(pubkey, { psbt: fixture.psbt, keys: fixture.keys }, budget)
-      ).rejects.toBeInstanceOf(QbitRestoredFloorConfirmationError)
-      await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
-      await expect(
-        service.signP2mrPsbtWithCounter(pubkey, { psbt: fixture.psbt, keys: fixture.keys }, budget)
-      ).resolves.toMatchObject({
-        signed: [expect.objectContaining({ inputIndex: 0 })],
-      })
-      expect(await service.getPqcSignatureCounter(pubkey)).toBe(3)
+      expect(budget).not.toHaveProperty('restoredFloorRisk')
+      expect(budget).toMatchObject({ required: 2, remainingBefore: PQC_MAX_SIGNATURES - 2 })
+      // One counter step per signature, in input order.
+      await expect(service.signP2mrPsbtWithCounter(pubkey, request, budget)).resolves.toMatchObject(
+        {
+          signed: [
+            expect.objectContaining({ inputIndex: 0 }),
+            expect.objectContaining({ inputIndex: 1 }),
+          ],
+          counterResults: [
+            expect.objectContaining({
+              inputIndex: 0,
+              cached: false,
+              counter: expect.objectContaining({ previousCounter: 2, newCounter: 3 }),
+            }),
+            expect.objectContaining({
+              inputIndex: 1,
+              cached: false,
+              counter: expect.objectContaining({ previousCounter: 3, newCounter: 4 }),
+            }),
+          ],
+        }
+      )
+      expect(await service.getPqcSignatureCounter(pubkey)).toBe(4)
     })
 
-    it('retains a confirmed restored-floor multi-input PSBT challenge after a pre-sign persist failure', async () => {
+    it('retains a confirmed multi-input migration plan challenge after a pre-sign persist failure', async () => {
       const { service, keyring, storage, pubkey } = await createRestoredQbitService(undefined, 2)
       const fixture = await buildP2mrSpendFixture(keyring, { inputCount: 2 })
+      await startMigrationWithPlans(service, keyring, pubkey, [fixture])
       const budget = await service.preflightP2mrPsbtSigning(pubkey, {
         psbt: fixture.psbt,
         keys: fixture.keys,
@@ -3968,10 +4037,10 @@ describe('qbit-hd-keyring', () => {
         status: 'migrated',
       })
       // The sibling network still awaits its own recovery, so the shared
-      // coin-1 keys are not read-only yet: testnet4 funds must stay sweepable
-      // through the usual restored-floor confirmation.
+      // coin-1 keys are not read-only yet: testnet4 funds stay spendable as
+      // any seed-only restored key's are, with no confirmation.
       const siblingBudget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
-      expect(siblingBudget.restoredFloorRisk?.challengeId).toBeTruthy()
+      expect(siblingBudget).not.toHaveProperty('restoredFloorRisk')
       // The archived network's own record governs signing while it is active,
       // and an unresolvable active network fails closed the same way instead
       // of falling open to the still-restored sibling's status.
@@ -4008,8 +4077,8 @@ describe('qbit-hd-keyring', () => {
       )
 
       // Mainnet re-derives coin-type-0 keys the migration never scanned,
-      // planned, or swept; they stay seed-only restored and sign through the
-      // usual confirmation challenge once their floors are reconstructed.
+      // planned, or swept; they stay seed-only restored and sign with no
+      // confirmation once their floors are reconstructed.
       activeNetwork = 'mainnet'
       keyring.changeHdPath("m/87'/0'/0'/0")
       const [mainnetPubkey] = await keyring.getAccounts()
@@ -4023,7 +4092,7 @@ describe('qbit-hd-keyring', () => {
         status: 'seed-only-restored',
       })
       const budget = await service.preflightP2mrMessageSigning(mainnetPubkey!, [DIGEST_A])
-      expect(budget.restoredFloorRisk?.challengeId).toBeTruthy()
+      expect(budget).not.toHaveProperty('restoredFloorRisk')
 
       // Switching back to the migration coin type restores the archive.
       keyring.changeHdPath("m/87'/1'/0'/0")
@@ -4062,14 +4131,13 @@ describe('qbit-hd-keyring', () => {
       ).rejects.toThrow('qbit_recovery_archived_signing_blocked')
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(2)
 
-      // The still-restored sibling keeps signing through its confirmation
-      // challenge.
+      // The still-restored sibling keeps signing, with no confirmation.
       activeNetwork = 'testnet4'
       const budget = await service.preflightP2mrPsbtSigning(pubkey, {
         psbt: fixture.psbt,
         keys: fixture.keys,
       })
-      await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
+      expect(budget).not.toHaveProperty('restoredFloorRisk')
       await expect(
         service.signP2mrPsbtWithCounter(pubkey, { psbt: fixture.psbt, keys: fixture.keys }, budget)
       ).resolves.toMatchObject({
@@ -4138,7 +4206,7 @@ describe('qbit-hd-keyring', () => {
       ).resolves.toMatchObject({ signed: [expect.objectContaining({ inputIndex: 0 })] })
     })
 
-    it('re-checks the active network between preflight confirmation and signing', async () => {
+    it('re-checks the active network between preflight and signing', async () => {
       const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 2)
       let activeNetwork: string | undefined = 'testnet4'
       service.setActiveQbitNetworkResolver(() => activeNetwork)
@@ -4155,10 +4223,11 @@ describe('qbit-hd-keyring', () => {
         psbt: fixture.psbt,
         keys: fixture.keys,
       })
-      await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
+      expect(budget).not.toHaveProperty('restoredFloorRisk')
 
       // A network switch onto the archived sibling after approval must not
-      // ride the already-confirmed challenge into an archived-source spend.
+      // ride the approval taken on the restored sibling into an
+      // archived-source spend.
       activeNetwork = 'regtest'
       await expect(
         service.signP2mrPsbtWithCounter(pubkey, { psbt: fixture.psbt, keys: fixture.keys }, budget)
@@ -4166,14 +4235,14 @@ describe('qbit-hd-keyring', () => {
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(2)
     })
 
-    it('rejects a pre-migration signing challenge after migration starts', async () => {
+    it('refuses a seed-only restored approval once a migration starts, and once it archives', async () => {
       const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 2)
       const fixture = await buildP2mrSpendFixture(keyring)
-      const budget = await service.preflightP2mrPsbtSigning(pubkey, {
-        psbt: fixture.psbt,
-        keys: fixture.keys,
-      })
-      await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
+      const request = { psbt: fixture.psbt, keys: fixture.keys }
+      const budget = await service.preflightP2mrPsbtSigning(pubkey, request)
+      const messageBudget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
+      expect(budget).not.toHaveProperty('restoredFloorRisk')
+      expect(messageBudget).not.toHaveProperty('restoredFloorRisk')
 
       keyring.beginQbitRecoveryMigration('regtest', {
         destinationKeyringIndex: 1,
@@ -4182,10 +4251,163 @@ describe('qbit-hd-keyring', () => {
         network: 'regtest',
       })
 
+      // The status is read again under the signing lock: an approval taken
+      // while the key was seed-only restored authorises no migration signing.
+      await expect(service.signP2mrPsbtWithCounter(pubkey, request, budget)).rejects.toThrow(
+        'qbit_recovery_migration_signing_only'
+      )
       await expect(
-        service.signP2mrPsbtWithCounter(pubkey, { psbt: fixture.psbt, keys: fixture.keys }, budget)
+        service.signP2mrMessageWithCounter(pubkey, DIGEST_A, messageBudget)
       ).rejects.toThrow('qbit_recovery_migration_signing_only')
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(2)
+
+      await service.markQbitRecoveryMigrated(pubkey, 'regtest')
+      await expect(service.signP2mrPsbtWithCounter(pubkey, request, budget)).rejects.toThrow(
+        'qbit_recovery_archived_signing_blocked'
+      )
+      await expect(
+        service.signP2mrMessageWithCounter(pubkey, DIGEST_A, messageBudget)
+      ).rejects.toThrow('qbit_recovery_archived_signing_blocked')
+      expect(await service.getPqcSignatureCounter(pubkey)).toBe(2)
+    })
+
+    it('ignores a stale restored-floor challenge of a seed-only restored key, and fails closed while migrating', async () => {
+      const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 2)
+      const fixture = await buildP2mrSpendFixture(keyring)
+      const request = { psbt: fixture.psbt, keys: fixture.keys }
+
+      // Approvals and send plans stored before the upgrade name a challenge
+      // that no longer exists; a seed-only restored key signs regardless.
+      const messageBudget = withStaleRestoredFloorChallenge(
+        await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A]),
+        2
+      )
+      await expect(
+        service.signP2mrMessageWithCounter(pubkey, DIGEST_A, messageBudget)
+      ).resolves.toMatchObject({
+        cached: false,
+        counter: expect.objectContaining({ previousCounter: 2, newCounter: 3 }),
+      })
+
+      // Once the key migrates, the same stale challenge authorises nothing,
+      // not even a reviewed plan's PSBT.
+      const psbtBudget = withStaleRestoredFloorChallenge(
+        await service.preflightP2mrPsbtSigning(pubkey, request),
+        3
+      )
+      await startMigrationWithPlans(service, keyring, pubkey, [fixture])
+      await expect(service.signP2mrPsbtWithCounter(pubkey, request, psbtBudget)).rejects.toThrow(
+        'qbit_recovery_migration_signing_only'
+      )
+      expect(await service.getPqcSignatureCounter(pubkey)).toBe(3)
+    })
+
+    it('keeps the 2^30 cap and the floors-pending gate for a seed-only restored key', async () => {
+      const service = new KeyringService()
+      await service.init({
+        storage: new MemoryStorage(),
+        encryptor: new JsonEncryptor(),
+        logger: testLogger(),
+        t: (key: string) => key,
+      })
+      await service.boot('password')
+      const keyring = service.createTmpKeyring(QbitHdKeyring.type, {
+        mnemonic: sampleMnemonic,
+        activeIndexes: [0],
+        hdPath: "m/87'/1'/0'/0",
+      }) as QbitHdKeyring
+      await service.addDiscoveredQbitKeyring(keyring, 1, true, 'regtest')
+      const [pubkey] = await keyring.getAccounts()
+      const fixture = await buildP2mrSpendFixture(keyring)
+      const request = { psbt: fixture.psbt, keys: fixture.keys }
+
+      // Until the restore's floor scan completes, nothing signs.
+      for (const attempt of [
+        () => service.preflightP2mrPsbtSigning(pubkey!, request),
+        () => service.preflightP2mrMessageSigning(pubkey!, [DIGEST_A]),
+        () => service.signP2mrPsbtWithCounter(pubkey!, request),
+        () => service.signP2mrMessageWithCounter(pubkey!, DIGEST_A),
+      ]) {
+        await expect(attempt()).rejects.toMatchObject({ code: 'PQC_FLOORS_PENDING' })
+      }
+      expect(await service.getPqcSignatureCounter(pubkey!)).toBe(0)
+
+      await service.restorePqcSignatureCounterFloors(pubkey!, () => ({ observedSignatures: 3 }), {
+        lookahead: 0,
+      })
+      await service.applyPqcSignatureCounterFloor(pubkey!, PQC_MAX_SIGNATURES)
+      for (const attempt of [
+        () => service.preflightP2mrPsbtSigning(pubkey!, request),
+        () => service.preflightP2mrMessageSigning(pubkey!, [DIGEST_A]),
+        () => service.signP2mrPsbtWithCounter(pubkey!, request),
+        () => service.signP2mrMessageWithCounter(pubkey!, DIGEST_A),
+      ]) {
+        await expect(attempt()).rejects.toBeInstanceOf(QbitPqcSignatureCounterError)
+      }
+      expect(await service.getPqcSignatureCounter(pubkey!)).toBe(PQC_MAX_SIGNATURES)
+    })
+
+    it('signs with no confirmation from stored vaults that still record a recovery acknowledgement', async () => {
+      for (const recorded of [
+        { acknowledgement: 'required' },
+        { acknowledgement: 'accepted', warningDismissed: true },
+      ]) {
+        const { service, storage, pubkey } = await createRestoredQbitService(undefined, 2)
+        await service.setLocked()
+        // The vault as an earlier release left it. Its acknowledgement and
+        // dismissed warning stay as they are and are simply not read.
+        const keyringState = storage.values.get('keyringState')
+        const vault = JSON.parse(keyringState.vault)
+        Object.assign(vault.data[0].data.qbitRecoveryState, recorded)
+        keyringState.vault = JSON.stringify(vault)
+
+        const reopened = new KeyringService()
+        await reopened.init({
+          storage,
+          encryptor: new JsonEncryptor(),
+          logger: testLogger(),
+          t: (key: string) => key,
+        })
+        await reopened.submitPassword('password')
+        await expect(reopened.getQbitRecoveryState(pubkey)).resolves.toMatchObject({
+          status: 'seed-only-restored',
+          ...recorded,
+        })
+        const keyring = reopened.keyrings[0] as QbitHdKeyring
+        const fixture = await buildP2mrSpendFixture(keyring)
+        const request = { psbt: fixture.psbt, keys: fixture.keys }
+        const budget = await reopened.preflightP2mrPsbtSigning(pubkey, request)
+        expect(budget).not.toHaveProperty('restoredFloorRisk')
+        await expect(
+          reopened.signP2mrPsbtWithCounter(pubkey, request, budget)
+        ).resolves.toMatchObject({ signed: [expect.objectContaining({ inputIndex: 0 })] })
+        const messageBudget = await reopened.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
+        expect(messageBudget).not.toHaveProperty('restoredFloorRisk')
+        await expect(
+          reopened.signP2mrMessageWithCounter(pubkey, DIGEST_A, messageBudget)
+        ).resolves.toMatchObject({
+          counter: expect.objectContaining({ previousCounter: 3, newCounter: 4 }),
+        })
+        expect(vaultPayload(storage)[0].data.qbitRecoveryState).toMatchObject(recorded)
+      }
+    })
+
+    it('still asks for a confirmation when the counter metadata cannot be read', async () => {
+      const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 2)
+      vi.spyOn(keyring, 'getPqcSignatureCounterMetadata').mockResolvedValue(undefined as never)
+
+      const budget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
+      expect(budget.restoredFloorRisk?.challengeId).toBeTruthy()
+      await expect(service.signP2mrMessageWithCounter(pubkey, DIGEST_A, budget)).rejects.toThrow(
+        'qbit_recovery_signing_confirmation_required'
+      )
+      expect(await service.getPqcSignatureCounter(pubkey)).toBe(2)
+      await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
+      await expect(
+        service.signP2mrMessageWithCounter(pubkey, DIGEST_A, budget)
+      ).resolves.toMatchObject({
+        counter: expect.objectContaining({ previousCounter: 2, newCounter: 3 }),
+      })
     })
 
     it("signs a source consolidation during a migration only on the controller's word (#344)", async () => {
@@ -4497,7 +4719,7 @@ describe('qbit-hd-keyring', () => {
       const [, siblingPubkey] = await keyring.getAccounts()
       const freshMnemonic = await service.generatePreMnemonic()
       const budget = await service.preflightP2mrMessageSigning(siblingPubkey!, [DIGEST_A])
-      await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
+      expect(budget).not.toHaveProperty('restoredFloorRisk')
 
       const signPqcDigest = keyring.signPqcDigest.bind(keyring)
       let markSignerStarted!: () => void

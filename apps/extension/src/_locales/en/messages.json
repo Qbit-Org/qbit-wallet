@@ -161,12 +161,6 @@
   "qbit_restore_accounts_restored": {
     "message": "Addresses Restored"
   },
-  "qbit_restore_concurrent_instance_warning": {
-    "message": "Activity was found beyond this wallet's restored addresses. Another copy of this seed phrase may be in use. Do not sign with this wallet until you are certain no other copy is active; prefer moving funds to a new seed."
-  },
-  "qbit_restore_counters_minimum_warning": {
-    "message": "Signature counters were rebuilt from public on-chain history and are minimums. Never-broadcast transactions and message signatures are invisible to this scan.\n\nIf this phrase was used in another wallet, it's highly recommended to move funds to a fresh wallet instead of re-using old addresses."
-  },
   "qbit_restore_floors_incomplete_warning": {
     "message": "Signature-counter reconstruction did not complete. Signing stays locked until it succeeds; receiving is unaffected. Retry now, or unlock the wallet later to retry automatically."
   },
@@ -175,6 +169,27 @@
   },
   "qbit_restore_report_title": {
     "message": "Wallet Restored"
+  },
+  "qbit_restore_about_title": {
+    "message": "About restored wallets"
+  },
+  "qbit_restore_about_body": {
+    "message": "This wallet was restored from a seed phrase. The wallet counts signatures for each address, and after a restore that count is rebuilt from the blockchain. It can miss signatures that never reached the chain, such as signed messages. For normal use this makes no difference."
+  },
+  "qbit_restore_about_move_hint": {
+    "message": "If this phrase has been used in another wallet and you want a clean start, you can move your funds to a new wallet with a new seed phrase."
+  },
+  "qbit_restore_concurrent_use_notice": {
+    "message": "Activity was found beyond the restored addresses, so another copy of this phrase may be in use. If you don't recognise it, move your funds to a new wallet."
+  },
+  "qbit_restore_move_funds_after_scan": {
+    "message": "Available once the signature scan completes, since the wallet cannot sign before then."
+  },
+  "qbit_restore_about_later": {
+    "message": "You can do this later from this wallet's menu in the account switcher on the home screen."
+  },
+  "qbit_restore_continue_to_wallet": {
+    "message": "Continue to wallet"
   },
   "qbit_restore_retry_floor_scan": {
     "message": "Retry counter reconstruction"
@@ -286,6 +301,9 @@
   },
   "qbit_receive_restored_floor": {
     "message": "Restored floor"
+  },
+  "qbit_receive_restored_count": {
+    "message": "Signature count rebuilt from chain history after the restore: $1"
   },
   "qbit_receive_retry": {
     "message": "Retry"
@@ -1577,32 +1595,11 @@
   "qbit_known_onchain_usage_none": {
     "message": "Known on-chain usage: none"
   },
-  "qbit_recovery_warning_title": {
-    "message": "Recovered Qbit wallet needs attention"
-  },
-  "qbit_recovery_warning_body": {
-    "message": "Recovering a wallet using a seed phrase may not recover its latest PQC signing history (signed messages, off-chain or never-broadcast signatures)"
-  },
-  "qbit_recovery_warning_recommendation": {
-    "message": "It's strongly recommended to move funds to a fresh wallet and retire use of the old seed for maximum safety."
-  },
-  "qbit_recovery_or_divider": {
-    "message": "OR"
-  },
-  "qbit_recovery_continue_confirmation": {
-    "message": "I understand the risks with re-using this wallet given the exact counter is unknown and each signing request will require another explicit confirmation."
-  },
-  "qbit_recovery_continue_using": {
-    "message": "Continue using wallet"
-  },
   "qbit_recovery_move_funds": {
     "message": "Move funds to a fresh wallet"
   },
-  "qbit_recovery_warning_collapsed_title": {
-    "message": "Warning: this is a recovered wallet"
-  },
-  "qbit_recovery_dismiss_warning": {
-    "message": "Dismiss this warning permanently"
+  "qbit_recovery_move_funds_new_wallet": {
+    "message": "Move funds to a new wallet"
   },
   "qbit_recovery_signing_warning_title": {
     "message": "Recovered-floor signing warning"
@@ -2641,6 +2638,9 @@
   },
   "wallet_menu_backup_seed_phrase": {
     "message": "Backup/Show Seed Phrase"
+  },
+  "wallet_menu_move_funds": {
+    "message": "Move Funds to a New Wallet"
   },
   "wallet_tag_read_only": {
     "message": "Read Only"

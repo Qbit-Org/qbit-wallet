@@ -2515,9 +2515,7 @@ export class KeyringService extends EventEmitter {
       metadata === undefined
         ? undefined
         : this.qbitSigningRecoveryStatus(keyring, metadata.recoveryStatus)
-    const restored =
-      !metadata || metadata.provenance === 'restored-floor' || recoveryStatus !== 'clean'
-    if (!restored) return budget
+    if (!qbitRestoredFloorChallengeRequired(metadata, recoveryStatus)) return budget
     if (recoveryStatus === 'migrated') {
       throw new QbitRestoredFloorConfirmationError(this.t('qbit_recovery_archived_signing_blocked'))
     }
@@ -2620,9 +2618,11 @@ export class KeyringService extends EventEmitter {
       metadata === undefined
         ? undefined
         : this.qbitSigningRecoveryStatus(keyring, metadata.recoveryStatus)
-    const restored =
-      !metadata || metadata.provenance === 'restored-floor' || recoveryStatus !== 'clean'
-    if (!restored) return undefined
+    // Read again here, under the signing lock, so a preflight taken under one
+    // status never authorises a signature under another: a request approved
+    // with no challenge while the key was seed-only restored is refused once
+    // a migration has started or archived it.
+    if (!qbitRestoredFloorChallengeRequired(metadata, recoveryStatus)) return undefined
     if (recoveryStatus === 'migrated') {
       throw new QbitRestoredFloorConfirmationError(this.t('qbit_recovery_archived_signing_blocked'))
     }
@@ -4234,6 +4234,25 @@ function qbitRecoveryPlanOpenFor(keyring: Keyring, pubkey: string): boolean {
         plan => plan.sourcePubkey === pubkey && plan.status !== 'confirmed'
       ) === true
   )
+}
+
+/**
+ * Whether signing with a key needs a confirmed restored-floor challenge.
+ * SLH-DSA is stateless: a signature's leaf comes from the message and the
+ * secret key, never from the counter, which only stops a key at
+ * PQC_MAX_SIGNATURES. A seed-only restored key, whose counter is rebuilt from
+ * chain history as a minimum, and a clean key whose counter came from such a
+ * floor therefore sign as any other key does, with no per-signature
+ * confirmation. A challenge remains where it carries an authorisation: a
+ * migrating key signs only its reviewed migration plans and the
+ * consolidations they allow, and an archived key signs nothing. A key whose
+ * counter metadata cannot be read fails closed.
+ */
+function qbitRestoredFloorChallengeRequired(
+  metadata: unknown,
+  recoveryStatus: QbitRecoveryVaultStatus | 'clean' | undefined
+): boolean {
+  return metadata === undefined || recoveryStatus === 'migrating' || recoveryStatus === 'migrated'
 }
 
 /** Whether `psbtHex` is a prepared plan of a migration of `pubkey`, as its review shows it. */

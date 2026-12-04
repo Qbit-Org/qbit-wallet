@@ -161,12 +161,6 @@
   "qbit_restore_accounts_restored": {
     "message": "Direcciones restauradas"
   },
-  "qbit_restore_concurrent_instance_warning": {
-    "message": "Se encontró actividad más allá de las direcciones restauradas de esta billetera. Es posible que otra copia de esta frase semilla esté en uso. No firme con esta billetera hasta estar seguro de que ninguna otra copia está activa; es preferible mover los fondos a una semilla nueva."
-  },
-  "qbit_restore_counters_minimum_warning": {
-    "message": "Los contadores de firmas se reconstruyeron a partir del historial de la cadena y son mínimos. Las firmas de mensajes y las transacciones nunca difundidas son invisibles para este escaneo.\n\nAsí que si esta frase se usó alguna vez en otra billetera, mueva los fondos a una billetera nueva en lugar de reutilizar direcciones antiguas."
-  },
   "qbit_restore_floors_incomplete_warning": {
     "message": "La reconstrucción de los contadores de firmas no se completó. La firma permanece bloqueada hasta que se complete con éxito; la recepción no se ve afectada. Reintente ahora, o desbloquee la billetera más tarde para reintentar automáticamente."
   },
@@ -175,6 +169,27 @@
   },
   "qbit_restore_report_title": {
     "message": "Billetera restaurada"
+  },
+  "qbit_restore_about_title": {
+    "message": "Acerca de las billeteras restauradas"
+  },
+  "qbit_restore_about_body": {
+    "message": "Esta billetera se restauró a partir de una frase semilla. La billetera cuenta las firmas de cada dirección y, tras una restauración, ese recuento se reconstruye a partir de la cadena de bloques. Puede omitir firmas que nunca llegaron a la cadena, como los mensajes firmados. Para un uso normal, esto no supone ninguna diferencia."
+  },
+  "qbit_restore_about_move_hint": {
+    "message": "Si esta frase se ha usado en otra billetera y quiere empezar de cero, puede mover sus fondos a una billetera nueva con una frase semilla nueva."
+  },
+  "qbit_restore_concurrent_use_notice": {
+    "message": "Se encontró actividad más allá de las direcciones restauradas, por lo que es posible que otra copia de esta frase esté en uso. Si no la reconoce, mueva sus fondos a una billetera nueva."
+  },
+  "qbit_restore_move_funds_after_scan": {
+    "message": "Disponible cuando termine el escaneo de firmas, ya que la billetera no puede firmar antes."
+  },
+  "qbit_restore_about_later": {
+    "message": "Puede hacerlo más tarde desde el menú de esta billetera en el selector de cuentas de la pantalla de inicio."
+  },
+  "qbit_restore_continue_to_wallet": {
+    "message": "Continuar a la billetera"
   },
   "qbit_restore_retry_floor_scan": {
     "message": "Reintentar la reconstrucción de contadores"
@@ -286,6 +301,9 @@
   },
   "qbit_receive_restored_floor": {
     "message": "Mínimo restaurado"
+  },
+  "qbit_receive_restored_count": {
+    "message": "Recuento de firmas reconstruido a partir del historial de la cadena tras la restauración: $1"
   },
   "qbit_receive_retry": {
     "message": "Reintentar"
@@ -1577,32 +1595,11 @@
   "qbit_known_onchain_usage_none": {
     "message": "Uso conocido en cadena: ninguno"
   },
-  "qbit_recovery_warning_title": {
-    "message": "La cartera Qbit recuperada requiere atención"
-  },
-  "qbit_recovery_warning_body": {
-    "message": "El historial de la cadena solo proporciona un límite inferior del uso de firmas PQC. Las firmas de mensajes, fuera de cadena o nunca transmitidas no son observables, por lo que se desconoce el presupuesto restante exacto."
-  },
-  "qbit_recovery_warning_recommendation": {
-    "message": "Se recomienda encarecidamente mover los fondos a una cartera nueva y dejar de usar la semilla antigua para máxima seguridad."
-  },
-  "qbit_recovery_or_divider": {
-    "message": "O"
-  },
-  "qbit_recovery_continue_confirmation": {
-    "message": "Entiendo que el contador exacto es desconocido y que cada solicitud de firma requerirá otra confirmación explícita."
-  },
-  "qbit_recovery_continue_using": {
-    "message": "Seguir usando la cartera recuperada"
-  },
   "qbit_recovery_move_funds": {
     "message": "Mover fondos a una cartera Qbit nueva"
   },
-  "qbit_recovery_warning_collapsed_title": {
-    "message": "Advertencia: esta es una cartera recuperada"
-  },
-  "qbit_recovery_dismiss_warning": {
-    "message": "Descartar esta advertencia de forma permanente"
+  "qbit_recovery_move_funds_new_wallet": {
+    "message": "Mover fondos a una billetera nueva"
   },
   "qbit_recovery_signing_warning_title": {
     "message": "Advertencia de firma con límite restaurado"
@@ -2641,6 +2638,9 @@
   },
   "wallet_menu_backup_seed_phrase": {
     "message": "Respaldar/Mostrar Frase Semilla"
+  },
+  "wallet_menu_move_funds": {
+    "message": "Mover Fondos a una Billetera Nueva"
   },
   "wallet_tag_read_only": {
     "message": "Solo lectura"

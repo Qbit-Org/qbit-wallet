@@ -191,11 +191,14 @@ left before and after the plan.
   payment) is priced and approved as a new plan, and signs its new
   transactions under a new batch. Signatures the earlier version made for
   transactions it never sent stay counted.
-- On a seed-only restored wallet, the review carries the restored-floor
-  confirmation for the plan's first signature, which the user gives once for
-  the whole plan. The background confirms each later signature's challenge
-  itself, one at a time, just before that signature and only in an
-  authorised session.
+- A seed-only restored wallet signs a plan as any other wallet does: since
+  1.0.14 its preflights carry no restored-floor challenge, so the review asks
+  for no confirmation. Where a preflight does carry one (a key whose counter
+  metadata cannot be read), the review carries it for the plan's first
+  signature, which the user gives once for the whole plan, and the
+  background confirms each later signature's challenge itself, one at a
+  time, just before that signature and only in an authorised session. A
+  migrating key cannot sign a send plan at all.
 
 ## Integration Rules
 
@@ -213,6 +216,10 @@ signature attempt, but not a released signature with an unpersisted counter.
 - C5 must compute P2MR sighashes accepted by Qbit Core and report the exact P2MR
   pubkeys that signed through this guarded API.
 - C7 must do the same for qbit message-signing digests.
-- No local counter can detect every stale-backup or two-live-wallet hazard;
-  the restore report warns, but F3 budget UX should keep surfacing
-  restored-floor provenance after onboarding.
+- No local counter can detect every stale-backup or two-live-wallet hazard.
+  SLH-DSA is stateless, so an understated counter matters only near the
+  `2^30` limit: the restore flow explains the rebuilt count once and offers
+  moving the funds to a new wallet, shows the concurrent-use notice when the
+  scan found activity beyond the restored addresses, and the Receive screen
+  keeps the restored-floor badge and the `N+` chain floor. Nothing after
+  onboarding asks for a confirmation.

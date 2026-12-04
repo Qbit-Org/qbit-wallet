@@ -8,7 +8,13 @@ export type WalletTag = 'read-only' | 'recovered' | 'archived' | 'cold'
 
 export const WALLET_TAGS: readonly WalletTag[] = ['read-only', 'recovered', 'archived', 'cold']
 
-export type WalletMenuItem = 'add-account' | 'rename' | 'change-color' | 'show-phrase' | 'remove'
+export type WalletMenuItem =
+  | 'add-account'
+  | 'rename'
+  | 'change-color'
+  | 'move-funds'
+  | 'show-phrase'
+  | 'remove'
 
 export type AccountMenuItem = 'edit-name' | 'copy-address' | 'export-key'
 

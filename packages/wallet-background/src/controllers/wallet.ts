@@ -4774,42 +4774,6 @@ export class WalletController extends BaseController {
     )
   }
 
-  acknowledgeQbitRecoveryRisk = async (
-    keyringIndex: number,
-    anchorPubkey?: string
-  ): Promise<QbitRecoveryState> => {
-    const keyring = await this.getQbitKeyringByIndex(
-      await this.resolveQbitRecoverySourceIndex(keyringIndex, anchorPubkey)
-    )
-    const state = await keyringService.acknowledgeQbitRecoveryRisk(
-      keyring.accounts[0]!.address,
-      chainTypeToQbitNetworkName(this.getChainType())
-    )
-    bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
-      method: BUS_METHODS.ACCOUNTS_CHANGED,
-      params: await this.getCurrentAccount(),
-    })
-    return state
-  }
-
-  dismissQbitRecoveryWarning = async (
-    keyringIndex: number,
-    anchorPubkey?: string
-  ): Promise<QbitRecoveryState> => {
-    const keyring = await this.getQbitKeyringByIndex(
-      await this.resolveQbitRecoverySourceIndex(keyringIndex, anchorPubkey)
-    )
-    const state = await keyringService.dismissQbitRecoveryWarning(
-      keyring.accounts[0]!.address,
-      chainTypeToQbitNetworkName(this.getChainType())
-    )
-    bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
-      method: BUS_METHODS.ACCOUNTS_CHANGED,
-      params: await this.getCurrentAccount(),
-    })
-    return state
-  }
-
   confirmQbitRestoredFloorSigning = (challengeId: string): Promise<void> =>
     keyringService.confirmQbitRestoredFloorSigning(challengeId)
 

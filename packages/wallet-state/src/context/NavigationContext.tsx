@@ -88,6 +88,14 @@ export type RouteParamList = {
 
   // Transactions
   TxCreateScreen: undefined
+  /**
+   * Moving a recovered wallet's funds to a new wallet, which the anchor
+   * pubkey finds again if removals renumber the wallets.
+   */
+  QbitRecoveryMigrationScreen: {
+    sourceKeyringIndex: number
+    sourceAnchorPubkey?: string
+  }
   QbitConsolidationScreen: {
     /**
      * The batch size to open at: the size of the batch that just went out

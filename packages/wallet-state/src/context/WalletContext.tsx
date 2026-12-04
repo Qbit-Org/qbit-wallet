@@ -274,8 +274,6 @@ export interface WalletController {
   getQbitConcurrentInstanceHint(): Promise<boolean>
 
   getQbitRecoveryState(keyringIndex?: number, anchorPubkey?: string): Promise<QbitRecoveryState>
-  acknowledgeQbitRecoveryRisk(keyringIndex: number, anchorPubkey?: string): Promise<QbitRecoveryState>
-  dismissQbitRecoveryWarning(keyringIndex: number, anchorPubkey?: string): Promise<QbitRecoveryState>
   confirmQbitRestoredFloorSigning(challengeId: string): Promise<void>
   releaseQbitRestoredFloorSigningChallenges(challengeIds: string[]): Promise<void>
   createQbitRecoveryMigrationWallet(data: {
