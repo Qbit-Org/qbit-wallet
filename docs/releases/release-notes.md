@@ -10,13 +10,14 @@ repository.
 ### Repository and release
 
 - The test tooling's `ws` is held at 8.23.1 for the advisory
-  GHSA-37g9-w4hg-h9qr (#267). Only the `jsdom` that Vitest runs in loads
-  `ws`; the packaged extension is byte-identical with and without the
+  GHSA-37g9-w4hg-h9qr (#267, #268). Only the `jsdom` that Vitest runs in
+  loads `ws`; the packaged extension is byte-identical with and without the
   change.
 - The unused Jest 27 packages `jest` and `jest-watch-typeahead` are removed
   from the extension's manifest, with its Jest configuration, which pointed
-  at files that do not exist; the tests run on Vitest (#267). 92 packages
-  left the lockfile with them, among them `jsdom` 16 and `ws` 7.5.13.
+  at files that do not exist; the tests run on Vitest (#267, #268). 92
+  packages left the lockfile with them, among them `jsdom` 16 and `ws`
+  7.5.13.
 
 ## 1.0.13
 
