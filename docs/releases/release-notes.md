@@ -5,6 +5,22 @@ the project's earlier, private tracker, not to issues or pull requests in this
 repository. From 1.0.8, issue numbers such as #30 refer to issues in this
 repository.
 
+## 1.0.14
+
+### Repository and release
+
+- The test tooling's `ws` is held at 8.23.1 for the advisory
+  GHSA-37g9-w4hg-h9qr (#267, #268). Only the `jsdom` that Vitest runs in
+  loads `ws`; the packaged extension is byte-identical with and without the
+  change.
+- The unused Jest 27 packages are removed from the extension's manifest:
+  `jest` and `jest-watch-typeahead`, with its Jest configuration, which
+  pointed at files that do not exist, and `@types/jest`, `babel-jest`,
+  `jest-resolve`, `identity-obj-proxy` and `react-app-polyfill`, which
+  nothing but that configuration used; the tests run on Vitest (#267,
+  #268). 152 packages left the lockfile with them, among them `jsdom` 16
+  and `ws` 7.5.13.
+
 ## 1.0.13
 
 ### Sending and fees
