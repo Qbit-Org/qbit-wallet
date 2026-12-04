@@ -6,18 +6,66 @@ const path = require('node:path');
 const test = require('node:test');
 
 const localesDir = path.resolve(__dirname, '../src/_locales');
-const counterWarningKey = 'qbit_restore_counters_minimum_warning';
+// The restore flow explains a restored wallet once, calmly (restore-demote,
+// 1.0.14): the page after the report, its offer to move the funds, and the
+// receive line about the rebuilt count.
+const restoredWalletKeys = [
+  'qbit_restore_about_title',
+  'qbit_restore_about_body',
+  'qbit_restore_about_move_hint',
+  'qbit_restore_concurrent_use_notice',
+  'qbit_restore_move_funds_after_scan',
+  'qbit_restore_about_later',
+  'qbit_restore_continue_to_wallet',
+  'qbit_recovery_move_funds_new_wallet',
+  'wallet_menu_move_funds',
+  'qbit_receive_restored_count'
+];
+// Gone with the home warning and the per-signature confirmation.
+const droppedRestoredWalletKeys = [
+  'qbit_restore_counters_minimum_warning',
+  'qbit_restore_concurrent_instance_warning',
+  'qbit_recovery_warning_title',
+  'qbit_recovery_warning_body',
+  'qbit_recovery_warning_recommendation',
+  'qbit_recovery_or_divider',
+  'qbit_recovery_continue_confirmation',
+  'qbit_recovery_continue_using',
+  'qbit_recovery_warning_collapsed_title',
+  'qbit_recovery_dismiss_warning'
+];
 
-test('Qbit restore counter warnings provide explanation and recommendation paragraphs', () => {
-  for (const locale of fs.readdirSync(localesDir)) {
-    const messagesPath = path.join(localesDir, locale, 'messages.json');
-    if (!fs.existsSync(messagesPath)) continue;
+test('the restored-wallet explanation is translated in every locale, in calm words', () => {
+  const read = (locale) => JSON.parse(fs.readFileSync(path.join(localesDir, locale, 'messages.json'), 'utf8'));
+  const english = read('en');
+  const locales = fs
+    .readdirSync(localesDir)
+    .filter((locale) => fs.existsSync(path.join(localesDir, locale, 'messages.json')));
+  assert.ok(locales.length >= 6, 'expected the six supported locales');
 
-    const messages = JSON.parse(fs.readFileSync(messagesPath, 'utf8'));
-    const paragraphs = messages[counterWarningKey]?.message.split('\n\n');
-
-    assert.equal(paragraphs?.length, 2, `${locale} must provide exactly two ${counterWarningKey} paragraphs`);
-    assert.ok(paragraphs.every((paragraph) => paragraph.trim()), `${locale} must provide two non-empty paragraphs`);
+  for (const locale of locales) {
+    const messages = read(locale);
+    for (const key of restoredWalletKeys) {
+      const message = messages[key]?.message;
+      assert.ok(message?.trim(), `${locale} must translate ${key}`);
+      if (locale !== 'en')
+        assert.notEqual(message, english[key].message, `${locale} must translate ${key}, not copy it`);
+    }
+    assert.deepEqual(
+      (messages.qbit_receive_restored_count.message.match(/\$\d+/g) || []).sort(),
+      ['$1'],
+      `${locale} must keep the $1 of qbit_receive_restored_count`
+    );
+    for (const key of droppedRestoredWalletKeys) {
+      assert.equal(messages[key], undefined, `${locale} must not keep ${key}`);
+    }
+  }
+  for (const key of restoredWalletKeys) {
+    assert.doesNotMatch(
+      english[key].message,
+      /risk|warning|danger|critical|strongly recommended/i,
+      `the English ${key} must not alarm`
+    );
   }
 });
 
