@@ -1,5 +1,12 @@
 # @qbit/wallet-core
 
+## 1.1.9
+
+### Patch Changes
+
+- Updated dependencies [305d25a]
+  - @qbit/wallet-shared@4.0.1
+
 ## 1.1.8
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @qbit/approval-service
 
+## 2.1.2
+
+### Patch Changes
+
+- Updated dependencies [305d25a]
+  - @qbit/wallet-shared@4.0.1
+
 ## 2.1.1
 
 ### Patch Changes

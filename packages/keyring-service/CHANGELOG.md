@@ -1,5 +1,14 @@
 # @qbit/keyring-service
 
+## 2.1.1
+
+### Patch Changes
+
+- Updated dependencies [305d25a]
+  - @qbit/wallet-shared@4.0.1
+  - @qbit/wallet-core@1.1.9
+  - @qbit/wallet-storage@0.3.4
+
 ## 2.1.0
 
 ### Minor Changes
