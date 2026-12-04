@@ -1315,8 +1315,9 @@ describe('a screen a step back shows, after a slow commit (route updates stay ur
 // each entry's state with it and gives it back when it reopens the page, as
 // after an update closed the page. 1.0.13's router (react-router 6.3.0, with
 // history 5.3.0) kept { usr, key, idx } there: the screen's route state, an
-// 8-character key and the entry's index; this build's router reads the same
-// fields, and writes no entry it did not make.
+// 8-character key and the entry's index. This build's router reads the same
+// fields and rewrites none of them: like 6.3.0, it only adds an index to the
+// entry it loads on when that entry has none.
 describe('a send plan’s screen in a history entry a page of 1.0.13 wrote', () => {
   const HOME_ENTRY = { usr: null, key: 'h0me1013', idx: 0 };
 
