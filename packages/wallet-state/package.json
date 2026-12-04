@@ -49,7 +49,6 @@
     "i18next": "^21.8.1",
     "react": "18.2.0",
     "react-i18next": "^11.16.9",
-    "react-router-dom": "^6.3.0",
     "redux-localstorage-simple": "^2.5.1"
   },
   "devDependencies": {
