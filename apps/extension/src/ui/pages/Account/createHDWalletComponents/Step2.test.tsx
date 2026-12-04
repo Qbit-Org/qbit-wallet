@@ -520,6 +520,8 @@ describe('Step2 restore flow', () => {
       expect(getQbitConcurrentInstanceHint).toHaveBeenCalledWith({ index: 2, anchorPubkey: 'restored-anchor' })
     );
     expect(getQbitConcurrentInstanceHint.mock.calls.every(([restored]) => restored !== undefined)).toBe(true);
+    // The read has answered; only then does "no notice" mean anything.
+    await screen.findByTestId('restore-report-concurrent-checked');
     expect(screen.queryByTestId('restore-report-concurrent')).toBeNull();
 
     fireEvent.click(screen.getByTestId('restore-report-continue'));

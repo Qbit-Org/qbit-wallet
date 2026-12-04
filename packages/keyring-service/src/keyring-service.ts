@@ -4262,7 +4262,11 @@ function qbitRecoveryPlanOpenFor(keyring: Keyring, pubkey: string): boolean {
   )
 }
 
-/** The recovery statuses this version signs under (or refuses, for `migrated`). */
+/**
+ * The recovery statuses this version signs under (or refuses, for `migrated`).
+ * A defensive guard: loading a vault normalises any other stored network
+ * status to `seed-only-restored`, so stored data does not reach the refusal.
+ */
 function qbitKnownSigningRecoveryStatus(
   recoveryStatus: QbitRecoveryVaultStatus | 'clean' | undefined
 ): boolean {

@@ -45,6 +45,8 @@ export class RecoveryReportPage extends ExtensionPageObject {
    * beyond the restored wallet's addresses.
    */
   async expectReportConcurrentUseNotice(shown: boolean): Promise<void> {
+    // The wallet's hint is read after the report shows: wait for its answer.
+    await expect(this.byTestId('restore-report-concurrent-checked')).toBeAttached()
     await expect(this.byTestId('restore-report-concurrent')).toHaveCount(shown ? 1 : 0)
   }
 

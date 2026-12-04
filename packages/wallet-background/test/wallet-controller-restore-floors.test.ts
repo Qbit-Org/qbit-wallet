@@ -173,32 +173,44 @@ describe('WalletController qbit restore with floors', () => {
       // window switches away from it during the scan.
       let current = restoredWallet
       vi.spyOn(controller, 'getCurrentKeyring').mockImplementation(async () => current as any)
-      ;(preferenceService as any).getCurrentKeyringIndex = vi.fn(() => current.index)
-      ;(preferenceService as any).getCurrentAccount = vi.fn(() => current.accounts[0])
-      vi.mocked(discoverQbitActiveIndexes).mockResolvedValue({
-        activeIndexes: [0],
-        highestActiveIndex: 0,
-        scannedCount: 21,
-        truncated: false,
-      })
-      vi.mocked(keyringService.restorePqcSignatureCounterFloors).mockImplementation(async () => {
-        current = switchedTo
-        if (outcome === 'fail') throw new Error('esplora unreachable')
-        if (outcome === 'complete') adoptedKeyring.pqcFloorsPending = false
-        return { floors: [], gapIndexesWithActivity: [], possibleConcurrentInstance: false } as any
-      })
+      // The shared module mock has no such methods; add them for this test
+      // only (clearAllMocks would not take them away).
+      const stubbed = preferenceService as any
+      stubbed.getCurrentKeyringIndex = vi.fn(() => current.index)
+      stubbed.getCurrentAccount = vi.fn(() => current.accounts[0])
+      try {
+        vi.mocked(discoverQbitActiveIndexes).mockResolvedValue({
+          activeIndexes: [0],
+          highestActiveIndex: 0,
+          scannedCount: 21,
+          truncated: false,
+        })
+        vi.mocked(keyringService.restorePqcSignatureCounterFloors).mockImplementation(async () => {
+          current = switchedTo
+          if (outcome === 'fail') throw new Error('esplora unreachable')
+          if (outcome === 'complete') adoptedKeyring.pqcFloorsPending = false
+          return {
+            floors: [],
+            gapIndexesWithActivity: [],
+            possibleConcurrentInstance: false,
+          } as any
+        })
 
-      const report = await controller.restoreQbitKeyringWithFloors(
-        mnemonic,
-        "m/87'/0'/0'/0",
-        '',
-        AddressType.P2MR
-      )
+        const report = await controller.restoreQbitKeyringWithFloors(
+          mnemonic,
+          "m/87'/0'/0'/0",
+          '',
+          AddressType.P2MR
+        )
 
-      // The selection did move: a report filled from it would name the other wallet.
-      expect((await controller.getCurrentKeyring())!.accounts[0]!.pubkey).toBe('pubkey-other')
-      expect(report.floorsCompleted).toBe(outcome === 'complete')
-      expect(report.restoredKeyring).toEqual({ index: 1, anchorPubkey: 'anchor-restored' })
+        // The selection did move: a report filled from it would name the other wallet.
+        expect((await controller.getCurrentKeyring())!.accounts[0]!.pubkey).toBe('pubkey-other')
+        expect(report.floorsCompleted).toBe(outcome === 'complete')
+        expect(report.restoredKeyring).toEqual({ index: 1, anchorPubkey: 'anchor-restored' })
+      } finally {
+        delete stubbed.getCurrentKeyringIndex
+        delete stubbed.getCurrentAccount
+      }
     }
   )
 
@@ -1012,8 +1024,16 @@ describe('WalletController qbit restore with floors', () => {
     expect(
       await controller.getQbitConcurrentInstanceHint({ index: 0, anchorPubkey: 'anchor-gone' })
     ).toBe(false)
-    // Without an identity, as before: any Qbit wallet's hint.
+    // Without an identity, as before: any Qbit wallet's hint. Over the port a
+    // missing argument arrives as null, which means the same.
     expect(await controller.getQbitConcurrentInstanceHint()).toBe(true)
+    expect(await controller.getQbitConcurrentInstanceHint(null as any)).toBe(true)
+    // An identity that was given but is malformed answers for no wallet.
+    expect(await controller.getQbitConcurrentInstanceHint({} as any)).toBe(false)
+    expect(await controller.getQbitConcurrentInstanceHint('anchor-earlier' as any)).toBe(false)
+    expect(
+      await controller.getQbitConcurrentInstanceHint({ index: 0, anchorPubkey: 5 } as any)
+    ).toBe(false)
   })
 
   it.each([
@@ -1061,6 +1081,49 @@ describe('WalletController qbit restore with floors', () => {
       })
     }
   )
+
+  it("keeps the restored wallet's concurrent use when a lock and unlock replaced its keyring object", async () => {
+    vi.mocked(discoverQbitActiveIndexes).mockResolvedValue({
+      activeIndexes: [0],
+      highestActiveIndex: 0,
+      scannedCount: 21,
+      truncated: false,
+    })
+    // A lock and unlock between adding the wallet and scanning it: the live
+    // keyrings are new objects, the restored one with the same anchor.
+    const replacement = pendingQbitKeyring('PUBKEY-A')
+    vi.mocked(keyringService.recordQbitReceiveActivity).mockImplementation(async () => {
+      const keyrings = keyringService.keyrings as any[]
+      keyrings[keyrings.indexOf(adoptedKeyring)] = replacement
+    })
+    vi.mocked(keyringService.restorePqcSignatureCounterFloors).mockImplementation(
+      async (address: string) => {
+        replacement.pqcFloorsPending = false
+        return {
+          floors: [],
+          gapIndexesWithActivity: address === 'PUBKEY-A' ? [5] : [],
+          possibleConcurrentInstance: address === 'PUBKEY-A',
+        } as any
+      }
+    )
+
+    const report = await controller.restoreQbitKeyringWithFloors(
+      mnemonic,
+      "m/87'/0'/0'/0",
+      '',
+      AddressType.P2MR
+    )
+
+    expect(keyringService.restorePqcSignatureCounterFloors).toHaveBeenCalledWith(
+      'PUBKEY-A',
+      expect.anything(),
+      undefined
+    )
+    expect(report).toMatchObject({
+      floorsCompleted: true,
+      floorScan: { possibleConcurrentInstance: true, gapIndexesWithActivity: [5] },
+    })
+  })
 
   it('kicks a deferred floor scan only when a restore is still pending', async () => {
     const scanSpy = vi

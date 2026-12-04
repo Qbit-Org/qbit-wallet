@@ -27,7 +27,14 @@ export interface QbitRestoreFloorSourceRecord {
   source: QbitRestoreFloorSource
 }
 
-/** Outcome of the PQC signature-counter floor reconstruction pass. */
+/**
+ * Outcome of the PQC signature-counter floor reconstruction pass, which scans
+ * every wallet still waiting for its floors. In a restore report the
+ * concurrent-use fields (`gapIndexesWithActivity`, `possibleConcurrentInstance`)
+ * are the restored wallet's own; the counts and `floorSources` cover every
+ * scanned wallet. A retry's summary (`runQbitRestoreFloorScan`) covers every
+ * scanned wallet throughout.
+ */
 export interface QbitRestoreFloorScanSummary {
   network: QbitRestoreNetworkName
   keyringsScanned: number
