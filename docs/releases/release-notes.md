@@ -9,7 +9,7 @@ repository.
 
 ### Repository and release
 
-- The workspace builds with pnpm alone, and `lerna` is removed (#267). The
+- The workspace builds with pnpm alone, and `lerna` is removed (#267, #270). The
   root `build` script runs `corepack pnpm -r --if-present run build`,
   which builds the packages in dependency order, as `lerna run build` did.
   334 packages leave the lockfile, among them `tar`, `pacote`, `node-gyp`,

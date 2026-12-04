@@ -170,7 +170,7 @@ pull request (#267). Only `lerna` brought `tar` in, directly and through
 `pacote` and `node-gyp`, and 18 of the 19 `tar` highs are fixed only in
 `tar` 8, which no release of those three accepts. `lerna` was therefore
 removed, and the root `build` script runs `corepack pnpm -r --if-present run
-build` instead (#267). That takes 334 packages out of the lockfile and adds
+build` instead (#270). That takes 334 packages out of the lockfile and adds
 none, `tar` among them, and 28 records disappear: the 20 `tar` records, the
 five moderate `ip-address` records, and the moderate `smol-toml`, `nx` and
 `glob` `GHSA-qxr8-q827-836c` records. The result is 41 records: 0 critical,
