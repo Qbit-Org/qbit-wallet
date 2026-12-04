@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "auditedCommit": "888b4e941f999bb91e35c434f048a55fcec6dcdd",
-  "lockfileSha256": "163eee7384aac80f177005dc89ae649b960d596de545e45e5077fecbbfba9135",
+  "auditedCommit": "e739c533dd388cb68f6a1e36d1ab41694dba5dee",
+  "lockfileSha256": "60bfa257042056d2e9e6520656dc7371de19478aaf987013a27f41adf2aa6d85",
   "auditOutput": {
     "file": "docs/security/dependency-audit.json",
-    "sha256": "b16023b43607c0c60d0c22b60df419f7ea5d5b85f8c589cb125ca850ebce11d2",
+    "sha256": "159001186d6d3601ac954d883b4d83271858830dc3b05afe94c5e5e1c39fcefd",
     "command": "corepack pnpm audit --json"
   },
   "classificationMethod": {
@@ -14,20 +14,20 @@
   },
   "summary": {
     "workspaces": 18,
-    "registryLockEntries": 1972,
-    "directDeclarations": 380,
+    "registryLockEntries": 1912,
+    "directDeclarations": 375,
     "directDeclarationsByDelivery": {
       "development-quality-tooling": 123,
       "extension-build-packaging": 70,
-      "shipped-runtime": 134,
-      "test-only-tooling": 31,
+      "shipped-runtime": 132,
+      "test-only-tooling": 28,
       "workspace-contract": 22
     },
-    "securityAdjacentResolvedPackages": 171,
+    "securityAdjacentResolvedPackages": 166,
     "securityAdjacentByCategory": {
-      "serialization": 88,
+      "serialization": 85,
       "crypto": 56,
-      "networking": 22,
+      "networking": 20,
       "archive": 8
     },
     "auditVulnerableOccurrences": {
@@ -50,8 +50,8 @@
     "advisoryPathsByReachability": {
       "reachable": 37,
       "development-tooling-path": 807,
-      "extension-build-path": 1040,
-      "test-only-path": 675
+      "extension-build-path": 1041,
+      "test-only-path": 656
     }
   },
   "directDependencies": [
@@ -2390,18 +2390,6 @@
     {
       "workspace": "apps/extension",
       "workspacePackage": "qbit-extension",
-      "package": "identity-obj-proxy",
-      "section": "dependencies",
-      "requested": "^3.0.0",
-      "resolved": "3.0.0",
-      "delivery": "shipped-runtime",
-      "securityAdjacency": [
-        "networking"
-      ]
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
       "package": "koa-compose",
       "section": "dependencies",
       "requested": "^4.1.0",
@@ -2496,16 +2484,6 @@
       "section": "dependencies",
       "requested": "^3.14.8",
       "resolved": "3.14.8(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
-      "delivery": "shipped-runtime",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "react-app-polyfill",
-      "section": "dependencies",
-      "requested": "^3.0.0",
-      "resolved": "3.0.0",
       "delivery": "shipped-runtime",
       "securityAdjacency": []
     },
@@ -3478,36 +3456,6 @@
       "securityAdjacency": []
     },
     {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "@types/jest",
-      "section": "dependencies",
-      "requested": "^27.5.1",
-      "resolved": "27.5.1",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "babel-jest",
-      "section": "dependencies",
-      "requested": "^27.4.2",
-      "resolved": "27.4.2(@babel/core@7.20.2(supports-color@8.1.1))(supports-color@8.1.1)",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "jest-resolve",
-      "section": "dependencies",
-      "requested": "^27.4.2",
-      "resolved": "27.4.2",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
       "workspace": "packages/approval-service",
       "workspacePackage": "@qbit/approval-service",
       "package": "vitest",
@@ -3979,19 +3927,6 @@
     }
   ],
   "securityAdjacentResolved": [
-    {
-      "package": "@babel/plugin-syntax-json-strings",
-      "version": "7.8.3",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-lY6kdGpWHvjoe2vk4WrAapEuBR69EMxZl+RoGRhrFGNYVK8mOPAW8VfbT/ZgrFbXlDNiiaxQnAtgVCZ6jv30EA==",
-      "directDeclarations": []
-    },
     {
       "package": "@babel/plugin-transform-json-strings",
       "version": "7.27.1",
@@ -5376,27 +5311,6 @@
       "directDeclarations": []
     },
     {
-      "package": "identity-obj-proxy",
-      "version": "3.0.0",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-00n6YnVHKrinT9t0d9+5yZC6UBNJANpYEQvL2LlX6Ab9lnmxzIRcEmTPuyGScvl1+jKuCICX1Z0Ab1pPKKdikA==",
-      "directDeclarations": [
-        {
-          "workspace": "apps/extension",
-          "section": "dependencies",
-          "delivery": "shipped-runtime",
-          "requested": "^3.0.0",
-          "resolved": "3.0.0"
-        }
-      ]
-    },
-    {
       "package": "imurmurhash",
       "version": "0.1.4",
       "categories": [
@@ -5463,19 +5377,6 @@
       "directDeclarations": []
     },
     {
-      "package": "jest-serializer",
-      "version": "27.5.1",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-jZCyo6iIxO1aqUxpuBlwTDMkzOAJS4a3eYz3YzgxxVQFwLeSA7Jfq5cbqCY+JLvTDrWirgusI/0KwxKMgrdf7w==",
-      "directDeclarations": []
-    },
-    {
       "package": "js-sha256",
       "version": "0.9.0",
       "categories": [
@@ -5495,7 +5396,7 @@
         "serialization"
       ],
       "closures": [
-        "production-closure"
+        "development-only"
       ],
       "peerVariants": 1,
       "integrity": "sha512-6EuL879VkRA+1Cz578mKMiKvjPNEuk6+r1JaFzoSWejZmtf7xWbIyw1e3KkxlkzTIt9Taw6JBhEppG7utc1P+w==",
@@ -6336,19 +6237,6 @@
       "directDeclarations": []
     },
     {
-      "package": "typedarray-to-buffer",
-      "version": "3.1.5",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-zdu8XMNEDepKKR+XYOXAVPtWui0ly0NtohUscw+UmaHiAWT8hrV1rr//H6V+0DvJ3OQ19S979M0laLfX8rm82Q==",
-      "directDeclarations": []
-    },
-    {
       "package": "url",
       "version": "0.11.0",
       "categories": [
@@ -6409,19 +6297,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-o8qghlI8NZHU1lLPrpi2+Uq7abh4GGPpYANlalzWxyWteJOCsr/P+oPBA49TOLu5FTZO4d3F9MnWJfiMo4BkmA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "whatwg-fetch",
-      "version": "3.6.20",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-EqhiFU6daOA8kpjOWTL0olhVOF3i7OrFzSYiGsEMB8GcXS+RrzauAERX65xMeNWVqxA6HXH2m69Z9LaKKdisfg==",
       "directDeclarations": []
     },
     {
@@ -7210,8 +7085,7 @@
       "reachability": [
         "development-tooling-path",
         "extension-build-path",
-        "reachable",
-        "test-only-path"
+        "reachable"
       ],
       "productionClosure": [
         {
@@ -7232,7 +7106,7 @@
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 228,
+      "findingPathCount": 210,
       "pathContexts": [
         {
           "workspace": ".",
@@ -7269,15 +7143,6 @@
           "directDelivery": "extension-build-packaging",
           "reachability": "extension-build-path",
           "pathCount": 4
-        },
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "7.20.2",
-          "directPackage": "babel-jest",
-          "directVersion": "27.4.2",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 18
         },
         {
           "workspace": "apps/extension",
@@ -9181,8 +9046,8 @@
       "directness": "transitive",
       "reachability": [
         "development-tooling-path",
-        "reachable",
-        "test-only-path"
+        "extension-build-path",
+        "reachable"
       ],
       "productionClosure": [
         {
@@ -9268,10 +9133,10 @@
         {
           "workspace": "apps/extension",
           "vulnerableVersion": "5.0.11",
-          "directPackage": "babel-jest",
-          "directVersion": "27.4.2",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
+          "directPackage": "browserify",
+          "directVersion": "17.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
           "pathCount": 1
         },
         {

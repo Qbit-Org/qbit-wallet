@@ -802,24 +802,6 @@
           "version": "7.20.2",
           "paths": [
             "apps__extension>@babel/core",
-            "apps__extension>babel-jest>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-async-generators>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-bigint>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-class-properties>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-class-static-block>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-import-attributes>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-import-meta>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-json-strings>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-logical-assignment-operators>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-nullish-coalescing-operator>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-numeric-separator>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-object-rest-spread>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-optional-catch-binding>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-optional-chaining>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-private-property-in-object>@babel/core",
-            "apps__extension>babel-jest>babel-preset-jest>babel-preset-current-node-syntax>@babel/plugin-syntax-top-level-await>@babel/core",
             "apps__extension>babel-loader>@babel/core",
             "apps__extension>babel-plugin-named-asset-import>@babel/core",
             "apps__extension>@babel/plugin-proposal-private-property-in-object>@babel/core",
@@ -1603,7 +1585,7 @@
             ".>lerna>npm-registry-fetch>make-fetch-happen>cacache>glob>minimatch>brace-expansion",
             ".>lerna>nx>brace-expansion",
             ".>lerna>nx>minimatch>brace-expansion",
-            "apps__extension>babel-jest>@jest/transform>babel-plugin-istanbul>test-exclude>glob>minimatch>brace-expansion",
+            "apps__extension>browserify>glob>minimatch>brace-expansion",
             "packages__approval-service>tsup>sucrase>glob>minimatch>brace-expansion",
             "packages__base-utils>@typescript-eslint/eslint-plugin>@typescript-eslint/parser>eslint>@eslint/eslintrc>minimatch>brace-expansion",
             "packages__contact-book>tsup>sucrase>glob>minimatch>brace-expansion",
@@ -4026,9 +4008,9 @@
       "high": 20,
       "critical": 0
     },
-    "dependencies": 1044,
-    "devDependencies": 901,
+    "dependencies": 972,
+    "devDependencies": 913,
     "optionalDependencies": 111,
-    "totalDependencies": 1972
+    "totalDependencies": 1912
   }
 }
