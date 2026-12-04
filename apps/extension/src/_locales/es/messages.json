@@ -1611,7 +1611,7 @@
     "message": "Este contador de firmas es aproximado porque esta billetera se restauró a partir de una frase semilla."
   },
   "qbit_review_each_restored_signing_request": {
-    "message": "Revisa y confirma individualmente cada solicitud de firma de la cartera recuperada."
+    "message": "Revisa y confirma individualmente cada solicitud de firma de la billetera recuperada."
   },
   "qbit_recovery_migrating_title": {
     "message": "Migración a la billetera nueva en curso"

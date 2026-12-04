@@ -88,9 +88,12 @@ approvals show the ordinary signature budget. The counter still advances once
 per signature, is persisted before the signer runs, refuses at `2^30`, and
 the restore's floor scan keeps signing locked (`PQC_FLOORS_PENDING`) until it
 completes. A budget stored before 1.0.14 with a challenge id that no longer
-exists does not block such a key. A key whose recovery status is missing or
-one this version does not know signs nothing, as an archived key does; a key
-whose counter metadata cannot be read needs a confirmed challenge.
+exists does not block such a key. A key whose counter metadata cannot be
+read needs a confirmed challenge. The signing gates also refuse a recovery
+status this version does not know, as for an archived key, but that is a
+defensive guard stored data does not reach: loading a vault turns any stored
+network status other than `migrating` or `migrated` into
+`seed-only-restored`.
 
 A migrating key keeps the per-signature confirmation, because it authorises
 the only signing a migrating key may do. Preflight issues a short-lived
@@ -125,7 +128,8 @@ the same requests made while it is seed-only restored are ordinary signings.
 A migration does not start while the source's floor scan is pending, since
 none of its plans could sign: both ways in (a new destination, or the
 destination a sibling network's migration created) refuse with
-`PQC_FLOORS_PENDING` before anything is written. A migration already under
+`PQC_FLOORS_PENDING` before anything is written, and the migration screen
+checks the gate before it shows a seed to back up. A migration already under
 way whose gate re-arms later resumes as before; only its signing waits.
 
 The read-only archive applies per network through the effective status of the

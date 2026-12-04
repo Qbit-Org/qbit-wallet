@@ -75,6 +75,9 @@ export function Step2({
   // nothing about this phrase.
   const [concurrentHint, setConcurrentHint] = useState(false);
   const [ownScanConcurrent, setOwnScanConcurrent] = useState(false);
+  // Set once the hint read has answered (or cannot be made), so a check that
+  // no notice shows does not pass before the read could show one.
+  const [concurrentChecked, setConcurrentChecked] = useState(false);
   const restoreInProgress = useRef(false);
   // Authoritative passphrase: seeded at mount, then written only by the input's
   // onChange. Never synced back from contextData — a stale parent update must
@@ -282,11 +285,15 @@ export function Step2({
     const restored = report?.restoredKeyring;
     // A background older than the report's wallet identity can only answer
     // for every wallet at once, which may be another wallet's hint.
-    if (!restored) return;
+    if (!restored) {
+      setConcurrentChecked(true);
+      return;
+    }
     wallet
       .getQbitConcurrentInstanceHint(restored)
       .then((hint) => setConcurrentHint(hint))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setConcurrentChecked(true));
   };
 
   useEffect(() => {
@@ -403,6 +410,7 @@ export function Step2({
             <Text text={t('qbit_restore_concurrent_use_notice')} color="warning" />
           </Card>
         )}
+        {concurrentChecked && <span hidden data-testid="restore-report-concurrent-checked" />}
 
         {!report.floorsCompleted && (
           <Column>

@@ -4631,14 +4631,16 @@ export class WalletController extends BaseController {
   }
 
   /**
-   * Scans every keyring still waiting for its floors. `ownScanOf` makes the
-   * summary's concurrent-use fields that keyring's alone (a restore reports
-   * on the wallet it added, not on other wallets still pending); the counts
-   * stay those of every scanned keyring.
+   * Scans every keyring still waiting for its floors. `ownScanOf`, a
+   * wallet's anchor pubkey, makes the summary's concurrent-use fields that
+   * wallet's alone (a restore reports on the wallet it added, not on other
+   * wallets still pending); the counts and floor sources stay those of every
+   * scanned keyring. By anchor, not by object: a lock and unlock during the
+   * restore replaces the keyring objects.
    */
   private performQbitRestoreFloorScan = async (
     options?: { lookahead?: number },
-    ownScanOf?: Keyring
+    ownScanOf?: string
   ) => {
     const chainType = this.getChainType()
     const qbitNetwork = chainTypeToQbitNetworkName(chainType)
@@ -4664,7 +4666,7 @@ export class WalletController extends BaseController {
       gapIndexesWithActivity: number[]
       possibleConcurrentInstance: boolean
     }[] = []
-    const scannedKeyrings: Keyring[] = []
+    const scannedAnchors: string[] = []
     const failures: unknown[] = []
     for (const keyring of pendingKeyrings) {
       const [firstAccount] = await keyring.getAccounts()
@@ -4677,7 +4679,7 @@ export class WalletController extends BaseController {
             options?.lookahead === undefined ? undefined : { lookahead: options.lookahead }
           )
         )
-        scannedKeyrings.push(keyring)
+        scannedAnchors.push(firstAccount.toLowerCase())
       } catch (error) {
         // Isolate per-keyring failures so one unreachable history cannot keep
         // every other pending keyring sign-locked; the failed keyring's gate
@@ -4693,9 +4695,11 @@ export class WalletController extends BaseController {
     }
 
     const floors = scans.flatMap(scan => scan.floors)
-    const concurrencyScans = ownScanOf
-      ? scans.filter((_scan, index) => scannedKeyrings[index] === ownScanOf)
-      : scans
+    const ownAnchor = ownScanOf?.toLowerCase()
+    const concurrencyScans =
+      ownAnchor !== undefined
+        ? scans.filter((_scan, index) => scannedAnchors[index] === ownAnchor)
+        : scans
     return {
       network: qbitNetwork,
       keyringsScanned: scans.length,
@@ -6662,7 +6666,10 @@ export class WalletController extends BaseController {
     }
 
     try {
-      const floorScan = await this.performQbitRestoreFloorScan(undefined, originKeyring)
+      // Its own concurrent-use fields, by the anchor the scan reads too. With
+      // no anchor (no account), none: never another wallet's.
+      const [originAnchor] = (await originKeyring.getAccounts()) || []
+      const floorScan = await this.performQbitRestoreFloorScan(undefined, originAnchor ?? '')
       if (await this.getQbitRestoreFloorsPending()) {
         // The scan resolved without lifting the gate (e.g. nothing was
         // scannable); report the restore as incomplete so the UI keeps the

@@ -5319,8 +5319,9 @@ describe('qbit-hd-keyring', () => {
           network: 'regtest',
         })
       ).rejects.toMatchObject({ code: 'PQC_FLOORS_PENDING' })
-      // Nothing was written: no destination, the source still restored, and
-      // the backed-up phrase kept for a later try.
+      // Nothing was written: no destination, and the source still restored.
+      // The generated phrase stays in the service, but nothing reuses it end
+      // to end: the migration screen generates a new one on its next try.
       expect(service.keyrings).toHaveLength(1)
       await expect(service.getQbitRecoveryState(pubkey!, 'regtest')).resolves.toMatchObject({
         status: 'seed-only-restored',
