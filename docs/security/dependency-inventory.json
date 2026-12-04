@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "auditedCommit": "f5dbf35de5ad83e0b1c40f44c2c2f185e65aa748",
-  "lockfileSha256": "c7571c52073dab5ab9af6f93426f0964573f7b23629be5a7522209fb74b814d2",
+  "auditedCommit": "888b4e941f999bb91e35c434f048a55fcec6dcdd",
+  "lockfileSha256": "163eee7384aac80f177005dc89ae649b960d596de545e45e5077fecbbfba9135",
   "auditOutput": {
     "file": "docs/security/dependency-audit.json",
-    "sha256": "a096772d565bea0d8ce8980af88a8b33f3abfa96187dd2b848c9787af21f4e14",
+    "sha256": "b16023b43607c0c60d0c22b60df419f7ea5d5b85f8c589cb125ca850ebce11d2",
     "command": "corepack pnpm audit --json"
   },
   "classificationMethod": {
@@ -14,43 +14,44 @@
   },
   "summary": {
     "workspaces": 18,
-    "registryLockEntries": 2064,
-    "directDeclarations": 382,
+    "registryLockEntries": 1972,
+    "directDeclarations": 380,
     "directDeclarationsByDelivery": {
       "development-quality-tooling": 123,
       "extension-build-packaging": 70,
       "shipped-runtime": 134,
-      "test-only-tooling": 33,
+      "test-only-tooling": 31,
       "workspace-contract": 22
     },
-    "securityAdjacentResolvedPackages": 177,
+    "securityAdjacentResolvedPackages": 171,
     "securityAdjacentByCategory": {
-      "serialization": 91,
+      "serialization": 88,
       "crypto": 56,
-      "networking": 25,
+      "networking": 22,
       "archive": 8
     },
     "auditVulnerableOccurrences": {
       "info": 0,
-      "low": 9,
-      "moderate": 35,
-      "high": 0,
+      "low": 8,
+      "moderate": 38,
+      "high": 20,
       "critical": 0
     },
-    "advisoryRecords": 44,
+    "advisoryRecords": 66,
     "advisoryRecordsBySeverity": {
-      "low": 9,
-      "moderate": 35
+      "high": 20,
+      "low": 8,
+      "moderate": 38
     },
     "advisoryRecordsByDirectness": {
-      "direct": 6,
-      "transitive": 38
+      "transitive": 60,
+      "direct": 6
     },
     "advisoryPathsByReachability": {
-      "development-tooling-path": 558,
-      "extension-build-path": 984,
-      "test-only-path": 548,
-      "reachable": 35
+      "reachable": 37,
+      "development-tooling-path": 807,
+      "extension-build-path": 1040,
+      "test-only-path": 675
     }
   },
   "directDependencies": [
@@ -1332,7 +1333,7 @@
       "package": "@pmmmwh/react-refresh-webpack-plugin",
       "section": "dependencies",
       "requested": "^0.5.3",
-      "resolved": "0.5.3(@types/webpack@4.41.40)(react-refresh@0.11.0)(type-fest@0.21.3)(webpack@5.109.2)",
+      "resolved": "0.5.3(@types/webpack@4.41.40)(react-refresh@0.11.0)(type-fest@0.20.2)(webpack@5.109.2)",
       "delivery": "extension-build-packaging",
       "securityAdjacency": []
     },
@@ -3507,26 +3508,6 @@
       "securityAdjacency": []
     },
     {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "jest-watch-typeahead",
-      "section": "dependencies",
-      "requested": "^1.0.0",
-      "resolved": "1.0.0(jest@27.4.3(supports-color@8.1.1))",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "jest",
-      "section": "dependencies",
-      "requested": "^27.4.3",
-      "resolved": "27.4.3(supports-color@8.1.1)",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
       "workspace": "packages/approval-service",
       "workspacePackage": "@qbit/approval-service",
       "package": "vitest",
@@ -4007,7 +3988,7 @@
       "closures": [
         "production-closure"
       ],
-      "peerVariants": 2,
+      "peerVariants": 1,
       "integrity": "sha512-lY6kdGpWHvjoe2vk4WrAapEuBR69EMxZl+RoGRhrFGNYVK8mOPAW8VfbT/ZgrFbXlDNiiaxQnAtgVCZ6jv30EA==",
       "directDeclarations": []
     },
@@ -5344,19 +5325,6 @@
     },
     {
       "package": "http-proxy-agent",
-      "version": "4.0.1",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-k0zdNgqWTGA6aeIRVpvfVob4fL52dTfaehylg0Y4UvSySvOq/Y+BOyPrgpUrA7HylqvU8vIZGsRuXmspskV0Tg==",
-      "directDeclarations": []
-    },
-    {
-      "package": "http-proxy-agent",
       "version": "7.0.2",
       "categories": [
         "networking"
@@ -5388,10 +5356,9 @@
         "networking"
       ],
       "closures": [
-        "development-only",
-        "production-closure"
+        "development-only"
       ],
-      "peerVariants": 2,
+      "peerVariants": 1,
       "integrity": "sha512-dFcAjpTQFgoLMzC2VwU+C/CbS7uRL0lWmxDITmqm7C+7F0Odmj6s9l6alZc6AELXhrnggM2CeWSXHGOdX2YtwA==",
       "directDeclarations": []
     },
@@ -6055,19 +6022,6 @@
       "directDeclarations": []
     },
     {
-      "package": "querystringify",
-      "version": "2.2.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-FIqgj2EUvTa7R50u0rGsyTftzjYmv/a3hO345bZNrqabNqjtgiDMgmo4mkUjd+nzU5oF3dClKqFIPUKybUyqoQ==",
-      "directDeclarations": []
-    },
-    {
       "package": "randombytes",
       "version": "2.1.0",
       "categories": [
@@ -6357,19 +6311,6 @@
     },
     {
       "package": "tough-cookie",
-      "version": "4.1.4",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-Loo5UUvLD9ScZ6jh8beX1T6sO1w2/MpCRpEP7V280GKMVUQ0Jzar2U3UJPsrdbziLEMMhu3Ujnq//rhiFuIeag==",
-      "directDeclarations": []
-    },
-    {
-      "package": "tough-cookie",
       "version": "6.0.0",
       "categories": [
         "networking"
@@ -6459,19 +6400,6 @@
     },
     {
       "package": "w3c-xmlserializer",
-      "version": "2.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-4tzD0mF8iSiMiNs30BiLO3EpfGLZUT2MSX/G+o7ZywDzliWQ3OPtTZ0PTC3B3ca1UAf4cJMHB+2Bf56EriJuRA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "w3c-xmlserializer",
       "version": "5.0.0",
       "categories": [
         "serialization"
@@ -6498,20 +6426,7 @@
     },
     {
       "package": "ws",
-      "version": "7.5.13",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-rsKI6xDBFVf4r/x8XyChGK04QR/XHroxs/jUcoWvtEZM8TPU/X/uIY9B1CsSzYws9ZJb/6bbBu7dPhFW00CAoA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "ws",
-      "version": "8.21.1",
+      "version": "8.23.1",
       "categories": [
         "networking"
       ],
@@ -6519,20 +6434,7 @@
         "development-only"
       ],
       "peerVariants": 1,
-      "integrity": "sha512-+0NTnW77fFN/DjQi6k/Sq/Yvk4Sgajw7urW8V+asjXnRgDs9gyGkdb7EzgfhA4goXsRIZKE28fzIXBHEzhuiWw==",
-      "directDeclarations": []
-    },
-    {
-      "package": "xml-name-validator",
-      "version": "3.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-A5CUptxDsvxKJEU3yO6DuWBSJz/qizqzJKOMIfUJHETbBw/sFaDxgd6fxm1ewUaM0jZ444Fc5vC5ROYurg/4Pw==",
+      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==",
       "directDeclarations": []
     },
     {
@@ -6555,7 +6457,7 @@
         "serialization"
       ],
       "closures": [
-        "production-closure"
+        "development-only"
       ],
       "peerVariants": 1,
       "integrity": "sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==",
@@ -6623,6 +6525,675 @@
     }
   ],
   "advisories": [
+    {
+      "advisory": "GHSA-x8j4-g9rr-8j87",
+      "package": "react-router",
+      "title": "React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-x8j4-g9rr-8j87",
+      "vulnerableVersions": [
+        "6.3.0"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "reachable"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "6.3.0",
+          "path": "apps/extension > react-router-dom@6.3.0 > react-router@6.3.0"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 2,
+      "pathContexts": [
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.3.0",
+          "directPackage": "react-router-dom",
+          "directVersion": "6.3.0",
+          "directDelivery": "shipped-runtime",
+          "reachability": "reachable",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-state",
+          "vulnerableVersion": "6.3.0",
+          "directPackage": "react-router-dom",
+          "directVersion": "6.3.0",
+          "directDelivery": "workspace-contract",
+          "reachability": "reachable",
+          "pathCount": 1
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-25mm-r35j-6hgm",
+      "package": "tar",
+      "title": "node-tar UnpackSync never completes sync-stream extraction after any failing entry (PEND/UNPEND imbalance)",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-25mm-r35j-6hgm",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-3wwj-8j6r-q339",
+      "package": "tar",
+      "title": "node-tar: Symlink containment bypass via chained symlinks lets tar.x() create links that resolve outside the extraction directory (regression since 7.5.5)",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-3wwj-8j6r-q339",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-4pf9-5fpx-xmr6",
+      "package": "tar",
+      "title": "node-tar: Symlink target escapes the extraction directory through an in-archive symlink chain",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-4pf9-5fpx-xmr6",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-6wwr-g865-f46r",
+      "package": "tar",
+      "title": "node-tar: Nested symlink target can escape node-tar extraction root",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-6wwr-g865-f46r",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-72fp-85cc-g945",
+      "package": "tar",
+      "title": "node-tar crashes the process with an uncaught exception on a 4-byte zstd magic header when the Node runtime lacks native zstd",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-72fp-85cc-g945",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-7c32-79xj-j3jp",
+      "package": "tar",
+      "title": "node-tar: A small archive exhausts memory or CPU through path-reservation bookkeeping",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-7c32-79xj-j3jp",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-98v3-7xjr-fg83",
+      "package": "tar",
+      "title": "node-tar async extraction deadlocks permanently when an entry's linkpath is a hierarchical relative of its own path",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-98v3-7xjr-fg83",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-9hmx-4f52-v64x",
+      "package": "tar",
+      "title": "node-tar: Decompression within the ratio limit is buffered in memory without backpressure, and zero-size entries queue without bound",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-9hmx-4f52-v64x",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-ffhw-4r4q-5cwv",
+      "package": "tar",
+      "title": "node-tar: Global PAX extended header injects attacker-controlled linkpath into tar.Parser entries, bypassing strict-mode validation",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-ffhw-4r4q-5cwv",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-gvrf-jx37-rjv5",
+      "package": "tar",
+      "title": "node-tar: Symlink linkpath escape check is lexical: '..' after an in-archive symlink creates symlinks outside the extraction directory",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-gvrf-jx37-rjv5",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-hqgx-p3r3-2cfg",
+      "package": "tar",
+      "title": "node-tar: SymbolicLink extraction escapes the extraction directory on non-Windows hosts via a backslash separator differential",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-hqgx-p3r3-2cfg",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-jmj2-9c5q-vw73",
+      "package": "tar",
+      "title": "node-tar: Symlink linkpath containment bypass via entry paths ending in '/.'",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-jmj2-9c5q-vw73",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-mhqm-9wj8-w7r4",
+      "package": "tar",
+      "title": "node-tar: Symlink containment bypass via nested symlink + '..' (lexical linkpath check)",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-mhqm-9wj8-w7r4",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-mpg7-vg3p-wc3m",
+      "package": "tar",
+      "title": "node-tar: Newline injection in PAX extended-header records enables entry-attribute forgery (path overwrite → npm postinstall RCE on Windows)",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-mpg7-vg3p-wc3m",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-ph3c-p786-j4rp",
+      "package": "tar",
+      "title": "node-tar: Non-finite PAX size (Infinity) bypasses validation, causing extraction entry loss and an uncaught exception when re-packing",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-ph3c-p786-j4rp",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-qv2w-fc3h-pm27",
+      "package": "tar",
+      "title": "node-tar: Archive framing differential from PAX size still being applied to GNU/PAX meta entries via ReadEntry and related size/precedence inconsistencies",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-qv2w-fc3h-pm27",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-rgjp-p5j7-w36x",
+      "package": "tar",
+      "title": "node-tar parses PAX extended headers by newline-splitting instead of length-delimiting, causing record dropping and forged-field injection",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-rgjp-p5j7-w36x",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-wpwg-r92p-fjjh",
+      "package": "tar",
+      "title": "node-tar: Incomplete NUL-byte truncation in ustar, GNU, and PAX names causes name differentials and async crashes",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-wpwg-r92p-fjjh",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-xm6h-2993-3ch9",
+      "package": "tar",
+      "title": "node-tar PathReservations.getDirs() quadratic memory amplification via unbounded symlink linkpath depth — uncatchable OOM process kill",
+      "severity": "high",
+      "url": "https://github.com/advisories/GHSA-xm6h-2993-3ch9",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
     {
       "advisory": "GHSA-4x5r-pxfx-6jf8",
       "package": "@babel/core",
@@ -6752,49 +7323,6 @@
           "directDelivery": "extension-build-packaging",
           "reachability": "extension-build-path",
           "pathCount": 99
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-vpq2-c234-7xj6",
-      "package": "@tootallnate/once",
-      "title": "@tootallnate/once vulnerable to Incorrect Control Flow Scoping",
-      "severity": "low",
-      "url": "https://github.com/advisories/GHSA-vpq2-c234-7xj6",
-      "vulnerableVersions": [
-        "1.1.2"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "reachable",
-        "test-only-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "1.1.2",
-          "path": "apps/extension > jest@27.4.3 > @jest/core@27.5.1 > jest-config@27.5.1 > jest-environment-jsdom@27.5.1 > jsdom@16.7.0 > http-proxy-agent@4.0.1 > @tootallnate/once@1.1.2"
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 16,
-      "pathContexts": [
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "1.1.2",
-          "directPackage": "jest-watch-typeahead",
-          "directVersion": "1.0.0",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 8
-        },
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "1.1.2",
-          "directPackage": "jest",
-          "directVersion": "27.4.3",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 8
         }
       ]
     },
@@ -10408,6 +10936,388 @@
       ]
     },
     {
+      "advisory": "GHSA-c859-jr93-m5j4",
+      "package": "minimatch",
+      "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
+      "vulnerableVersions": [
+        "10.2.6",
+        "9.0.9"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path",
+        "extension-build-path",
+        "test-only-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "10.2.6",
+          "path": null
+        },
+        {
+          "vulnerableVersion": "9.0.9",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 160,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "10.2.6",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 53
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "rimraf",
+          "directVersion": "5.0.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "stylus-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "stylus",
+          "directVersion": "0.64.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/approval-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/approval-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/contact-book",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/contact-book",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/permission-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/permission-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/phishing-detect",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/phishing-detect",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/preference-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/preference-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-background",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-background",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "10.2.6",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 7
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "@vitest/ui",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 5
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "10.2.6",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-state",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-storage",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "10.2.6",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        }
+      ]
+    },
+    {
       "advisory": "GHSA-g3hv-75wg-m249",
       "package": "minimatch",
       "title": "minimatch has potential denial of service via globparts amplification",
@@ -11268,6 +12178,425 @@
           "directDelivery": "development-quality-tooling",
           "reachability": "development-tooling-path",
           "pathCount": 2
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-p96f-8xj2-g85p",
+      "package": "tar",
+      "title": "node-tar: ReadEntry pending PAX size reapplication permits metadata-body file smuggling ",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-p96f-8xj2-g85p",
+      "vulnerableVersions": [
+        "7.5.22"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.5.22",
+          "path": null
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 9,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.5.22",
+          "directPackage": "lerna",
+          "directVersion": "9.0.7",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-6jpm-p5cq-9q44",
+      "package": "terser",
+      "title": "Terser: Input sourcemap sourcesContent leaks, revealing input source code",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44",
+      "vulnerableVersions": [
+        "5.44.0"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "extension-build-path",
+        "reachable",
+        "test-only-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "5.44.0",
+          "path": "apps/extension > terser-webpack-plugin@5.2.5 > terser@5.44.0"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 108,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "@pmmmwh/react-refresh-webpack-plugin",
+          "directVersion": "0.5.3",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "babel-loader",
+          "directVersion": "8.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "copy-webpack-plugin",
+          "directVersion": "13.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "css-loader",
+          "directVersion": "6.7.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "css-minimizer-webpack-plugin",
+          "directVersion": "8.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "eslint-webpack-plugin",
+          "directVersion": "3.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "file-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "html-webpack-plugin",
+          "directVersion": "5.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "less-loader",
+          "directVersion": "11.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "mini-css-extract-plugin",
+          "directVersion": "2.4.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "postcss-loader",
+          "directVersion": "6.2.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "react-dev-utils",
+          "directVersion": "12.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 4
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "sass-loader",
+          "directVersion": "12.6.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "source-map-loader",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "style-loader",
+          "directVersion": "3.3.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "style-resources-loader",
+          "directVersion": "1.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "stylus-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "terser-webpack-plugin",
+          "directVersion": "5.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "ts-loader",
+          "directVersion": "9.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "wasm-module-webpack-plugin",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 4
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "webpack-cli",
+          "directVersion": "4.9.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 4
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "webpack-manifest-plugin",
+          "directVersion": "4.0.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "webpack",
+          "directVersion": "5.109.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "packages/approval-service",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/contact-book",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/permission-service",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/phishing-detect",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/preference-service",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-background",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-state",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-storage",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
         }
       ]
     },
