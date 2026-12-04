@@ -79,6 +79,17 @@ pays (#188).
   panel. The popup and the full-tab view were not affected and are
   unchanged.
 
+### Repository and release
+
+- The extension version is 1.0.13.
+- The build tooling's `cross-spawn` is held at 7.1.2 for the advisory
+  GHSA-ghv9-86vm-4v8m (#263, #264). Only build, lint, test and release
+  tooling loads `cross-spawn`; the packaged extension is byte-identical
+  with and without the change.
+- The Linux build and test jobs, and the two jobs that gather the CI and
+  browser-scenario results, now run on the organization's self-hosted
+  runners (#260, #262, #264).
+
 ### Known limitations
 
 - A finished payment that combined funds first stays open until its

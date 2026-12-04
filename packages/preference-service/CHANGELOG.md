@@ -1,5 +1,13 @@
 # @qbit/preference-service
 
+## 2.0.1
+
+### Patch Changes
+
+- Updated dependencies [305d25a]
+  - @qbit/wallet-shared@4.0.1
+  - @qbit/wallet-storage@0.3.4
+
 ## 2.0.0
 
 ### Major Changes
