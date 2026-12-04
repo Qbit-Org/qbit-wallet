@@ -43,8 +43,11 @@ migration record, and archive. Each network's record moves through:
   stateless and the counter only stops a key at `2^30` signatures. The
   restore flow explains the rebuilt count once, on its "About restored
   wallets" step, and offers moving the funds to a new wallet; the wallet's
-  menu in the account switcher keeps that offer. The custody state, and the
-  "Recovered" tag, remain. Vaults written before 1.0.14 also hold a
+  menu in the account switcher keeps that offer once the floor scan has
+  completed, since moving funds signs. A concurrent-use notice, when the
+  scan found activity beyond the restored addresses, shows on the restore
+  report and again on that step. The custody state, and the "Recovered" tag,
+  remain. Vaults written before 1.0.14 also hold a
   seed-level `acknowledgement` and `warningDismissed`; they are still read
   and kept, and no longer change anything.
 - `migrating`: a fresh destination Qbit seed/keyring exists and the encrypted

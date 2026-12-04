@@ -147,6 +147,74 @@ describe('WalletController qbit restore with floors', () => {
     })
   })
 
+  it.each([
+    ['completes', 'complete'],
+    ['fails', 'fail'],
+    ['resolves without lifting the gate', 'gate'],
+  ] as const)(
+    'names the wallet it added in the report when its floor scan %s, whatever is selected meanwhile',
+    async (_name, outcome) => {
+      const otherWallet = pendingQbitKeyring('pubkey-other', false)
+      ;(keyringService.keyrings as any[]).push(otherWallet)
+      vi.mocked(controller.displayedKeyringToWalletKeyring).mockReturnValue({
+        index: 1,
+        type: KeyringType.QbitHdKeyring,
+        addressType: AddressType.P2MR,
+        accounts: [{ pubkey: 'anchor-restored' }],
+      } as any)
+      vi.mocked(discoverQbitActiveIndexes).mockResolvedValue({
+        activeIndexes: [0],
+        highestActiveIndex: 0,
+        scannedCount: 21,
+        truncated: false,
+      })
+      const selectKeyring = vi.mocked((controller as any).selectKeyring)
+      vi.mocked(keyringService.restorePqcSignatureCounterFloors).mockImplementation(async () => {
+        // Another window switches to the other wallet while the scan runs.
+        await (controller as any).selectKeyring({
+          index: 0,
+          accounts: [{ pubkey: 'pubkey-other' }],
+        })
+        if (outcome === 'fail') throw new Error('esplora unreachable')
+        if (outcome === 'complete') adoptedKeyring.pqcFloorsPending = false
+        return { floors: [], gapIndexesWithActivity: [], possibleConcurrentInstance: false } as any
+      })
+
+      const report = await controller.restoreQbitKeyringWithFloors(
+        mnemonic,
+        "m/87'/0'/0'/0",
+        '',
+        AddressType.P2MR
+      )
+
+      expect(selectKeyring).toHaveBeenCalledTimes(2)
+      expect(report.floorsCompleted).toBe(outcome === 'complete')
+      expect(report.restoredKeyring).toEqual({ index: 1, anchorPubkey: 'anchor-restored' })
+    }
+  )
+
+  it('leaves the wallet out of the report when it has no anchor account to name it by', async () => {
+    vi.mocked(discoverQbitActiveIndexes).mockResolvedValue({
+      activeIndexes: [],
+      highestActiveIndex: -1,
+      scannedCount: 20,
+      truncated: false,
+    })
+    vi.mocked(keyringService.restorePqcSignatureCounterFloors).mockImplementation(async () => {
+      adoptedKeyring.pqcFloorsPending = false
+      return { floors: [], gapIndexesWithActivity: [], possibleConcurrentInstance: false } as any
+    })
+
+    const report = await controller.restoreQbitKeyringWithFloors(
+      mnemonic,
+      "m/87'/0'/0'/0",
+      '',
+      AddressType.P2MR
+    )
+
+    expect(report).not.toHaveProperty('restoredKeyring')
+  })
+
   it('persists a truncated discovery as incomplete without rejecting the partial restore', async () => {
     vi.mocked(discoverQbitActiveIndexes).mockResolvedValue({
       activeIndexes: [0, 2],

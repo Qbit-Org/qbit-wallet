@@ -44,6 +44,12 @@ export interface QbitRestoreFloorScanSummary {
   possibleConcurrentInstance: boolean
 }
 
+/** A restored wallet, as the migration screen's route parameters name it. */
+export interface QbitRestoredKeyringIdentity {
+  index: number
+  anchorPubkey: string
+}
+
 /**
  * Recovery report returned by the restore orchestration. When
  * `floorsCompleted` is false the wallet exists but signing stays locked until
@@ -53,6 +59,14 @@ export type QbitRestoreReport = {
   network: QbitRestoreNetworkName
   accountsRestored: number
   discovery: QbitRestoreDiscoverySummary
+  /**
+   * The wallet this restore added: its anchor (first account's) pubkey, and
+   * its index when the restore added it as a tie-break, as the migration
+   * screen takes them. The UI must not read the current wallet instead:
+   * another window can switch wallets during the floor scan. Absent from a
+   * background older than 1.0.14.
+   */
+  restoredKeyring?: QbitRestoredKeyringIdentity
 } & (
   | { floorsCompleted: true; floorScan: QbitRestoreFloorScanSummary }
   | { floorsCompleted: false; floorError: string }

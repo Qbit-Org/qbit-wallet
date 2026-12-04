@@ -1596,9 +1596,6 @@
     "message": "Utilisation connue sur la chaîne : aucune"
   },
   "qbit_recovery_move_funds": {
-    "message": "Déplacer les fonds vers un nouveau portefeuille Qbit"
-  },
-  "qbit_recovery_move_funds_new_wallet": {
     "message": "Transférer les fonds vers un nouveau portefeuille"
   },
   "qbit_recovery_signing_warning_title": {
@@ -1626,7 +1623,7 @@
     "message": "Nouvelle destination : $1"
   },
   "qbit_recovery_destination_label": {
-    "message": "Nouvelle destination :"
+    "message": "Adresse du nouveau portefeuille :"
   },
   "qbit_recovery_progress": {
     "message": "Mouvements confirmés : $1 sur $2"
@@ -1662,7 +1659,7 @@
     "message": "Confirmer le transfert du portefeuille"
   },
   "qbit_recovery_review_intro": {
-    "message": "Les comptes et les fonds de votre portefeuille seront déplacés vers de nouvelles adresses. Consultez ci-dessous le résumé des transferts et les nouvelles adresses du portefeuille."
+    "message": "Les comptes et les fonds de votre portefeuille seront déplacés vers le nouveau portefeuille. Consultez ci-dessous le résumé des transferts et les adresses du nouveau portefeuille."
   },
   "qbit_recovery_amount_label": {
     "message": "Montant :"
@@ -1674,10 +1671,10 @@
     "message": "Déplacer les fonds récupérés vers le nouveau portefeuille"
   },
   "qbit_recovery_migration_consequence": {
-    "message": "Cette action signe et diffuse les soldes dépensables vers la nouvelle destination. Les poussières qui ne peuvent pas financer un mouvement standard restent dans la source conservée. Un échec ou une interruption conserve les deux portefeuilles et le dossier de récupération."
+    "message": "Cette action signe et diffuse les soldes dépensables vers le nouveau portefeuille. Les poussières qui ne peuvent pas financer un mouvement standard restent dans la source conservée. Un échec ou une interruption conserve les deux portefeuilles et le dossier de récupération."
   },
   "qbit_recovery_migration_confirmation": {
-    "message": "J’ai vérifié les nouvelles adresses de destination, les montants et les frais (obligatoire)"
+    "message": "J’ai vérifié les adresses du nouveau portefeuille, les montants et les frais (obligatoire)"
   },
   "qbit_recovery_pending_title": {
     "message": "Mouvement en attente de confirmation"

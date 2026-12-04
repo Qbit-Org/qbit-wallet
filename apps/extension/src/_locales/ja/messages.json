@@ -1596,9 +1596,6 @@
     "message": "既知のオンチェーン使用量：なし"
   },
   "qbit_recovery_move_funds": {
-    "message": "資金を新しいQbitウォレットへ移動"
-  },
-  "qbit_recovery_move_funds_new_wallet": {
     "message": "資金を新しいウォレットへ移動"
   },
   "qbit_recovery_signing_warning_title": {
@@ -1626,7 +1623,7 @@
     "message": "新しい移動先：$1"
   },
   "qbit_recovery_destination_label": {
-    "message": "新しい移動先："
+    "message": "新しいウォレットのアドレス："
   },
   "qbit_recovery_progress": {
     "message": "承認済み移動：$2 件中 $1 件"
@@ -1662,7 +1659,7 @@
     "message": "ウォレット移動の確認"
   },
   "qbit_recovery_review_intro": {
-    "message": "ウォレットのアカウントと資金は新しいアドレスへ移動されます。移動の概要と新しいウォレットアドレスは以下をご確認ください。"
+    "message": "ウォレットのアカウントと資金は新しいウォレットへ移動されます。移動の概要と新しいウォレットのアドレスは以下をご確認ください。"
   },
   "qbit_recovery_amount_label": {
     "message": "金額："
@@ -1674,10 +1671,10 @@
     "message": "復元資金を新しいウォレットへ移動"
   },
   "qbit_recovery_migration_consequence": {
-    "message": "使用可能な残高を新しい移動先へ送るトランザクションに署名して送信します。標準的な移動の手数料を賄えないダストは保持された移動元に残ります。失敗や中断時も両方のウォレットと復元記録は保持されます。"
+    "message": "使用可能な残高を新しいウォレットへ送るトランザクションに署名して送信します。標準的な移動の手数料を賄えないダストは保持された移動元に残ります。失敗や中断時も両方のウォレットと復元記録は保持されます。"
   },
   "qbit_recovery_migration_confirmation": {
-    "message": "新しい移動先アドレス、金額、手数料を確認しました（必須）"
+    "message": "新しいウォレットのアドレス、金額、手数料を確認しました（必須）"
   },
   "qbit_recovery_pending_title": {
     "message": "移動の承認待ち"

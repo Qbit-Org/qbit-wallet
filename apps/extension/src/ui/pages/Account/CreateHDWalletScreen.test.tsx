@@ -218,7 +218,6 @@ describe('CreateHDWalletScreen', () => {
       createTmpKeyringWithMnemonics: vi.fn(() => new Promise(() => undefined)),
       getMultiAddressSummaries: vi.fn(async () => [{ totalSatoshis: 0 }]),
       getQbitConcurrentInstanceHint: vi.fn(async () => false),
-      getCurrentKeyring: vi.fn(async () => ({ index: 1, accounts: [{ pubkey: 'restored-anchor' }] })),
       setLastActiveTime,
       lockWallet
     } as any);

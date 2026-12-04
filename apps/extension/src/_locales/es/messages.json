@@ -1596,9 +1596,6 @@
     "message": "Uso conocido en cadena: ninguno"
   },
   "qbit_recovery_move_funds": {
-    "message": "Mover fondos a una cartera Qbit nueva"
-  },
-  "qbit_recovery_move_funds_new_wallet": {
     "message": "Mover fondos a una billetera nueva"
   },
   "qbit_recovery_signing_warning_title": {
@@ -1626,7 +1623,7 @@
     "message": "Destino nuevo: $1"
   },
   "qbit_recovery_destination_label": {
-    "message": "Destino nuevo:"
+    "message": "Dirección de la billetera nueva:"
   },
   "qbit_recovery_progress": {
     "message": "Movimientos confirmados: $1 de $2"
@@ -1662,7 +1659,7 @@
     "message": "Confirmar la transferencia de la cartera"
   },
   "qbit_recovery_review_intro": {
-    "message": "Las cuentas y los fondos de su cartera se moverán a direcciones nuevas. Consulte abajo el resumen de las transferencias y las nuevas direcciones de la cartera."
+    "message": "Las cuentas y los fondos de su billetera se moverán a la billetera nueva. Consulte abajo el resumen de las transferencias y las direcciones de la billetera nueva."
   },
   "qbit_recovery_amount_label": {
     "message": "Importe:"
@@ -1674,10 +1671,10 @@
     "message": "Mover fondos recuperados a cartera nueva"
   },
   "qbit_recovery_migration_consequence": {
-    "message": "Esto firma y transmite los saldos gastables al destino nuevo. El polvo que no puede financiar un movimiento estándar permanece en el origen conservado. Un fallo o interrupción conserva ambas carteras y el registro de recuperación."
+    "message": "Esto firma y transmite los saldos gastables a la billetera nueva. El polvo que no puede financiar un movimiento estándar permanece en el origen conservado. Un fallo o interrupción conserva ambas billeteras y el registro de recuperación."
   },
   "qbit_recovery_migration_confirmation": {
-    "message": "He verificado las direcciones de destino nuevas, los importes y las comisiones (obligatorio)"
+    "message": "He verificado las direcciones de la billetera nueva, los importes y las comisiones (obligatorio)"
   },
   "qbit_recovery_pending_title": {
     "message": "Movimiento pendiente de confirmación"

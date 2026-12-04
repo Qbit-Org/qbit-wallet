@@ -1596,9 +1596,6 @@
     "message": "Known on-chain usage: none"
   },
   "qbit_recovery_move_funds": {
-    "message": "Move funds to a fresh wallet"
-  },
-  "qbit_recovery_move_funds_new_wallet": {
     "message": "Move funds to a new wallet"
   },
   "qbit_recovery_signing_warning_title": {
@@ -1626,7 +1623,7 @@
     "message": "Fresh destination: $1"
   },
   "qbit_recovery_destination_label": {
-    "message": "Fresh destination:"
+    "message": "New wallet address:"
   },
   "qbit_recovery_progress": {
     "message": "Confirmed movements: $1 of $2"
@@ -1662,7 +1659,7 @@
     "message": "Confirm Wallet Transfer"
   },
   "qbit_recovery_review_intro": {
-    "message": "Your wallet accounts and funds will be moved to fresh addresses. See below for a summary of transfers and new wallet addresses."
+    "message": "Your wallet accounts and funds will be moved to the new wallet. See below for a summary of transfers and new wallet addresses."
   },
   "qbit_recovery_amount_label": {
     "message": "Amount:"
@@ -1674,10 +1671,10 @@
     "message": "Move recovered funds to fresh wallet"
   },
   "qbit_recovery_migration_consequence": {
-    "message": "This signs and broadcasts spendable balances to the fresh destination. Dust that cannot fund a standard movement stays in the retained source. A failure or interruption keeps both wallets and the recovery record available."
+    "message": "This signs and broadcasts spendable balances to the new wallet. Dust that cannot fund a standard movement stays in the retained source. A failure or interruption keeps both wallets and the recovery record available."
   },
   "qbit_recovery_migration_confirmation": {
-    "message": "I verified the fresh destination addresses, amounts and fees (required)"
+    "message": "I verified the new wallet addresses, amounts and fees (required)"
   },
   "qbit_recovery_pending_title": {
     "message": "Movement awaiting confirmation"
