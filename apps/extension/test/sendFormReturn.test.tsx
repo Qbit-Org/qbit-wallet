@@ -1005,3 +1005,49 @@ describe('the send form a lock interrupted, with the page’s wallet checks in p
     expect(Object.values({ ...localStorage }).join('\n')).not.toContain(RECIPIENT);
   });
 });
+
+// History entries a page of 1.0.13 wrote, read by this build. Chrome keeps
+// each entry's state with it and gives it back when it reopens the page, as
+// after an update closed the page. 1.0.13's router (react-router 6.3.0, with
+// history 5.3.0) kept { usr, key, idx } there: the screen's route state, an
+// 8-character key and the entry's index. After a lock in that page it left
+// the index of the screen the unlock put in the unlock screen's place
+// undefined, and numbered each entry after it NaN, as a lock's redirect adds
+// an entry with no state.
+describe('a send form in a history entry a page of 1.0.13 wrote', () => {
+  beforeEach(prepare);
+
+  afterEach(tearDown);
+
+  // The page opens at the last of `entries`, the others behind it.
+  function reopenPage(entries: readonly { readonly route: string; readonly state: unknown }[]) {
+    for (const { route, state } of entries) window.history.pushState(state, '', `/popup.html#${route}`);
+    store = createAppStore();
+    renderWallet();
+  }
+
+  it.each([
+    ['', { usr: null, key: 'h0me1013', idx: 0 }, { usr: null, key: 'f0rm1013', idx: 1 }],
+    [', written after a lock', { usr: null, key: 'h0me1013', idx: undefined }, { usr: null, key: 'f0rm1013', idx: NaN }]
+  ])('returns to the form after a lock there, and Back gives Home%s', async (_label, homeEntry, formEntry) => {
+    reopenPage([
+      { route: '/main', state: homeEntry },
+      { route: '/wallet/tx/create', state: formEntry }
+    ]);
+    await screen.findByTestId('recipient-address-input');
+    expect(window.history.state).toEqual(formEntry);
+    await fillSendForm();
+
+    await lock();
+    expect(getInterruptedSendForm()).toBeDefined();
+    await unlockHere();
+
+    await waitFor(() => expect(window.location.hash).toBe('#/wallet/tx/create'));
+    await expectFilledSendForm();
+    expect(window.history.state).toEqual(formEntry);
+    fireEvent.click(screen.getByTestId('header-back-button'));
+    await waitFor(() => expect(window.location.hash).toBe('#/main'));
+    await screen.findByTestId('home-screen');
+    expect(window.history.state).toEqual(homeEntry);
+  });
+});

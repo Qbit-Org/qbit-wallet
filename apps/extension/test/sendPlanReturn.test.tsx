@@ -8,7 +8,7 @@
  * wallet controller and the heavier screens (Home, the plan's own screen,
  * Receive, the approval screen) stood in for.
  */
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useLayoutEffect } from 'react';
 import { Provider } from 'react-redux';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -84,6 +84,7 @@ function HomeStandIn() {
   const isUnlocked = useIsUnlocked();
   const resetUiTxCreateScreen = useResetUiTxCreateScreen();
   const resetFeeRateBar = useResetFeeRateBar();
+  useCommitProbe('home');
   useEffect(() => {
     visits.home++;
   }, []);
@@ -114,6 +115,7 @@ function HomeStandIn() {
 }
 
 function ScreenStandIn({ testId, visit }: { testId: string; visit: keyof typeof visits }) {
+  useCommitProbe(visit);
   useEffect(() => {
     visits[visit]++;
   }, [visit]);
@@ -122,6 +124,27 @@ function ScreenStandIn({ testId, visit }: { testId: string; visit: keyof typeof 
       <div data-testid={testId} />
     </Layout>
   );
+}
+
+// A slow commit of a stood-in screen, as on a busy page, while `ms` is above
+// 0: for each screen that mounts meanwhile, `seen` notes whether its mount
+// effect had run at the first moment anything else could run after its
+// commit, which is when the browser could show it.
+const slowCommit = { ms: 0, seen: [] as string[] };
+
+function useCommitProbe(visit: keyof typeof visits) {
+  useLayoutEffect(() => {
+    if (slowCommit.ms === 0) return;
+    const before = visits[visit];
+    // Past the 5 ms React's scheduler works before it yields to the browser.
+    const until = performance.now() + slowCommit.ms;
+    while (performance.now() < until) {
+      // busy
+    }
+    queueMicrotask(() => {
+      slowCommit.seen.push(`${visit}: mount effect ${visits[visit] > before ? 'run' : 'pending'}`);
+    });
+  }, [visit]);
 }
 
 // A real screen, counted as it is shown.
@@ -1223,5 +1246,138 @@ describe('a lock on a send plan’s screen in a page opened locked', () => {
     await expectHome();
     await waitFor(() => expect(background.wallet.dismissQbitSendPlan).toHaveBeenCalledWith('plan-1'));
     expect(background.wallet.dismissQbitSendPlan).toHaveBeenCalledTimes(1);
+  });
+});
+
+// Route changes are urgent updates (MainRoute's HashRouter, as with
+// react-router 6): a screen a step back shows has run its mount effects by
+// the time it can be shown, also after a commit slow enough that React's
+// scheduler yields to the browser right after it. In a transition, the
+// router's default since react-router 7, React would run them in a later
+// task, after the screen could be shown; the unlock returns and the history
+// helpers count on them having run.
+describe('a screen a step back shows, after a slow commit (route updates stay urgent)', () => {
+  beforeEach(async () => {
+    prepare();
+    background.state.plan = signingPlan();
+    await loadHome();
+    fireEvent.click(screen.getByTestId('open-plan'));
+    await expectPlanScreen();
+    slowCommit.seen = [];
+  });
+
+  afterEach(() => {
+    slowCommit.ms = 0;
+    tearDown();
+  });
+
+  // Neither in act(), which runs every effect before it returns: the step
+  // back is the page's own, at the popstate of its traversal.
+  it.each([
+    [
+      'this screen unlocks',
+      () => {
+        fireEvent.change(screen.getByTestId('unlock-password-input'), { target: { value: 'password' } });
+        screen.getByTestId('unlock-button').click();
+      }
+    ],
+    [
+      'another window unlocks',
+      () => {
+        background.state.unlocked = true;
+        uiEventBus.emit(BUS_METHODS.UNLOCKED);
+      }
+    ]
+  ])('has run them on the plan’s screen the unlock steps back to, after %s', async (_label, unlockNow) => {
+    await lock();
+    slowCommit.ms = 20;
+
+    unlockNow();
+
+    await expectPlanScreen();
+    expect(slowCommit.seen).toEqual(['plan: mount effect run']);
+    expect(visits.plan).toBe(2);
+  });
+
+  it('has run them on Home, after Back from the plan’s screen', async () => {
+    const homeVisits = visits.home;
+    slowCommit.ms = 20;
+
+    window.history.back();
+
+    await expectHome();
+    expect(slowCommit.seen).toEqual(['home: mount effect run']);
+    expect(visits.home).toBe(homeVisits + 1);
+  });
+});
+
+// History entries a page of 1.0.13 wrote, read by this build. Chrome keeps
+// each entry's state with it and gives it back when it reopens the page, as
+// after an update closed the page. 1.0.13's router (react-router 6.3.0, with
+// history 5.3.0) kept { usr, key, idx } there: the screen's route state, an
+// 8-character key and the entry's index; this build's router reads the same
+// fields, and writes no entry it did not make.
+describe('a send plan’s screen in a history entry a page of 1.0.13 wrote', () => {
+  const HOME_ENTRY = { usr: null, key: 'h0me1013', idx: 0 };
+
+  beforeEach(prepare);
+
+  afterEach(tearDown);
+
+  // The page opens at the last of `entries`, the others behind it.
+  function reopenPage(entries: readonly { readonly route: string; readonly state: unknown }[]) {
+    for (const { route, state } of entries) window.history.pushState(state, '', `/popup.html#${route}`);
+    store = createAppStore();
+    renderWallet();
+  }
+
+  it('shows the “Transaction Sent” screen of the plan its route state names, and an unlock after a lock returns to it', async () => {
+    background.state.plan = completedPlan();
+    const sentEntry = { usr: { txid: PAYMENT_TXID, sendPlanId: 'plan-1' }, key: 's3nt1013', idx: 1 };
+    reopenPage([
+      { route: '/main', state: HOME_ENTRY },
+      { route: '/wallet/tx/success', state: sentEntry }
+    ]);
+    await expectPlanResult(PAYMENT_TXID);
+    expect(window.history.state).toEqual(sentEntry);
+
+    await lock();
+    expect(getInterruptedSendPlanScreen()).toEqual({
+      screen: 'result',
+      address: FIRST_ACCOUNT.address,
+      chainType: ChainType.QBIT_MAINNET
+    });
+    await unlockHere();
+
+    await expectPlanResult(PAYMENT_TXID);
+    expect(window.history.state).toEqual(sentEntry);
+    await back();
+    await expectHome();
+    expect(window.history.state).toEqual(HOME_ENTRY);
+  });
+
+  it('steps back to the plan’s own screen in such an entry after a lock there', async () => {
+    background.state.plan = signingPlan();
+    const planEntry = { usr: null, key: 'p1an1013', idx: 1 };
+    reopenPage([
+      { route: '/main', state: HOME_ENTRY },
+      { route: '/wallet/tx/plan', state: planEntry }
+    ]);
+    await expectPlanScreen();
+
+    await lock();
+    expect(getInterruptedSendPlanScreen()).toEqual({
+      screen: 'progress',
+      address: FIRST_ACCOUNT.address,
+      chainType: ChainType.QBIT_MAINNET
+    });
+    await unlockInAnotherWindow();
+
+    await expectPlanScreen();
+    expect(visits.plan).toBe(2);
+    expect(window.history.state).toEqual(planEntry);
+    await back();
+    await expectHome();
+    expect(window.history.state).toEqual(HOME_ENTRY);
   });
 });
