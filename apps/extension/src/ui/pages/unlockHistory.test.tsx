@@ -554,6 +554,27 @@ describe('the history of a wallet tab around an unlock', () => {
     await expectLeftTheWallet();
   });
 
+  // Restored on Home while locked, as after the browser restarts: the page
+  // mounts its router and Home in one commit, and only Layout's redirect
+  // reaches the unlock screen. Home's own redirect (navToLock with
+  // autoUnlockByFace false) comes before the router can navigate and does
+  // nothing, so the unlock screen has no route state and offers Touch ID by
+  // itself, as for any page that loads locked.
+  it('shows the unlock screen with no route state in a tab restored on Home while locked', async () => {
+    openTab('/index.html#/main');
+    await expectRoute('/account/unlock');
+    expect(walletEntries()).toBe(1);
+    expect(page.unlockState).toBeNull();
+    expect(window.history.state?.usr ?? null).toBeNull();
+
+    await unlockHere();
+    await expectRoute('/main');
+    expect(walletEntries()).toBe(1);
+
+    await back();
+    await expectLeftTheWallet();
+  });
+
   it('puts Home in the unlock screen’s place after a lock on another screen: [Settings, unlock] becomes [Settings, Home]', async () => {
     page.unlocked = true;
     openTab();

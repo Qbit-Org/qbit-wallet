@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "auditedCommit": "419147d9bae47db5efeb243d57e119561fa42ef3",
-  "lockfileSha256": "e8344a05f01992894e2a969a27fb3bada0ecca71607563c84b330e492fbdf097",
+  "auditedCommit": "a7136a1306950849af3720c4384ced15d84bc464",
+  "lockfileSha256": "15f0e84e70643e5d26987d89608a422294b3570497511f42f0451121c49cfe00",
   "auditOutput": {
     "file": "docs/security/dependency-audit.json",
-    "sha256": "1d746e230405d6c7c36e4577afceca8bd9e7271a272e3aa73e1f8d773fd6cb85",
+    "sha256": "84d7caa093e6c39202f5b457b9cc6a577c8bd3d1d139fbf942b00f925bcf655d",
     "command": "corepack pnpm audit --json"
   },
   "classificationMethod": {
@@ -14,43 +14,42 @@
   },
   "summary": {
     "workspaces": 18,
-    "registryLockEntries": 1569,
-    "directDeclarations": 376,
+    "registryLockEntries": 1570,
+    "directDeclarations": 375,
     "directDeclarationsByDelivery": {
       "development-quality-tooling": 122,
       "extension-build-packaging": 70,
       "shipped-runtime": 134,
       "test-only-tooling": 28,
-      "workspace-contract": 22
+      "workspace-contract": 21
     },
-    "securityAdjacentResolvedPackages": 128,
+    "securityAdjacentResolvedPackages": 130,
     "securityAdjacentByCategory": {
       "serialization": 67,
       "crypto": 48,
-      "networking": 10,
+      "networking": 12,
       "archive": 5
     },
     "auditVulnerableOccurrences": {
       "info": 0,
       "low": 8,
-      "moderate": 30,
-      "high": 1,
+      "moderate": 28,
+      "high": 0,
       "critical": 0
     },
-    "advisoryRecords": 39,
+    "advisoryRecords": 36,
     "advisoryRecordsBySeverity": {
-      "high": 1,
       "low": 8,
-      "moderate": 30
+      "moderate": 28
     },
     "advisoryRecordsByDirectness": {
-      "transitive": 33,
-      "direct": 6
+      "direct": 6,
+      "transitive": 30
     },
     "advisoryPathsByReachability": {
-      "reachable": 37,
       "development-tooling-path": 440,
       "extension-build-path": 1063,
+      "reachable": 31,
       "test-only-path": 745
     }
   },
@@ -2544,8 +2543,8 @@
       "workspacePackage": "qbit-extension",
       "package": "react-router-dom",
       "section": "dependencies",
-      "requested": "^6.3.0",
-      "resolved": "6.3.0(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+      "requested": "^7.18.7",
+      "resolved": "7.18.7(@types/react@18.2.17)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
       "delivery": "shipped-runtime",
       "securityAdjacency": []
     },
@@ -3910,16 +3909,6 @@
     {
       "workspace": "packages/wallet-state",
       "workspacePackage": "@qbit/wallet-state",
-      "package": "react-router-dom",
-      "section": "peerDependencies",
-      "requested": "^6.3.0",
-      "resolved": null,
-      "delivery": "workspace-contract",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "packages/wallet-state",
-      "workspacePackage": "@qbit/wallet-state",
       "package": "react",
       "section": "peerDependencies",
       "requested": "18.2.0",
@@ -4789,6 +4778,19 @@
       "directDeclarations": []
     },
     {
+      "package": "cookie",
+      "version": "1.1.1",
+      "categories": [
+        "networking"
+      ],
+      "closures": [
+        "production-closure"
+      ],
+      "peerVariants": 1,
+      "integrity": "sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==",
+      "directDeclarations": []
+    },
+    {
       "package": "create-hash",
       "version": "1.1.3",
       "categories": [
@@ -5643,6 +5645,19 @@
       "directDeclarations": []
     },
     {
+      "package": "set-cookie-parser",
+      "version": "2.7.3",
+      "categories": [
+        "networking"
+      ],
+      "closures": [
+        "production-closure"
+      ],
+      "peerVariants": 1,
+      "integrity": "sha512-irZHtTqurLna57KQG/s+fzOwv/J6XSH4cs8M/vsrY3uCaQ3S6+QJguAH0WdN47SXlk82voMZ4naWMQf8fdEoIg==",
+      "directDeclarations": []
+    },
+    {
       "package": "sha.js",
       "version": "2.4.12",
       "categories": [
@@ -5925,48 +5940,6 @@
     }
   ],
   "advisories": [
-    {
-      "advisory": "GHSA-x8j4-g9rr-8j87",
-      "package": "react-router",
-      "title": "React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling",
-      "severity": "high",
-      "url": "https://github.com/advisories/GHSA-x8j4-g9rr-8j87",
-      "vulnerableVersions": [
-        "6.3.0"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "reachable"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "6.3.0",
-          "path": "apps/extension > react-router-dom@6.3.0 > react-router@6.3.0"
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 2,
-      "pathContexts": [
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
-          "directDelivery": "shipped-runtime",
-          "reachability": "reachable",
-          "pathCount": 1
-        },
-        {
-          "workspace": "packages/wallet-state",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
-          "directDelivery": "workspace-contract",
-          "reachability": "reachable",
-          "pathCount": 1
-        }
-      ]
-    },
     {
       "advisory": "GHSA-4x5r-pxfx-6jf8",
       "package": "@babel/core",
@@ -11292,90 +11265,6 @@
           "directDelivery": "extension-build-packaging",
           "reachability": "extension-build-path",
           "pathCount": 4
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-9jcx-v3wj-wh4m",
-      "package": "react-router",
-      "title": "React Router has unexpected external redirect via untrusted paths",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-9jcx-v3wj-wh4m",
-      "vulnerableVersions": [
-        "6.3.0"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "reachable"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "6.3.0",
-          "path": "apps/extension > react-router-dom@6.3.0 > react-router@6.3.0"
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 2,
-      "pathContexts": [
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
-          "directDelivery": "shipped-runtime",
-          "reachability": "reachable",
-          "pathCount": 1
-        },
-        {
-          "workspace": "packages/wallet-state",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
-          "directDelivery": "workspace-contract",
-          "reachability": "reachable",
-          "pathCount": 1
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-wrjc-x8rr-h8h6",
-      "package": "react-router",
-      "title": "React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass)",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-wrjc-x8rr-h8h6",
-      "vulnerableVersions": [
-        "6.3.0"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "reachable"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "6.3.0",
-          "path": "apps/extension > react-router-dom@6.3.0 > react-router@6.3.0"
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 2,
-      "pathContexts": [
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
-          "directDelivery": "shipped-runtime",
-          "reachability": "reachable",
-          "pathCount": 1
-        },
-        {
-          "workspace": "packages/wallet-state",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
-          "directDelivery": "workspace-contract",
-          "reachability": "reachable",
-          "pathCount": 1
         }
       ]
     },

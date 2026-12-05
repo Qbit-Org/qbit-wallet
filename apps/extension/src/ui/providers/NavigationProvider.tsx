@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigate as useNavigateOrigin } from 'react-router-dom';
 
 import { NavigationContext, NavigationContextType, RouteTypes, useChain } from '@qbit/wallet-state';
@@ -11,9 +11,25 @@ import { openExtensionInTab } from '../web/tabs';
 export function useNavigate() {
   const navigate = useNavigateOrigin();
   const navigatingRef = useRef(false);
+  // Set once this provider's own effects have run. react-router 6.3.0 made
+  // its navigate() do nothing until then, as it armed it in a passive effect,
+  // which runs after the screens' effects in the commit that mounts the
+  // router; 7 arms it in a layout effect, before them. So a route a screen
+  // asks for from its mount effect in that commit still does nothing, as in
+  // 1.0.13: Home's redirect to the unlock screen on a page restored locked
+  // leaves the unlock screen to Layout's redirect, with no route state, and
+  // Touch ID is offered there by itself. Steps back are window history, and
+  // never were held.
+  const effectsRanRef = useRef(false);
+  useEffect(() => {
+    effectsRanRef.current = true;
+  }, []);
 
   return useCallback(
     (routKey: RouteTypes | '#back' | '/', state?: any, pathState?: any, options?: { replace?: boolean }) => {
+      if (!effectsRanRef.current && routKey !== '#back') {
+        return;
+      }
       if (navigatingRef.current) {
         return;
       }
