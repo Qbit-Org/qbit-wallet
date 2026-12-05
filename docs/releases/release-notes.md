@@ -18,6 +18,17 @@ repository.
   root now declares `buffer` 5.7.1 and `react-is` 18.3.1, the versions the
   extension already bundled, so the packaged extension is byte-identical
   with and without the change.
+- The test tooling's `ws` is held at 8.23.1 for the advisory
+  GHSA-37g9-w4hg-h9qr (#267, #268). Only the `jsdom` that Vitest runs in
+  loads `ws`; the packaged extension is byte-identical with and without the
+  change.
+- The unused Jest 27 is removed from the extension's manifest, with the
+  packages only it used: `jest` and `jest-watch-typeahead`, with its Jest
+  configuration, which pointed at files that do not exist, and
+  `@types/jest`, `babel-jest`, `jest-resolve`, `identity-obj-proxy` and
+  `react-app-polyfill`, which nothing but that configuration used; the tests
+  run on Vitest (#267, #268). 161 packages left the lockfile with them,
+  among them `jsdom` 16 and `ws` 7.5.13.
 
 ## 1.0.13
 

@@ -50,6 +50,7 @@ overrides:
   'vite': '6.4.4'
   'vitest': '3.2.6'
   'websocket-driver': '0.7.5'
+  'ws@8': '8.23.1'
 
 patchedDependencies:
   'bitcore-lib@10.0.0': 'patches/bitcore-lib@10.0.0.patch'
