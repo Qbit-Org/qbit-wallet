@@ -8,7 +8,7 @@
     "apps/extension"
   ],
   "scripts": {
-    "build": "lerna run build --no-stream",
+    "build": "corepack pnpm -r --if-present run build",
     "test": "pnpm -r test && corepack pnpm test:pqc-golden && corepack pnpm test:protocol-vectors",
     "lint": "node scripts/lint.mjs",
     "lint:workspaces": "corepack pnpm -r --no-bail --workspace-concurrency=1 --if-present --filter './packages/**' --filter './apps/**' run lint",
@@ -81,6 +81,10 @@
     "url": "https://github.com/Qbit-Org/qbit-wallet/issues"
   },
   "homepage": "https://github.com/Qbit-Org/qbit-wallet#readme",
+  "dependencies": {
+    "buffer": "5.7.1",
+    "react-is": "18.3.1"
+  },
   "devDependencies": {
     "@babel/core": "^7.29.0",
     "@changesets/cli": "^2.29.6",
@@ -95,7 +99,6 @@
     "eslint-config-prettier": "^9.0.0",
     "eslint-plugin-prettier": "^5.0.0",
     "eslint-plugin-react-hooks": "^4.5.0",
-    "lerna": "^9.0.7",
     "prettier": "^3.0.0",
     "rimraf": "^5.0.0",
     "tiny-secp256k1": "^2.2.1",

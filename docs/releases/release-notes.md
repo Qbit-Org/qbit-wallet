@@ -5,6 +5,20 @@ the project's earlier, private tracker, not to issues or pull requests in this
 repository. From 1.0.8, issue numbers such as #30 refer to issues in this
 repository.
 
+## 1.0.14
+
+### Repository and release
+
+- The workspace builds with pnpm alone, and `lerna` is removed (#267, #270). The
+  root `build` script runs `corepack pnpm -r --if-present run build`,
+  which builds the packages in dependency order, as `lerna run build` did.
+  334 packages leave the lockfile, among them `tar`, `pacote`, `node-gyp`,
+  `nx` and `sigstore`. Since `tar` is no longer installed, its 19 high
+  advisories, such as GHSA-7c32-79xj-j3jp, no longer apply. The repository
+  root now declares `buffer` 5.7.1 and `react-is` 18.3.1, the versions the
+  extension already bundled, so the packaged extension is byte-identical
+  with and without the change.
+
 ## 1.0.13
 
 ### Sending and fees
