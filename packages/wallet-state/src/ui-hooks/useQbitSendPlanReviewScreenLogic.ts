@@ -83,9 +83,11 @@ export type QbitSendPlanReviewScreenLogic = QbitSendPlanReviewUnavailable | Qbit
  * it only when it is the plan this review started
  * (`qbitSendPlanStartedBy`): never for an earlier plan left completed, nor
  * for the plan a revision revises as it was. Otherwise the failure's own
- * message shows, such as the keyring's refusal for a wallet that is moving
- * its funds to a new wallet, and Confirm can be tried again: a draft that
- * did start answers a second start as expired, never with a second plan.
+ * message shows, and Confirm can be tried again: a draft that did start
+ * answers a second start as expired, never with a second plan. A start asks
+ * the keyring nothing: a review made before the wallet began moving its
+ * funds to a new wallet can still be confirmed, and the plan is stored, then
+ * pauses at its first signature, which the keyring refuses.
  */
 export function useQbitSendPlanReviewScreenLogic(): QbitSendPlanReviewScreenLogic {
   const { t, locale } = useI18n()

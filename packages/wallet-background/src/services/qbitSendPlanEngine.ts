@@ -32,7 +32,10 @@ import {
   type QbitSignatureBudgetImpact,
 } from '@qbit/wallet-shared'
 import { ChainType } from '@qbit/wallet-types'
-import { QBIT_SIGNING_ABORTED_CODE } from '@qbit/keyring-service'
+import {
+  QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED_CODE,
+  QBIT_SIGNING_ABORTED_CODE,
+} from '@qbit/keyring-service'
 
 import {
   QBIT_SEND_PLAN_FINAL_SEQUENCE,
@@ -261,6 +264,7 @@ export interface QbitSendPlanKeyring {
       signal?: AbortSignal
     }
   ): Promise<{ psbt: Psbt; counterResults: readonly { cached: boolean }[] }>
+  releaseQbitRestoredFloorSigningChallenges(challengeIds: readonly string[]): void
   /** Whether the wallet keeps its keys: none once a reset erased them. */
   hasVault(): boolean
   /**
@@ -1645,6 +1649,19 @@ function isStoreConflict(error: unknown): boolean {
     error instanceof QbitSendPlanStoreError &&
     (error.code === 'stale_revision' || error.code === 'not_found')
   )
+}
+
+/**
+ * Thrown when the keyring answers a plan's preflight with a restored-floor
+ * challenge, which no plan confirms: the keyring's own refusal, with its code.
+ */
+class QbitSendPlanRestoredFloorRefusedError extends Error {
+  readonly code = QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED_CODE
+
+  constructor() {
+    super('Restored-floor signing requires explicit confirmation')
+    this.name = 'QbitSendPlanRestoredFloorRefusedError'
+  }
 }
 
 /** Thrown when a budget no longer continues the approval it was opened under. */
@@ -3191,9 +3208,13 @@ export class QbitSendPlanEngine {
   /**
    * Fresh budgets of `steps`, in order, read from the keyring now: the
    * figures a batch opens under, or that a continue approves. A plan is an
-   * ordinary send: the keyring prepares no restored-floor challenge for it,
-   * and refuses it while the key's wallet is moving its funds or has moved
-   * them.
+   * ordinary send: the keyring prepares no restored-floor challenge for a
+   * clean or seed-only restored key, and refuses the preflight while the
+   * key's wallet is moving its funds or has moved them. A key whose counter
+   * metadata cannot be read still gets a challenge, which no plan confirms:
+   * it is released at once, so it holds no place among the keyring's
+   * challenges, and the preflight is refused with the keyring's code
+   * (`QbitSendPlanRestoredFloorRefusedError`), before any batch opens.
    */
   private async prepareBudgets(
     address: string,
@@ -3212,6 +3233,11 @@ export class QbitSendPlanEngine {
         psbt,
         keys: signingKeys,
       })
+      const risk = budget.restoredFloorRisk
+      if (risk) {
+        this.keyring.releaseQbitRestoredFloorSigningChallenges([risk.challengeId])
+        throw new QbitSendPlanRestoredFloorRefusedError()
+      }
       inputs.push({ psbt, keys: signingKeys, approvedBudget: figuresOf(budget) })
     }
     return inputs
@@ -3885,8 +3911,8 @@ export class QbitSendPlanEngine {
     } finally {
       session.continuing -= 1
       // Whatever became of this continue, the plan is advanced once none is
-      // writing it: an advance that made way for continues (see `run`) may
-      // owe a start its first signing.
+      // writing it: an advance that made way for continues (see `run`) left
+      // the plan where it was.
       if (session.continuing === 0) void this.advance(record.id)
     }
     if (lost) throw new Error('The Qbit send plan is not open')
@@ -5100,8 +5126,8 @@ export class QbitSendPlanEngine {
    * before a signature is not looked up as it begins. One pass runs at a
    * time (`PlanSession.sentMergesPass`): a signature that begins while the
    * last one's pass is still under way starts its own a tick after that one
-   * ends. No pass runs while a start awaits its first signing or undoes
-   * itself (`sentMergesPassMayRun`).
+   * ends. A pass runs only while the session is still the plan's
+   * (`sentMergesPassMayRun`).
    *
    * Resolves as `signing` does, at once: nothing waits for a pass between
    * the keyring's signature and what is done with it, so a merge is written
@@ -5860,7 +5886,8 @@ export class QbitSendPlanEngine {
   /**
    * Whether an advance of plan `planId` under `session` may still broadcast
    * `step` of `record`: no reset is under way (`halt`), the session is still
-   * the plan's (a delete, an undone start and a reset each let go of it), no
+   * the plan's (a delete, a start that lost to a reset or an ending, and a
+   * reset each let go of it), no
    * ending of the account's plans is under way (`endPlansOf`), and, for a
    * merge, no cancel of the plan (`PlanSession.cancels`). A payment needs no
    * such check: a cancel is not made once the payment is written ahead

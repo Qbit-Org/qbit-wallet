@@ -21,10 +21,11 @@ export interface QbitSignatureBudgetImpact {
   limit: number
   /**
    * A one-time signing challenge, to confirm (`confirmQbitRestoredFloorSigning`)
-   * before the signature. Since 1.0.14 the keyring issues one only to a key
-   * whose wallet is moving its funds to a new wallet (`migrating`): for a
-   * reviewed migration plan, a protected-asset transfer or a migration
-   * consolidation. `recoveryStatus` keeps its earlier value.
+   * before the signature. Since 1.0.14 the keyring issues one only to a
+   * migrating key (one whose wallet is moving its funds to a new wallet), for
+   * a reviewed migration plan, a protected-asset transfer or a migration
+   * consolidation, or to a key whose counter metadata cannot be read.
+   * `recoveryStatus` keeps its earlier value.
    */
   restoredFloorRisk?: {
     recoveryStatus: 'seed-only-restored'

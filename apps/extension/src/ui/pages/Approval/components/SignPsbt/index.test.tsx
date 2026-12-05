@@ -1,9 +1,10 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import {
   useCurrentAccountCapabilities,
+  useCurrentKeyring,
   useI18n,
   useQbitUnit,
   useSignPsbtLogic,
@@ -125,6 +126,8 @@ vi.mock('@qbit/wallet-shared', async (importOriginal) => ({
 
 vi.mock('@qbit/wallet-state', () => ({
   useCurrentAccountCapabilities: vi.fn(),
+  // The signing wallet is moving its funds to a new wallet.
+  useCurrentKeyring: vi.fn(() => ({ qbitRecovery: { status: 'migrating' } })),
   useI18n: vi.fn(),
   useQbitUnit: vi.fn(),
   useSignPsbtLogic: vi.fn(),
@@ -253,6 +256,28 @@ describe('SignPsbt restored-floor single-flight signing', () => {
 
     expect(onClickSign).toHaveBeenCalledTimes(1);
     expect(confirmQbitRestoredFloorSigning).not.toHaveBeenCalled();
+  });
+
+  it('names the status of a migrating wallet on the card, and none for a key that is not migrating', () => {
+    renderSignPsbt(signPsbtLogic(toSignData('challenge-7')));
+    const card = screen.getByTestId('qbit-restored-floor-signing-warning');
+    expect(within(card).getByText('qbit_recovery_status_migrating')).toBeTruthy();
+    cleanup();
+
+    // A key whose counter metadata cannot be read gets a challenge too.
+    vi.mocked(useCurrentKeyring).mockReturnValue({ qbitRecovery: undefined } as unknown as ReturnType<
+      typeof useCurrentKeyring
+    >);
+    try {
+      renderSignPsbt(signPsbtLogic(toSignData('challenge-8')));
+      const unnamed = screen.getByTestId('qbit-restored-floor-signing-warning');
+      expect(within(unnamed).queryByText('qbit_recovery_status_migrating')).toBeNull();
+      expect(within(unnamed).getByTestId('qbit-restored-floor-signing-confirmation')).toBeTruthy();
+    } finally {
+      vi.mocked(useCurrentKeyring).mockReturnValue({ qbitRecovery: { status: 'migrating' } } as unknown as ReturnType<
+        typeof useCurrentKeyring
+      >);
+    }
   });
 
   it('confirms and signs once when the sign button is double-clicked in one update', async () => {
