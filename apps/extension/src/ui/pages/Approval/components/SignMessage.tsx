@@ -1,28 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Button, Card, Checkbox, Column, Content, Footer, Header, Input, Layout, Row, Text } from '@/ui/components';
-import { walletErrorMessage } from '@/ui/utils';
 import { PhishingDetection } from '@/ui/components/PhishingDetection';
-import { QbitRestoredFloorWarning } from '@/ui/components/QbitRestoredFloorWarning';
 import { Spin } from '@/ui/components/Spin';
 import WebsiteBar from '@/ui/components/WebsiteBar';
 import { fontSizes } from '@/ui/theme/font';
 import { spacing } from '@/ui/theme/spacing';
 import { AccountSignMethod } from '@qbit/wallet-shared';
-import {
-  SignMessageProps,
-  useCurrentAccountCapabilities,
-  useSignMessageLogic,
-  useTools,
-  useWallet
-} from '@qbit/wallet-state';
+import { SignMessageProps, useCurrentAccountCapabilities, useSignMessageLogic, useTools } from '@qbit/wallet-state';
 
 import MultiSignDisclaimerModal from './SignPsbt/components/MultiSignDisclaimerModal';
 import { SignPsbtSection } from './SignPsbt/components/Section';
 import ProviderContextCard from './ProviderContextCard';
 import WebsiteCheckWarning from './WebsiteCheckWarning';
-
-type RecoverySignFlight = { challengeId: string; handedOff: boolean };
 
 export default function SignMessage(props: SignMessageProps) {
   const {
@@ -66,14 +56,8 @@ export default function SignMessage(props: SignMessageProps) {
   } = useSignMessageLogic(props);
   const accountCapabilities = useCurrentAccountCapabilities();
   const tools = useTools();
-  const wallet = useWallet();
   const isReadonly = accountCapabilities.signMethod === AccountSignMethod.External;
   const [acknowledgedOrigin, setAcknowledgedOrigin] = useState('');
-  const [confirmedRecoveryChallenge, setConfirmedRecoveryChallenge] = useState('');
-  const [recoverySignLocked, setRecoverySignLocked] = useState(false);
-  const recoverySignFlightRef = useRef<RecoverySignFlight | null>(null);
-  const mountedRef = useRef(true);
-  const restoredFloorRisk = currentToSignMessage?.signatureBudget?.restoredFloorRisk;
   const isUnverifiedWebsite = websiteCheckStatus === 'unverified';
   const hasAcknowledgedUnverifiedWebsite =
     isUnverifiedWebsite && !!session?.origin && acknowledgedOrigin === session.origin;
@@ -90,74 +74,17 @@ export default function SignMessage(props: SignMessageProps) {
   }
 
   useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  useEffect(() => {
     setAcknowledgedOrigin('');
   }, [session?.origin, websiteCheckStatus]);
-
-  const releaseRecoverySignFlight = (flight?: RecoverySignFlight) => {
-    if (flight && recoverySignFlightRef.current !== flight) return;
-    recoverySignFlightRef.current = null;
-    setRecoverySignLocked(false);
-  };
-
-  useEffect(() => {
-    setConfirmedRecoveryChallenge('');
-    releaseRecoverySignFlight();
-  }, [restoredFloorRisk?.challengeId]);
 
   const handleRetryWebsiteCheck = () => {
     setAcknowledgedOrigin('');
     onRetryWebsiteCheck();
   };
 
-  const handleClickBack = () => {
-    const flight = recoverySignFlightRef.current;
-    if (flight && !flight.handedOff) {
-      // Rejecting while the confirmation round-trip is pending must not let
-      // the resolved confirmation launch signing afterwards.
-      releaseRecoverySignFlight(flight);
-    }
-    onClickBack();
-  };
-
-  const handleClickSign = async () => {
+  const handleClickSign = () => {
     if (isUnverifiedWebsiteBlocked) return;
-    if (!restoredFloorRisk) {
-      onClickSign();
-      return;
-    }
-    const { challengeId } = restoredFloorRisk;
-    if (confirmedRecoveryChallenge !== challengeId) return;
-    // A second click can land before React re-renders with the button
-    // disabled; without a synchronous lock it would confirm and launch
-    // signing twice, and the losing attempt would fail the approval after
-    // the first one already consumed the one-shot challenge.
-    if (recoverySignFlightRef.current) return;
-    const flight: RecoverySignFlight = { challengeId, handedOff: false };
-    recoverySignFlightRef.current = flight;
-    setRecoverySignLocked(true);
-    try {
-      await wallet.confirmQbitRestoredFloorSigning(challengeId);
-    } catch (error) {
-      tools.toastError(walletErrorMessage(error, t('unknown_error')));
-      releaseRecoverySignFlight(flight);
-      return;
-    }
-    if (!mountedRef.current || recoverySignFlightRef.current !== flight) return;
-    flight.handedOff = true;
     onClickSign();
-    if (accountCapabilities.signMethod !== AccountSignMethod.Local) {
-      // Non-local methods return to an interactive screen (readonly
-      // signature entry) without consuming the challenge, so allow another
-      // confirmation pass.
-      releaseRecoverySignFlight(flight);
-    }
   };
 
   const handleBatchAction = () => {
@@ -188,7 +115,7 @@ export default function SignMessage(props: SignMessageProps) {
 
   // condition render
   if (isBlocked) {
-    return <PhishingDetection handleCancel={handleClickBack} />;
+    return <PhishingDetection handleCancel={onClickBack} />;
   }
 
   if (loading) {
@@ -206,7 +133,7 @@ export default function SignMessage(props: SignMessageProps) {
             <Button
               preset="default"
               text={t('reject')}
-              onClick={handleClickBack}
+              onClick={onClickBack}
               full
               data-testid="message-check-loading-reject-button"
             />
@@ -251,7 +178,7 @@ export default function SignMessage(props: SignMessageProps) {
         <Footer>
           {unverifiedWebsiteConfirmation}
           <Row full>
-            <Button preset="default" text={t('reject_all')} onClick={handleClickBack} full />
+            <Button preset="default" text={t('reject_all')} onClick={onClickBack} full />
 
             <Button
               preset="primary"
@@ -279,10 +206,7 @@ export default function SignMessage(props: SignMessageProps) {
     );
   }
 
-  const signDisabled =
-    isUnverifiedWebsiteBlocked ||
-    recoverySignLocked ||
-    Boolean(restoredFloorRisk && confirmedRecoveryChallenge !== restoredFloorRisk.challengeId);
+  const signDisabled = isUnverifiedWebsiteBlocked;
 
   return (
     <Layout>
@@ -329,23 +253,14 @@ export default function SignMessage(props: SignMessageProps) {
                     text={`New signatures: ${currentToSignMessage.signatureBudget.required}; cached: ${currentToSignMessage.signatureBudget.cached}`}
                     color="textDim"
                   />
-                  {!restoredFloorRisk && (
-                    <Text
-                      text={`Signature budget: ${currentToSignMessage.signatureBudget.remainingBefore} before, ${currentToSignMessage.signatureBudget.remainingAfter} after`}
-                      color="textDim"
-                    />
-                  )}
+                  <Text
+                    text={`Signature budget: ${currentToSignMessage.signatureBudget.remainingBefore} before, ${currentToSignMessage.signatureBudget.remainingAfter} after`}
+                    color="textDim"
+                  />
                 </>
               )}
             </Column>
           </Card>
-          {restoredFloorRisk && (
-            <QbitRestoredFloorWarning
-              risk={restoredFloorRisk}
-              checked={confirmedRecoveryChallenge === restoredFloorRisk.challengeId}
-              onChange={(checked) => setConfirmedRecoveryChallenge(checked ? restoredFloorRisk.challengeId : '')}
-            />
-          )}
           {isReadonly && (
             <SignPsbtSection title={t('readonly_signing')}>
               <Card>
@@ -385,11 +300,11 @@ export default function SignMessage(props: SignMessageProps) {
       <Footer>
         {unverifiedWebsiteConfirmation}
         <Row full>
-          <Button preset="default" text={t('reject')} onClick={handleClickBack} full />
+          <Button preset="default" text={t('reject')} onClick={onClickBack} full />
           <Button
             preset="primary"
             text={t('sign')}
-            onClick={() => void handleClickSign()}
+            onClick={handleClickSign}
             disabled={signDisabled}
             aria-disabled={signDisabled}
             full

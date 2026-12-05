@@ -7,6 +7,7 @@ import { QbitHdKeyring } from '@qbit/keyring-service/qbit-hd-keyring'
 import { AddressType } from '@qbit/wallet-types'
 
 import { keyringService as realKeyringService, preferenceService } from '../src/services'
+import qbitSendPlanStore from '../src/services/qbitSendPlanStore'
 import {
   CHAIN,
   T0,
@@ -123,6 +124,52 @@ async function realAccount(): Promise<QbitSendPlanAccount> {
   return p2mrAccount(held!.pubkey)
 }
 
+/**
+ * A wallet restored from its phrase, as a restore leaves it once its floor
+ * scan is done: seed-only restored, its counter rebuilt from chain history
+ * as a minimum (`observedSignatures`).
+ */
+async function restoredAccount(observedSignatures = 0): Promise<QbitSendPlanAccount> {
+  await keyringService.init({
+    storage: new VaultStorage(),
+    encryptor: new JsonEncryptor(),
+    logger: quietLogger,
+    t: (key: string) => key,
+  } as never)
+  await keyringService.boot(PASSWORD)
+  const restored = keyringService.createTmpKeyring(QbitHdKeyring.type, {
+    mnemonic: MNEMONIC,
+    activeIndexes: [0],
+    hdPath: HD_PATH,
+  }) as QbitHdKeyring
+  await keyringService.addDiscoveredQbitKeyring(restored, 1, true, 'regtest')
+  const [pubkey] = await restored.getAccounts()
+  await keyringService.restorePqcSignatureCounterFloors(pubkey!, () => ({ observedSignatures }), {
+    lookahead: 0,
+  })
+  const [held] = await restored.getQbitAccounts()
+  stubSignatures()
+  return p2mrAccount(held!.pubkey)
+}
+
+/** Begin moving the restored wallet's funds to a new wallet, as the migration screen does. */
+async function beginMigration(owner: QbitSendPlanAccount): Promise<void> {
+  await keyringService.createQbitMigrationKeyring({
+    sourceAddress: owner.pubkey,
+    // A migration moves funds only to a phrase the wallet just generated.
+    mnemonic: await keyringService.generatePreMnemonic(),
+    hdPath: HD_PATH,
+    passphrase: '',
+    network: 'regtest',
+  })
+}
+
+/** The restored-floor challenges the keyring holds. */
+function heldChallenges(): number {
+  return (keyringService as unknown as { qbitRestoredFloorSigningChallenges: Map<string, unknown> })
+    .qbitRestoredFloorSigningChallenges.size
+}
+
 async function counter(owner: QbitSendPlanAccount): Promise<number> {
   return keyringService.getPqcSignatureCounter(owner.pubkey)
 }
@@ -230,5 +277,116 @@ describe('a send plan signed by the real keyring', () => {
     await world.settle()
     expect(await world.plan()).toMatchObject({ phase: 'waiting' })
     expect(await counter(owner)).toBe(41 + 2 + 111)
+  })
+})
+
+describe('a send plan of a wallet restored from its phrase, signed by the real keyring', () => {
+  it('reviews and signs through with no restored-floor challenge while the wallet is seed-only restored', async () => {
+    const owner = await restoredAccount(3)
+    vi.mocked(preferenceService.getCurrentAccount).mockReturnValue(owner as never)
+    newPlanGuard(guardHolder)
+    world = new World({ isUnlocked: true }, () => newPlanGuard(guardHolder), owner)
+    watchPlanAnnouncements(() => world)
+    await expect(keyringService.getQbitRecoveryState(owner.pubkey)).resolves.toMatchObject({
+      status: 'seed-only-restored',
+    })
+    const confirm = vi.spyOn(keyringService, 'confirmQbitRestoredFloorSigning')
+    world.fund(110, 100_000)
+    await world.open()
+    const review = await world.review({ target: { kind: 'everything' } })
+    // The keyring prepares no challenge for an ordinary send of a seed-only
+    // restored key, so the review carries none and none is held.
+    expect(review.signatureBudget).not.toHaveProperty('restoredFloorRisk')
+    expect(review.signatureBudget).toMatchObject({ required: 111, remainingBefore: 1_073_741_821 })
+    expect(heldChallenges()).toBe(0)
+
+    expect(await world.wallet.startQbitSendPlan(review.draftId)).toMatchObject({ ok: true })
+    await world.settle()
+    expect(await world.plan()).toMatchObject({ phase: 'waiting' })
+    world.mine()
+    await world.tick()
+    expect(await world.plan()).toMatchObject({ phase: 'completed' })
+    expect(await counter(owner)).toBe(3 + 111)
+    expect(confirm).not.toHaveBeenCalled()
+    expect(heldChallenges()).toBe(0)
+    world.assertRecipientGuarantees(review.amount)
+  })
+
+  it('refuses to review a plan once the wallet is moving its funds to a new wallet', async () => {
+    const owner = await restoredAccount()
+    vi.mocked(preferenceService.getCurrentAccount).mockReturnValue(owner as never)
+    newPlanGuard(guardHolder)
+    world = new World({ isUnlocked: true }, () => newPlanGuard(guardHolder), owner)
+    watchPlanAnnouncements(() => world)
+    world.fund(110, 100_000)
+    await world.open()
+    await beginMigration(owner)
+    await expect(world.prepare({ target: { kind: 'everything' } })).rejects.toMatchObject({
+      code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED',
+      message: 'qbit_recovery_migration_signing_only',
+    })
+    expect(heldChallenges()).toBe(0)
+    expect(signer.calls).toBe(0)
+    world.assertRecipientGuarantees(undefined)
+  })
+
+  it('pauses at its next signature, signing nothing more and not advancing again, when the wallet begins moving its funds mid-plan', async () => {
+    const owner = await restoredAccount()
+    vi.mocked(preferenceService.getCurrentAccount).mockReturnValue(owner as never)
+    newPlanGuard(guardHolder)
+    world = new World({ isUnlocked: true }, () => newPlanGuard(guardHolder), owner)
+    watchPlanAnnouncements(() => world)
+    world.fund(110, 100_000)
+    await world.open()
+    const review = await world.review({ target: { kind: 'everything' } })
+    // A lock stops the plan while it signs its merge: the 41st signature
+    // is never handed out.
+    signer.before = call => {
+      if (call === 41) void world.wallet.lockWallet()
+    }
+    expect(await world.wallet.startQbitSendPlan(review.draftId)).toMatchObject({ ok: true })
+    await world.settle()
+    signer.before = undefined
+    expect(await world.plan()).toMatchObject({ phase: 'paused', pause: { reason: 'locked' } })
+
+    // Unlocked again, the wallet begins moving its funds to a new wallet
+    // before the plan goes on.
+    await keyringService.submitPassword(PASSWORD)
+    stubSignatures()
+    await beginMigration(owner)
+    await expect(keyringService.getQbitRecoveryState(owner.pubkey)).resolves.toMatchObject({
+      status: 'migrating',
+    })
+    const counterBefore = await counter(owner)
+    const signedBefore = signer.calls
+    world.engine.onUnlock()
+    await world.settle()
+    // The keyring refuses the plan's next signature: the plan pauses, and
+    // nothing more is signed.
+    const paused = (await world.plan())!
+    expect(paused).toMatchObject({
+      phase: 'paused',
+      pause: { reason: 'interrupted', detail: 'qbit_recovery_migration_signing_only' },
+    })
+    expect(signer.calls).toBe(signedBefore)
+    expect(await counter(owner)).toBe(counterBefore)
+
+    // Paused, it stays as it is: no advance signs or writes anything more.
+    const revision = qbitSendPlanStore.get(paused.id)!.revision
+    await world.tick()
+    await world.tick()
+    expect(qbitSendPlanStore.get(paused.id)!.revision).toBe(revision)
+    expect(await world.plan()).toMatchObject({ phase: 'paused', pause: { reason: 'interrupted' } })
+
+    // A continue reads no figures the keyring refuses, and signs nothing.
+    await world.wallet.continueQbitSendPlan(paused.id, world.shownTerms(paused.id))
+    await world.settle()
+    await world.tick()
+    expect(await world.plan()).toMatchObject({ phase: 'paused', pause: { reason: 'interrupted' } })
+    expect(signer.calls).toBe(signedBefore)
+    expect(await counter(owner)).toBe(counterBefore)
+    expect(heldChallenges()).toBe(0)
+    expect(world.pushed).toEqual([])
+    world.assertRecipientGuarantees(undefined)
   })
 })
