@@ -114,7 +114,7 @@ function TransactionItem(
                 <Text
                   text={
                     toSignData.signatureBudget.restoredFloorRisk
-                      ? `${t('qbit_recovery_status_seed_only')}; ${t(
+                      ? `${t('qbit_recovery_status_migrating')}; ${t(
                           'qbit_known_onchain_usage_lower_bound',
                           `${toSignData.signatureBudget.restoredFloorRisk.knownOnChainSignatures}+`
                         )}`

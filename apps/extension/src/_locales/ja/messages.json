@@ -1583,8 +1583,8 @@
   "enter_requested_recovery_phrase_words": {
     "message": "保存したリカバリーフレーズから指定された単語を入力してください。"
   },
-  "qbit_recovery_status_seed_only": {
-    "message": "復元状態：シードのみで復元"
+  "qbit_recovery_status_migrating": {
+    "message": "復元状態：新しいウォレットへ資金を移行中"
   },
   "qbit_counter_confidence_chain_floor_only": {
     "message": "カウンターの信頼度：チェーン下限のみ"
@@ -1605,7 +1605,7 @@
     "message": "表示される使用量はチェーン由来の下限であり、正確なカウンターや残り署名枠ではありません。"
   },
   "qbit_recovery_signing_confirmation": {
-    "message": "このリクエストの内容を確認し、復元カウンターのリスクを受け入れます。"
+    "message": "このリクエストの内容を確認しました。"
   },
   "qbit_recovery_counter_approximate_tip": {
     "message": "このウォレットはシードフレーズから復元されたため、これは概算の署名カウンターです。"

@@ -1583,8 +1583,8 @@
   "enter_requested_recovery_phrase_words": {
     "message": "Introduce las palabras solicitadas de tu frase de recuperación guardada."
   },
-  "qbit_recovery_status_seed_only": {
-    "message": "Estado de recuperación: restaurada solo con semilla"
+  "qbit_recovery_status_migrating": {
+    "message": "Estado de recuperación: moviendo los fondos a la billetera nueva"
   },
   "qbit_counter_confidence_chain_floor_only": {
     "message": "Confianza del contador: solo límite inferior de la cadena"
@@ -1605,7 +1605,7 @@
     "message": "El uso mostrado es un límite inferior derivado de la cadena, no un contador exacto ni un presupuesto restante de firmas."
   },
   "qbit_recovery_signing_confirmation": {
-    "message": "He revisado esta solicitud exacta y acepto el riesgo del contador restaurado."
+    "message": "He revisado esta solicitud exacta."
   },
   "qbit_recovery_counter_approximate_tip": {
     "message": "Este contador de firmas es aproximado porque esta billetera se restauró a partir de una frase semilla."

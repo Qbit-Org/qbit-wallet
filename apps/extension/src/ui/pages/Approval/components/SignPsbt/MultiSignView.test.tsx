@@ -358,7 +358,7 @@ describe('SignPsbt signature budget of a batch (#152)', () => {
 
     expect(screen.getByTestId('multisign-signature-budget').textContent).toBe('Signatures: 3 new for all transactions');
     // Each still shows its seed-only status, which no signing order changes.
-    expect(screen.getAllByText(/^qbit_recovery_status_seed_only; /)).toHaveLength(3);
+    expect(screen.getAllByText(/^qbit_recovery_status_migrating; /)).toHaveLength(3);
   });
 });
 

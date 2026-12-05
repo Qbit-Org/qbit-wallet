@@ -104,7 +104,7 @@ An approval preflighted while the key was still seed-only restored carries no
 challenge and is refused once the migration starts, and once it archives.
 Approvals under a challenge show:
 
-- `Recovery status: seed-only restored`;
+- `Recovery status: moving funds to the new wallet`;
 - `Counter confidence: chain floor only`; and
 - known on-chain usage as `N+`, never as an exact remaining budget.
 

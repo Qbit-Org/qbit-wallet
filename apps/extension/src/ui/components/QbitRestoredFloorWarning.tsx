@@ -27,7 +27,7 @@ export function QbitRestoredFloorWarning({
     >
       <Column gap="sm" fullX>
         <Text text={t('qbit_recovery_signing_warning_title')} preset="bold" color="warning" />
-        <Text text={t('qbit_recovery_status_seed_only')} />
+        <Text text={t('qbit_recovery_status_migrating')} />
         <Text text={t('qbit_counter_confidence_chain_floor_only')} />
         <Row itemsCenter gap="sm">
           <Text
