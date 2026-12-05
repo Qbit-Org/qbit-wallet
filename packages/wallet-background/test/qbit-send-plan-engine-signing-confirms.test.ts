@@ -50,7 +50,6 @@ vi.mock('../src/services', async () => {
       openP2mrPsbtSigningBatch: vi.fn(),
       releaseP2mrPsbtSigningBatches: vi.fn(),
       signP2mrPsbtWithCounter: vi.fn(),
-      confirmQbitRestoredFloorSigning: vi.fn(),
       releaseQbitRestoredFloorSigningChallenges: vi.fn(),
       getQbitRecoveryState: vi.fn(async () => undefined),
       submitPassword: vi.fn(),
@@ -233,15 +232,13 @@ function holdFirstLookup(state: 'confirmed' | 'pending' = 'pending') {
   return { read, answer: answered.open }
 }
 
-/** The stored plan's session in the engine, as a start or an undo leaves it. */
+/** The stored plan's session in the engine. */
 function sessionOf(planId: string) {
   const sessions = (
     world.engine as unknown as {
       sessions: Map<
         string,
         {
-          firstSigning: { resolve: () => void; reject: () => void } | undefined
-          undoing: boolean
           lookups: Map<string, { at: number; state: string | undefined }>
         }
       >
@@ -964,63 +961,6 @@ describe('a pass’s guards, each on its own', () => {
     expect(lookups(second!.txid)).toBe(0)
     gate.release()
     await flush()
-  })
-
-  it('runs no pass while a start awaits its first signing or undoes itself', async () => {
-    const { review, gate, first } = await secondMergeSigning()
-    const session = sessionOf(stored().id)
-    const lookups = lookupsOf(plansHost())
-    world.mine([first.txid])
-
-    // As a start that confirmed a challenge on its page leaves the session
-    // until its first signing has passed the keyring's checks...
-    session.firstSigning = { resolve: () => undefined, reject: () => undefined }
-    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
-    await flush()
-    expect(lookups(first.txid)).toBe(0)
-    // ...and as it leaves it while it undoes itself.
-    session.firstSigning = undefined
-    session.undoing = true
-    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
-    await flush()
-    expect(lookups(first.txid)).toBe(0)
-    expect(world.storedStatuses()).toEqual(['broadcast', 'planned', 'planned'])
-
-    session.undoing = false
-    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
-    await vi.waitFor(() =>
-      expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
-    )
-    gate.release()
-    await world.settle()
-    await confirmUntilCompleted()
-    world.assertRecipientGuarantees(review.amount)
-  })
-
-  it('writes nothing from a pass under way once a start awaits its first signing', async () => {
-    const { review, gate, first } = await secondMergeSigning()
-    const session = sessionOf(stored().id)
-    world.mine([first.txid])
-    const held = holdFirstLookup('confirmed')
-    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
-    await vi.waitFor(() => expect(held.read).toEqual([first.txid]))
-    const revision = storedRevision()
-
-    session.firstSigning = { resolve: () => undefined, reject: () => undefined }
-    held.answer()
-    await flush()
-    expect(storedRevision()).toBe(revision)
-    expect(world.storedStatuses()).toEqual(['broadcast', 'planned', 'planned'])
-
-    session.firstSigning = undefined
-    await world.tick(QBIT_SEND_PLAN_TICK_MS, { settle: false })
-    await vi.waitFor(() =>
-      expect(world.storedStatuses()).toEqual(['confirmed', 'planned', 'planned'])
-    )
-    gate.release()
-    await world.settle()
-    await confirmUntilCompleted()
-    world.assertRecipientGuarantees(review.amount)
   })
 })
 

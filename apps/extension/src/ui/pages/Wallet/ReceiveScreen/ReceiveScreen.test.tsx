@@ -636,7 +636,7 @@ describe('ReceiveScreen custody flow', () => {
     const restoredDetails = screen.getAllByTestId('restored-floor-budget-details');
     expect(restoredDetails).toHaveLength(3);
     restoredDetails.forEach((details) => expect(details.textContent).toBe('qbit_receive_restored_count(12+)'));
-    expect(screen.queryByText('qbit_recovery_status_seed_only')).toBeNull();
+    expect(screen.queryByText('qbit_recovery_status_migrating')).toBeNull();
     expect(screen.queryByText('qbit_counter_confidence_chain_floor_only')).toBeNull();
     expect(screen.queryByText('qbit_known_onchain_usage_lower_bound(12+)')).toBeNull();
     expect(screen.queryByText('qbit_receive_budget_available(12)')).toBeNull();

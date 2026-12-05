@@ -1,7 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import {
   useCurrentAccountCapabilities,
   useI18n,
@@ -155,7 +155,7 @@ const onRiskPopoverConfirm = vi.fn();
 const onRiskPopoverClose = vi.fn();
 const confirmQbitRestoredFloorSigning = vi.fn();
 
-const toSignData = (challengeId?: string) =>
+const toSignData = (challengeId?: string, recoveryStatus: 'seed-only-restored' | 'migrating' = 'seed-only-restored') =>
   ({
     psbtHex: '70736274ff',
     toSignInputs: [],
@@ -169,7 +169,7 @@ const toSignData = (challengeId?: string) =>
       ...(challengeId
         ? {
             restoredFloorRisk: {
-              recoveryStatus: 'seed-only-restored',
+              recoveryStatus,
               counterConfidence: 'chain-floor-only',
               knownOnChainSignatures: 7,
               challengeId
@@ -253,6 +253,19 @@ describe('SignPsbt restored-floor single-flight signing', () => {
 
     expect(onClickSign).toHaveBeenCalledTimes(1);
     expect(confirmQbitRestoredFloorSigning).not.toHaveBeenCalled();
+  });
+
+  it('names the moving-funds status on the card of a migrating key’s challenge', () => {
+    renderSignPsbt(signPsbtLogic(toSignData('challenge-7', 'migrating')));
+    const card = screen.getByTestId('qbit-restored-floor-signing-warning');
+    expect(within(card).getByText('qbit_recovery_status_migrating')).toBeTruthy();
+  });
+
+  it('names no status on the card of a challenge given to a key whose counter metadata cannot be read', () => {
+    renderSignPsbt(signPsbtLogic(toSignData('challenge-8', 'seed-only-restored')));
+    const card = screen.getByTestId('qbit-restored-floor-signing-warning');
+    expect(within(card).queryByText('qbit_recovery_status_migrating')).toBeNull();
+    expect(within(card).getByTestId('qbit-restored-floor-signing-confirmation')).toBeTruthy();
   });
 
   it('confirms and signs once when the sign button is double-clicked in one update', async () => {

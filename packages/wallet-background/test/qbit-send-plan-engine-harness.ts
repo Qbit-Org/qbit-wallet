@@ -18,7 +18,6 @@ import {
   type P2mrSigningKey,
   type Psbt,
 } from '@qbit-oss/protocol'
-import { QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS } from '@qbit/keyring-service'
 import { transactionCore } from '@qbit/wallet-core'
 import {
   BUS_EVENTS,
@@ -55,9 +54,8 @@ import { FakeQbitExplorer, fakeTxid, type FakeFailure } from './qbit-fake-explor
 // The harness of the send plan engine's tests. The send guard and the plan
 // store are the real services, the explorer a fake served over fetch (so
 // the real clients and the real broadcast path classify every answer), and
-// the keyring a fake that keeps the counter, the signature batches and the
-// restored-floor challenges as the keyring service does, signing with
-// placeholder signatures.
+// the keyring a fake that keeps the counter and the signature batches as
+// the keyring service does, signing with placeholder signatures.
 //
 // A test file using it mocks '../src/services' as the engine's tests do,
 // with a send guard reached through a holder (`QbitSendPlanGuardHolder`) so
@@ -193,13 +191,12 @@ export const FAKE_SIGNATURE_CACHE_SIZE = 16
  * - A batch opens only while every entry's approved figures still hold, and
  *   an entry then signs with exactly its approved figures, less what the
  *   batch's other entries took since (`assertExpectedPqcSignatureBudget`).
- * - A lock clears the batches and the restored-floor challenges; the
- *   counter and the cache (the vault) outlive it, and a restart.
+ * - A lock clears the batches; the counter and the cache (the vault)
+ *   outlive it, and a restart.
  */
 export class FakePlanKeyring {
   counter = 0
   readonly limit = 1_073_741_824
-  restoredFloor = false
   /** The signature cache, newest first, at most `FAKE_SIGNATURE_CACHE_SIZE`. */
   cache: string[] = []
   readonly batches = new Map<
@@ -215,11 +212,8 @@ export class FakePlanKeyring {
       }[]
     }
   >()
-  readonly challenges = new Map<string, { keys: string[]; confirmed: boolean; expiresAt: number }>()
   /** Every transaction signed to the end, by txid, in order. */
   readonly signed: string[] = []
-  /** Every challenge confirmation asked for. */
-  readonly confirmations: string[] = []
   /** Runs before each input is signed, with the transaction and the input. */
   beforeInput: ((txid: string, index: number) => void | Promise<void>) | undefined
   /**
@@ -286,7 +280,6 @@ export class FakePlanKeyring {
   setLocked = async (): Promise<void> => {
     this.lock.isUnlocked = false
     this.batches.clear()
-    this.challenges.clear()
     for (const listener of [...this.lockListeners]) listener()
   }
 
@@ -298,7 +291,6 @@ export class FakePlanKeyring {
   restart(): void {
     this.lock.isUnlocked = false
     this.batches.clear()
-    this.challenges.clear()
     // The worker that listened is gone.
     this.lockListeners.length = 0
   }
@@ -316,24 +308,7 @@ export class FakePlanKeyring {
     { psbt }: { psbt: Psbt }
   ): Promise<QbitSignatureBudgetImpact> => {
     this.assertUnlocked()
-    const keys = this.keysOf(psbt)
-    const figures = this.figures(keys)
-    if (!this.restoredFloor) return figures
-    const challengeId = `challenge-${++this.nextId}`
-    this.challenges.set(challengeId, {
-      keys,
-      confirmed: false,
-      expiresAt: Date.now() + QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS,
-    })
-    return {
-      ...figures,
-      restoredFloorRisk: {
-        recoveryStatus: 'seed-only-restored',
-        counterConfidence: 'chain-floor-only',
-        knownOnChainSignatures: 0,
-        challengeId,
-      },
-    }
+    return this.figures(this.keysOf(psbt))
   }
 
   openP2mrPsbtSigningBatch = async (
@@ -357,20 +332,6 @@ export class FakePlanKeyring {
 
   releaseP2mrPsbtSigningBatches = (ids: readonly string[]): void => {
     for (const id of ids) this.batches.delete(id)
-  }
-
-  confirmQbitRestoredFloorSigning = async (challengeId: string): Promise<void> => {
-    this.confirmations.push(challengeId)
-    const challenge = this.challenges.get(challengeId)
-    if (!challenge || challenge.expiresAt < Date.now()) {
-      this.challenges.delete(challengeId)
-      throw coded('Confirmation expired', 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED')
-    }
-    challenge.confirmed = true
-  }
-
-  releaseQbitRestoredFloorSigningChallenges = (ids: readonly string[]): void => {
-    for (const id of ids) this.challenges.delete(id)
   }
 
   signP2mrPsbtWithCounter = async (
@@ -418,18 +379,6 @@ export class FakePlanKeyring {
     ) {
       throw new Error('P2MR signature budget changed after approval')
     }
-    let challengeId: string | undefined
-    if (this.restoredFloor) {
-      challengeId = expected.restoredFloorRisk?.challengeId
-      const challenge = challengeId ? this.challenges.get(challengeId) : undefined
-      if (
-        !challenge?.confirmed ||
-        challenge.expiresAt < Date.now() ||
-        challenge.keys.join() !== cacheKeys.join()
-      ) {
-        throw coded('Confirm the restored-floor risk', 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED')
-      }
-    }
     const before = this.counter
     const uncachedBefore = cacheKeys.filter(key => !this.cache.includes(key))
     const counterResults: { cached: boolean }[] = []
@@ -463,7 +412,6 @@ export class FakePlanKeyring {
       }
     }
     if (entry) entry.signed = true
-    if (challengeId) this.challenges.delete(challengeId)
     const signed = signP2mrPsbt({
       psbt,
       keys: [...keys],
@@ -847,12 +795,6 @@ export function wirePlanKeyring(world: World): void {
   )
   vi.mocked(keyringService.signP2mrPsbtWithCounter).mockImplementation(
     keyring.signP2mrPsbtWithCounter as never
-  )
-  vi.mocked(keyringService.confirmQbitRestoredFloorSigning).mockImplementation(
-    keyring.confirmQbitRestoredFloorSigning
-  )
-  vi.mocked(keyringService.releaseQbitRestoredFloorSigningChallenges).mockImplementation(
-    keyring.releaseQbitRestoredFloorSigningChallenges
   )
 }
 

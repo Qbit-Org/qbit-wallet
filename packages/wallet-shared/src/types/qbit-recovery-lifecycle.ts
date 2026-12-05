@@ -39,10 +39,17 @@ export interface QbitRecoveryMigrationSummary {
  */
 export interface QbitRecoveryState {
   status: QbitRecoveryLifecycleStatus
+  /**
+   * No longer asked of the user since 1.0.14. It reads `'accepted'` for a
+   * clean wallet and once a network's migration archives
+   * (`markQbitRecoveryMigrated` sets it); otherwise as an earlier release
+   * recorded it, `'required'` for a wallet restored since.
+   */
   acknowledgement: QbitRecoveryAcknowledgement
   /**
-   * The user permanently dismissed the home-screen recovery warning after
-   * acknowledging continued use; the UI keeps the migration/archive cards.
+   * Recorded by a release before 1.0.14 when the user dismissed its
+   * home-screen recovery warning, which no longer exists; nothing sets it
+   * any more.
    */
   warningDismissed?: boolean
   counterConfidence: 'local' | 'chain-floor-only'

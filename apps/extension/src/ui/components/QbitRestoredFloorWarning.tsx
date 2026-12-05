@@ -16,6 +16,10 @@ export function QbitRestoredFloorWarning({
   onChange: (checked: boolean) => void;
 }) {
   const { t } = useI18n();
+  // The keyring names the status it signs under: a migrating key's
+  // challenge says so; one given to a key whose counter metadata cannot be
+  // read has no status to name.
+  const migrating = risk.recoveryStatus === 'migrating';
 
   return (
     <Card
@@ -27,7 +31,7 @@ export function QbitRestoredFloorWarning({
     >
       <Column gap="sm" fullX>
         <Text text={t('qbit_recovery_signing_warning_title')} preset="bold" color="warning" />
-        <Text text={t('qbit_recovery_status_seed_only')} />
+        {migrating ? <Text text={t('qbit_recovery_status_migrating')} /> : null}
         <Text text={t('qbit_counter_confidence_chain_floor_only')} />
         <Row itemsCenter gap="sm">
           <Text

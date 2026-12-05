@@ -72,21 +72,6 @@ const started = (): QbitSendPlanStartResult => ({ ok: true, plan: planView() })
 const otherPlan = (overrides: Partial<QbitSendPlanView> = {}): QbitSendPlanView =>
   planView({ id: 'plan-0', paymentTxid: 'cc'.repeat(32), ...overrides })
 
-/** A review carrying the restored-floor warning, with its challenge. */
-function riskyReview(): QbitSendPlanReview {
-  return planReview({
-    signatureBudget: {
-      ...planReview().signatureBudget,
-      restoredFloorRisk: {
-        recoveryStatus: 'seed-only-restored',
-        counterConfidence: 'chain-floor-only',
-        knownOnChainSignatures: 0,
-        challengeId: 'challenge-1',
-      },
-    },
-  })
-}
-
 /** The review as it is offered again: nothing in the way of Confirm. */
 function expectConfirmOffered(screen: ReturnType<typeof renderReview>) {
   expect(ready(screen.result.current)).toMatchObject({
@@ -256,112 +241,6 @@ describe('the send plan review answered plan_open (#206)', () => {
       expect(navigation.goBack).toHaveBeenCalledTimes(1)
       expect(ready(result.current).error).toBe('')
       expect(navigation.replace).not.toHaveBeenCalled()
-    })
-
-    it('asks for the restored-floor acknowledgement once, and confirms it with the background once', async () => {
-      const screen = renderReview({ review: riskyReview() })
-      const { result, wallet, navigation } = screen
-      const order: string[] = []
-      wallet.confirmQbitRestoredFloorSigning.mockImplementation(async (challengeId: string) => {
-        order.push(`confirm ${challengeId}`)
-      })
-      wallet.startQbitSendPlan.mockImplementation(async (draftId: string) => {
-        order.push(`start ${draftId}`)
-        return order.length === 2 ? PLAN_OPEN : started()
-      })
-      wallet.getQbitSendPlan.mockResolvedValueOnce(null)
-
-      act(() => ready(result.current).onRiskAcceptedChange(true))
-      await act(async () => ready(result.current).onClickConfirm())
-      expectConfirmOffered(screen)
-      // Still acknowledged: nothing to tick again.
-      expect(ready(result.current).riskAccepted).toBe(true)
-
-      await act(async () => ready(result.current).onClickConfirm())
-      // The background keeps the confirmation until a signature uses it, or
-      // the draft goes with its challenge: it is not confirmed again.
-      expect(order).toEqual(['confirm challenge-1', 'start draft-1', 'start draft-1'])
-      expect(navigation.replace).toHaveBeenCalledWith('QbitSendPlanScreen')
-      expect(ready(result.current).error).toBe('')
-    })
-
-    it('with the restored-floor warning, goes back as expired when the draft went with its challenge', async () => {
-      const screen = renderReview({ review: riskyReview() })
-      const { result, wallet, navigation, tools } = screen
-      // As the background answers: once the draft goes, its challenge goes
-      // with it, and confirming that challenge again is refused as expired.
-      wallet.confirmQbitRestoredFloorSigning
-        .mockResolvedValueOnce(undefined)
-        .mockRejectedValue({ message: 'confirmation expired' })
-      wallet.startQbitSendPlan.mockResolvedValueOnce(PLAN_OPEN).mockResolvedValue(DRAFT_EXPIRED)
-      wallet.getQbitSendPlan.mockResolvedValueOnce(null)
-
-      act(() => ready(result.current).onRiskAcceptedChange(true))
-      await act(async () => ready(result.current).onClickConfirm())
-      expectConfirmOffered(screen)
-
-      await act(async () => ready(result.current).onClickConfirm())
-      expect(wallet.startQbitSendPlan).toHaveBeenCalledTimes(2)
-      expect(tools.toastError).toHaveBeenCalledWith('send_plan_review_expired')
-      expect(navigation.goBack).toHaveBeenCalledTimes(1)
-      expect(ready(result.current).error).toBe('')
-    })
-
-    it('asks the background again for a confirmation it refused', async () => {
-      const screen = renderReview({ review: riskyReview() })
-      const { result, wallet, navigation } = screen
-      wallet.confirmQbitRestoredFloorSigning
-        .mockRejectedValueOnce({ message: 'confirmation unavailable' })
-        .mockResolvedValue(undefined)
-      wallet.startQbitSendPlan.mockResolvedValue(started())
-
-      act(() => ready(result.current).onRiskAcceptedChange(true))
-      await act(async () => ready(result.current).onClickConfirm())
-      expect(ready(result.current)).toMatchObject({
-        error: 'confirmation unavailable',
-        canConfirm: true,
-      })
-      expect(wallet.startQbitSendPlan).not.toHaveBeenCalled()
-
-      // Not confirmed: the next Confirm asks again before it starts.
-      await act(async () => ready(result.current).onClickConfirm())
-      expect(wallet.confirmQbitRestoredFloorSigning.mock.calls).toEqual([
-        ['challenge-1'],
-        ['challenge-1'],
-      ])
-      expect(wallet.startQbitSendPlan).toHaveBeenCalledTimes(1)
-      expect(navigation.replace).toHaveBeenCalledWith('QbitSendPlanScreen')
-    })
-
-    it('confirms with the background a challenge the review shows anew', async () => {
-      const routeState = { review: riskyReview() }
-      const screen = renderReview(routeState)
-      const { result, wallet, rerender } = screen
-      wallet.startQbitSendPlan.mockResolvedValueOnce(PLAN_OPEN)
-      wallet.getQbitSendPlan.mockResolvedValueOnce(null)
-      act(() => ready(result.current).onRiskAcceptedChange(true))
-      await act(async () => ready(result.current).onClickConfirm())
-      expectConfirmOffered(screen)
-
-      // The review now carries another challenge: acknowledged and confirmed afresh.
-      const signatureBudget = riskyReview().signatureBudget
-      routeState.review = planReview({
-        signatureBudget: {
-          ...signatureBudget,
-          restoredFloorRisk: { ...signatureBudget.restoredFloorRisk!, challengeId: 'challenge-2' },
-        },
-      })
-      rerender()
-      expect(ready(result.current).riskAccepted).toBe(false)
-      act(() => ready(result.current).onRiskAcceptedChange(true))
-      wallet.startQbitSendPlan.mockResolvedValueOnce(started())
-      await act(async () => ready(result.current).onClickConfirm())
-      expect(wallet.confirmQbitRestoredFloorSigning.mock.calls).toEqual([
-        ['challenge-1'],
-        ['challenge-2'],
-      ])
-      expect(wallet.startQbitSendPlan).toHaveBeenCalledTimes(2)
-      expect(screen.navigation.replace).toHaveBeenCalledWith('QbitSendPlanScreen')
     })
   })
 })

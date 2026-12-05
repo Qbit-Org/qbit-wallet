@@ -69,6 +69,9 @@ function TransactionItem(
 ) {
   const { t } = useI18n();
   const qbitUnit = useQbitUnit();
+  // Only a migrating key's status is named, as its challenge reports it: a
+  // key whose counter metadata cannot be read gets one with no status to name.
+  const migrating = toSignData?.signatureBudget?.restoredFloorRisk?.recoveryStatus === 'migrating';
   return (
     <Card style={{ height: ITEM_HEIGHT - 8, marginTop: 8 }}>
       <Row justifyBetween fullX itemsCenter>
@@ -114,7 +117,7 @@ function TransactionItem(
                 <Text
                   text={
                     toSignData.signatureBudget.restoredFloorRisk
-                      ? `${t('qbit_recovery_status_seed_only')}; ${t(
+                      ? `${migrating ? `${t('qbit_recovery_status_migrating')}; ` : ''}${t(
                           'qbit_known_onchain_usage_lower_bound',
                           `${toSignData.signatureBudget.restoredFloorRisk.knownOnChainSignatures}+`
                         )}`

@@ -284,9 +284,15 @@ export function readQbitSendPlanView(value: unknown): QbitSendPlanView | null | 
   return unreadable ? withoutFigures(view) : view
 }
 
+/**
+ * A review's signature figures. A review stored by a release before 1.0.14
+ * can carry a restored-floor challenge (`restoredFloorRisk`), which a send
+ * plan no longer has: whatever it holds, it is left out, and the review read
+ * as one without it.
+ */
 function readBudget(value: unknown): QbitSignatureBudgetImpact | undefined {
   if (!isRecord(value)) return undefined
-  const { required, cached, remainingBefore, remainingAfter, limit, restoredFloorRisk } =
+  const { required, cached, remainingBefore, remainingAfter, limit } =
     value as Unchecked<QbitSignatureBudgetImpact>
   if (
     !isCount(required) ||
@@ -297,27 +303,7 @@ function readBudget(value: unknown): QbitSignatureBudgetImpact | undefined {
   ) {
     return undefined
   }
-  const budget: QbitSignatureBudgetImpact = {
-    required,
-    cached,
-    remainingBefore,
-    remainingAfter,
-    limit,
-  }
-  if (restoredFloorRisk !== undefined) {
-    if (!isRecord(restoredFloorRisk)) return undefined
-    const { challengeId, knownOnChainSignatures } = restoredFloorRisk as Unchecked<
-      NonNullable<QbitSignatureBudgetImpact['restoredFloorRisk']>
-    >
-    if (!isText(challengeId) || !isCount(knownOnChainSignatures)) return undefined
-    budget.restoredFloorRisk = {
-      recoveryStatus: 'seed-only-restored',
-      counterConfidence: 'chain-floor-only',
-      knownOnChainSignatures,
-      challengeId,
-    }
-  }
-  return budget
+  return { required, cached, remainingBefore, remainingAfter, limit }
 }
 
 /**

@@ -821,32 +821,6 @@ export class QbitHdKeyring {
     )
   }
 
-  acknowledgeQbitRecoveryRisk(): QbitRecoveryVaultState {
-    if (!this.qbitRecoveryState) {
-      throw new Error('Qbit-Hd-Keyring: wallet is not seed-only restored')
-    }
-    this.qbitRecoveryState = {
-      ...this.qbitRecoveryState,
-      acknowledgement: 'accepted',
-    }
-    return cloneQbitRecoveryState(this.qbitRecoveryState)!
-  }
-
-  dismissQbitRecoveryWarning(): QbitRecoveryVaultState {
-    const state = this.qbitRecoveryState
-    if (!state) {
-      throw new Error('Qbit-Hd-Keyring: wallet is not seed-only restored')
-    }
-    if (state.acknowledgement !== 'accepted') {
-      throw new Error('Qbit-Hd-Keyring: recovery risk has not been acknowledged')
-    }
-    this.qbitRecoveryState = {
-      ...state,
-      warningDismissed: true,
-    }
-    return cloneQbitRecoveryState(this.qbitRecoveryState)!
-  }
-
   /**
    * Persist that a resumed gap-limit scan on this network ended on a complete
    * trailing gap. This is the only path that can turn a truncated restore's

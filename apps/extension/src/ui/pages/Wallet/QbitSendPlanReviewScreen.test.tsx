@@ -48,26 +48,6 @@ vi.mock('@/ui/components', async () => {
   };
 });
 
-vi.mock('@/ui/components/QbitRestoredFloorWarning', () => ({
-  QbitRestoredFloorWarning: ({
-    risk,
-    checked,
-    onChange
-  }: {
-    risk: { challengeId: string };
-    checked: boolean;
-    onChange: (checked: boolean) => void;
-  }) => (
-    <input
-      type="checkbox"
-      data-testid="restored-floor-warning"
-      data-challenge={risk.challengeId}
-      checked={checked}
-      onChange={(event) => onChange(event.target.checked)}
-    />
-  )
-}));
-
 const t = (key: string) => key;
 
 function logic(overrides: Record<string, unknown> = {}) {
@@ -85,9 +65,6 @@ function logic(overrides: Record<string, unknown> = {}) {
     budget: 'send_plan_review_budget:1,000,1,530',
     note: 'send_plan_review_note',
     revision: undefined,
-    restoredFloorRisk: undefined,
-    riskAccepted: false,
-    onRiskAcceptedChange: vi.fn(),
     unusableText: '',
     planOpenText: '',
     error: '',
@@ -127,7 +104,7 @@ describe('QbitSendPlanReviewScreen (#188)', () => {
     expect(footer.contains(screen.getByTestId('qbit-send-plan-review-reject'))).toBe(true);
     expect(footer.contains(screen.getByTestId('qbit-send-plan-review-confirm'))).toBe(true);
     expect(screen.queryByTestId('qbit-send-plan-review-revision')).toBeNull();
-    expect(screen.queryByTestId('restored-floor-warning')).toBeNull();
+    expect(screen.queryByTestId('qbit-restored-floor-signing-warning')).toBeNull();
   });
 
   it('shows no change row when nothing comes back', () => {
@@ -167,27 +144,6 @@ describe('QbitSendPlanReviewScreen (#188)', () => {
       'send_plan_revision_recipient_unchanged',
       'send_plan_revision_amount:0.0098,QBT,0.01,QBT'
     ]);
-  });
-
-  it('shows the restored-floor warning, whose acknowledgement the hook needs', () => {
-    const onRiskAcceptedChange = vi.fn();
-    show(
-      logic({
-        restoredFloorRisk: {
-          recoveryStatus: 'seed-only-restored',
-          counterConfidence: 'chain-floor-only',
-          knownOnChainSignatures: 3,
-          challengeId: 'challenge-2'
-        },
-        canConfirm: false,
-        onRiskAcceptedChange
-      })
-    );
-    const warning = screen.getByTestId('restored-floor-warning');
-    expect(warning.getAttribute('data-challenge')).toBe('challenge-2');
-    expect((screen.getByTestId('qbit-send-plan-review-confirm') as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.click(warning);
-    expect(onRiskAcceptedChange).toHaveBeenCalledWith(true);
   });
 
   it('says when the review expired', () => {

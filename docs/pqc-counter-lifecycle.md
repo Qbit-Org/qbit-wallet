@@ -200,12 +200,15 @@ left before and after the plan.
   transactions it never sent stay counted.
 - A seed-only restored wallet signs a plan as any other wallet does: since
   1.0.14 its preflights carry no restored-floor challenge, so the review asks
-  for no confirmation. Where a preflight does carry one (a key whose counter
-  metadata cannot be read), the review carries it for the plan's first
-  signature, which the user gives once for the whole plan, and the
-  background confirms each later signature's challenge itself, one at a
-  time, just before that signature and only in an authorised session. A
-  migrating key cannot sign a send plan at all.
+  for no confirmation and the plan confirms none. A plan is an ordinary send,
+  so a wallet that is moving its funds to a new wallet (`migrating`) cannot
+  sign one: the keyring refuses the review's preflights, and a plan started
+  before the move began pauses at its next signature and signs nothing more,
+  after Continue too. What it signed before the move, such as its payment,
+  is kept and can still be sent; what the plan holds stays out of the move's
+  sweep meanwhile. A key whose counter metadata cannot be read still gets a
+  challenge with each preflight: the plan lets go of it at once and is
+  refused, since no plan confirms one.
 
 ## Integration Rules
 

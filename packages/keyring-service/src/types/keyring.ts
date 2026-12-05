@@ -88,8 +88,6 @@ export interface Keyring {
   getQbitRecoveryState?(): any
   effectiveQbitRecoveryStatus?(network?: string): string
   restoreQbitRecoveryState?(state: any): void
-  acknowledgeQbitRecoveryRisk?(): any
-  dismissQbitRecoveryWarning?(): any
   beginQbitRecoveryMigration?(network: string, migration: any): any
   replaceQbitRecoveryMigrationPlans?(network: string, plans: any[]): any
   updateQbitRecoveryMigrationPlan?(network: string, planId: string, update: any): any
