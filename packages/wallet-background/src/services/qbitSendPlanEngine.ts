@@ -32,11 +32,7 @@ import {
   type QbitSignatureBudgetImpact,
 } from '@qbit/wallet-shared'
 import { ChainType } from '@qbit/wallet-types'
-import {
-  QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS,
-  QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED_CODE,
-  QBIT_SIGNING_ABORTED_CODE,
-} from '@qbit/keyring-service'
+import { QBIT_SIGNING_ABORTED_CODE } from '@qbit/keyring-service'
 
 import {
   QBIT_SEND_PLAN_FINAL_SEQUENCE,
@@ -105,11 +101,7 @@ import {
  */
 export const QBIT_SEND_PLAN_TICK_MS = 15_000
 
-/**
- * How long a reviewed plan can be started at most; the review states the
- * end, which is earlier when the restored-floor challenge it carries
- * expires first (see `QbitSendPlanEngine.reviewExpiry`).
- */
+/** How long a reviewed plan can be started; the review states the end. */
 export const QBIT_SEND_PLAN_DRAFT_TTL_MS = 10 * 60_000
 
 /** A merge accepted this long ago and still unconfirmed is slow (`QbitSendPlanView.slowMerge`). */
@@ -269,8 +261,6 @@ export interface QbitSendPlanKeyring {
       signal?: AbortSignal
     }
   ): Promise<{ psbt: Psbt; counterResults: readonly { cached: boolean }[] }>
-  confirmQbitRestoredFloorSigning(challengeId: string): Promise<void>
-  releaseQbitRestoredFloorSigningChallenges(challengeIds: readonly string[]): void
   /** Whether the wallet keeps its keys: none once a reset erased them. */
   hasVault(): boolean
   /**
@@ -536,12 +526,6 @@ interface PlanApproval {
   unreported: number
 }
 
-/** A challenge the page confirmed for one step, to sign it under. */
-interface PageChallenge {
-  stepTxid: string
-  risk: NonNullable<QbitSignatureBudgetImpact['restoredFloorRisk']>
-}
-
 /** What the engine keeps of a plan in this service-worker session. */
 interface PlanSession {
   hold: QbitSendPlanHold | undefined
@@ -559,9 +543,6 @@ interface PlanSession {
    * is done for it (see `QbitSendPlanEngine.readApproval`).
    */
   approvalDue: boolean
-  pageChallenge: PageChallenge | undefined
-  /** Whether the account's key signs under restored-floor confirmations. */
-  restoredFloor: boolean
   /** Raw signed merges by txid, for re-sends: memory only, never stored. */
   signedMerges: Map<string, string>
   signing: { step: number; signed: number; total: number } | undefined
@@ -661,28 +642,11 @@ interface PlanSession {
    */
   checkedInputs: Set<string>
   /**
-   * Settled when the first signing of a start passed its checks (true),
-   * the advance ended before that (false), or the keyring refused the
-   * page's confirmation (rejected); see `start`.
-   */
-  firstSigning: { resolve: (passed: boolean) => void; reject: (error: unknown) => void } | undefined
-  /**
-   * The challenge the page confirmed for the plan's first signature was let
-   * go of before that signature checked it: a lock cleared it, or a signing
-   * stopped short released it (see `begin`).
-   */
-  pageChallengeGone: boolean
-  /**
-   * The start is being undone, or is about to be (its first signing ended
-   * with the page's challenge gone): nothing more is done or written for
-   * the plan, so the record stays the one the start wrote.
-   */
-  undoing: boolean
-  /**
-   * The plan's start was undone with nothing of it signed or sent: the
-   * revision that start wrote, whose record goes, then its holds; every
-   * advance tries again until both have, as long as the stored record is
-   * still that revision (see `removeUndone`).
+   * The plan's start lost to a reset or to an ending of the account's
+   * plans with nothing of it signed or sent: the revision that start
+   * wrote, whose record goes, then its holds; every advance tries again
+   * until both have, as long as the stored record is still that revision
+   * (see `removeUndone`).
    */
   removing: number | undefined
   /**
@@ -711,26 +675,8 @@ interface PlanSession {
   cancels: number
 }
 
-/** The session's state a revision's start replaced, which undoing it puts back. */
-type PlanSessionState = Pick<
-  PlanSession,
-  | 'authorised'
-  | 'approval'
-  | 'approvalDue'
-  | 'pageChallenge'
-  | 'restoredFloor'
-  | 'signedMerges'
-  | 'reached'
-  | 'notSent'
-  | 'adopted'
-  | 'restoreConflict'
->
-
-/** A revision's start in flight: the plan it replaces, and everything held across the swap. */
+/** A revision's start in flight: everything held across the swap. */
 interface PlanRevisionStart {
-  /** The stored record the revision replaced, as it was. */
-  replaced: QbitSendPlanRecord
-  before: PlanSessionState
   /** What the plan holds until the start settles: the old plan's holds and every outpoint of the new one. */
   held: QbitOutpoint[]
 }
@@ -871,8 +817,6 @@ interface PlanDraft {
   revise: { planId: string; revision: number } | undefined
   batch: PlanBatch
   approval: PlanApproval
-  pageChallenge: PageChallenge | undefined
-  restoredFloor: boolean
   expiresAt: number
   timer: unknown
   review: QbitSendPlanReview
@@ -1750,8 +1694,6 @@ function newSession(): PlanSession {
     batch: undefined,
     approval: undefined,
     approvalDue: false,
-    pageChallenge: undefined,
-    restoredFloor: false,
     signedMerges: new Map(),
     signing: undefined,
     reached: new Map(),
@@ -1779,9 +1721,6 @@ function newSession(): PlanSession {
     sentMergesPass: undefined,
     sentMergesPassWaiters: 0,
     checkedInputs: new Set(),
-    firstSigning: undefined,
-    pageChallengeGone: false,
-    undoing: false,
     removing: undefined,
     continuing: 0,
     cancels: 0,
@@ -1992,10 +1931,8 @@ export class QbitSendPlanEngine {
     for (const draft of [...this.drafts.values()]) this.dropDraft(draft)
     for (const [planId, session] of this.sessions) {
       session.stop?.abort()
-      // A lock closed every signature batch and every challenge.
+      // A lock closed every signature batch.
       session.batch = undefined
-      if (session.pageChallenge) session.pageChallengeGone = true
-      session.pageChallenge = undefined
       this.endAutoLockHold(session)
       if (this.started) this.refreshView(planId)
     }
@@ -2065,7 +2002,6 @@ export class QbitSendPlanEngine {
       session.stop?.abort()
       this.endAutoLockHold(session)
       if (session.batch) this.keyring.releaseP2mrPsbtSigningBatches([session.batch.id])
-      this.firstSigningFailed(session, undefined)
     }
     this.sessions.clear()
     if (this.timer !== undefined) this.timers.clearTimeout(this.timer)
@@ -2680,16 +2616,11 @@ export class QbitSendPlanEngine {
       }
     }
 
-    const opened = await this.openBatch(account.address, keys, steps, {
-      keepFirstChallenge: true,
-    })
+    const opened = await this.openBatch(account.address, keys, steps)
     const totalFee = steps.reduce((total, step) => total + step.fee, 0)
     const payment = at(steps, steps.length - 1)
     const now = this.now()
     const draftId = randomHex(16)
-    const pageChallenge = opened.firstChallenge
-      ? { stepTxid: at(steps, 0).txid, risk: opened.firstChallenge }
-      : undefined
     const review: QbitSendPlanReview = {
       draftId,
       chain,
@@ -2704,10 +2635,7 @@ export class QbitSendPlanEngine {
       merges: plan.merges.map(merge => ({ inputCount: merge.inputs.length, fee: merge.fee })),
       payment: { inputCount: plan.payment.inputCount, fee: plan.payment.fee, txid: payment.txid },
       signatureCount: plan.signatureCount,
-      signatureBudget: {
-        ...opened.batchBudget,
-        ...(opened.firstChallenge ? { restoredFloorRisk: opened.firstChallenge } : {}),
-      },
+      signatureBudget: opened.batchBudget,
       estimatedSigningSeconds: estimateQbitSendPlanSigningSeconds(
         plan.signatureCount,
         steps.length
@@ -2717,7 +2645,7 @@ export class QbitSendPlanEngine {
       ...(revised && request.target.kind === 'everything'
         ? { previousAmount: revised.amount }
         : {}),
-      expiresAt: this.reviewExpiry(now, opened.firstChallengeAskedAt),
+      expiresAt: now + QBIT_SEND_PLAN_DRAFT_TTL_MS,
     }
     const draft: PlanDraft = {
       draftId,
@@ -2738,8 +2666,6 @@ export class QbitSendPlanEngine {
       revise: revised ? { planId: revised.id, revision: revised.revision } : undefined,
       batch: opened.batch,
       approval: opened.approval,
-      pageChallenge,
-      restoredFloor: opened.restoredFloor,
       expiresAt: review.expiresAt,
       timer: undefined,
       review,
@@ -2772,7 +2698,7 @@ export class QbitSendPlanEngine {
    * dropping it, when a plan is being started for the account meanwhile
    * (the draft being started stays). Prepares of one account can overlap,
    * and the newest wins: a draft an earlier prepare left is dropped with its
-   * batch and challenge, and when a later prepare's draft is kept already,
+   * batch, and when a later prepare's draft is kept already,
    * this one is dropped instead (its review's start finds it expired). A
    * prepare that lost to a reset or to an ending of the account's plans (its
    * wallet was removed meanwhile) keeps nothing, and throws.
@@ -2795,7 +2721,7 @@ export class QbitSendPlanEngine {
       }
       this.dropDraft(kept)
     }
-    // Dropped when its review expires, with its batch and its challenge.
+    // Dropped when its review expires, with its batch.
     draft.timer = this.timers.setTimeout(
       () => {
         if (this.drafts.get(draftKey) === draft) this.dropDraft(draft)
@@ -2804,22 +2730,6 @@ export class QbitSendPlanEngine {
     )
     this.drafts.set(draftKey, draft)
     return true
-  }
-
-  /**
-   * When a review made at `now` expires: `QBIT_SEND_PLAN_DRAFT_TTL_MS` on,
-   * or, for a review carrying a restored-floor challenge asked for at
-   * `challengeAskedAt`, when that challenge expires
-   * (`QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS`, the keyring's own lifetime of
-   * one), whichever is first. A review never outlives what it depends on:
-   * past the challenge's expiry the page's confirmation of it is refused, so
-   * the review, and its draft, end then, and the page reviews again.
-   */
-  private reviewExpiry(now: number, challengeAskedAt: number | undefined): number {
-    const draftEnd = now + QBIT_SEND_PLAN_DRAFT_TTL_MS
-    return challengeAskedAt === undefined
-      ? draftEnd
-      : Math.min(draftEnd, challengeAskedAt + QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS)
   }
 
   /**
@@ -3073,9 +2983,7 @@ export class QbitSendPlanEngine {
       throw new Error('Too many earlier versions of this Qbit send plan’s payment')
     }
 
-    const opened = await this.openBatch(account.address, keys, toSign, {
-      keepFirstChallenge: true,
-    })
+    const opened = await this.openBatch(account.address, keys, toSign)
     const now = this.now()
     const draftId = randomHex(16)
     const review: QbitSendPlanReview = {
@@ -3095,15 +3003,12 @@ export class QbitSendPlanEngine {
       })),
       payment: { inputCount, fee: priced.fee, txid: newPayment.txid },
       signatureCount,
-      signatureBudget: {
-        ...opened.batchBudget,
-        ...(opened.firstChallenge ? { restoredFloorRisk: opened.firstChallenge } : {}),
-      },
+      signatureBudget: opened.batchBudget,
       estimatedSigningSeconds: estimateQbitSendPlanSigningSeconds(signatureCount, toSign.length),
       leftBehindSatoshis,
       revises: { planId: revised.id, kind },
       ...(request.target.kind === 'everything' ? { previousAmount: revised.amount } : {}),
-      expiresAt: this.reviewExpiry(now, opened.firstChallengeAskedAt),
+      expiresAt: now + QBIT_SEND_PLAN_DRAFT_TTL_MS,
     }
     // The bookkeeping of the steps the revision keeps goes with them.
     const listed = new Set(steps.map(step => step.txid))
@@ -3139,10 +3044,6 @@ export class QbitSendPlanEngine {
       revise: { planId: revised.id, revision: revised.revision },
       batch: opened.batch,
       approval: opened.approval,
-      pageChallenge: opened.firstChallenge
-        ? { stepTxid: at(toSign, 0).txid, risk: opened.firstChallenge }
-        : undefined,
-      restoredFloor: opened.restoredFloor,
       expiresAt: review.expiresAt,
       timer: undefined,
       review,
@@ -3247,125 +3148,73 @@ export class QbitSendPlanEngine {
   /**
    * Prepare the budgets of `steps` and open one signature batch over them:
    * the model of a batch approved together (#152), whose one budget the
-   * review states. A restored-floor key gets a challenge with every budget
-   * prepared; all are released at once but, with `keepFirstChallenge`, the
-   * first step's, which the page confirms before start (see `start`). With
-   * `continues`, the fresh figures must differ from that approval only by
-   * what the plan's own signings took (`assertContinues`), or nothing opens
-   * (`QbitSendPlanBudgetChangedError`); once the batch is open, the approval
-   * counts what they took as read from the counter.
+   * review states. With `continues`, the fresh figures must differ from that
+   * approval only by what the plan's own signings took (`assertContinues`),
+   * or nothing opens (`QbitSendPlanBudgetChangedError`); once the batch is
+   * open, the approval counts what they took as read from the counter.
    */
   private async openBatch(
     address: string,
     keys: QbitSendPlanAccountKeys,
     steps: readonly QbitSendPlanStepRecord[],
-    options: { keepFirstChallenge?: boolean; continues?: PlanApproval } = {}
+    options: { continues?: PlanApproval } = {}
   ): Promise<{
     batch: PlanBatch
     batchBudget: QbitSignatureBudgetImpact
     approval: PlanApproval
-    firstChallenge: QbitSignatureBudgetImpact['restoredFloorRisk']
-    /** When the first challenge was asked for: the keyring dates its expiry from then on. */
-    firstChallengeAskedAt: number | undefined
-    restoredFloor: boolean
   }> {
-    const challenges: string[] = []
-    let firstChallenge: QbitSignatureBudgetImpact['restoredFloorRisk']
-    try {
-      const prepared = await this.prepareBudgets(
-        address,
-        keys,
-        steps,
-        challenges,
-        options.keepFirstChallenge === true
-      )
-      firstChallenge = prepared.firstChallenge
-      const { inputs } = prepared
-      const taken = options.continues
-        ? this.assertContinues(options.continues, steps, inputs)
-        : undefined
-      const opened = await this.keyring.openP2mrPsbtSigningBatch(address, inputs)
-      const entries = new Map<string, { index: number; budget: QbitSignatureBudgetImpact }>()
-      steps.forEach((step, index) => {
-        entries.set(step.txid, { index, budget: at(inputs, index).approvedBudget })
-      })
-      let approval: PlanApproval
-      if (options.continues && taken !== undefined) {
-        // What the plan's signings took is now read from the counter.
-        approval = options.continues
-        approval.spent = taken
-        approval.unreported = 0
-      } else {
-        approval = approvalOf(steps, inputs)
-      }
-      return {
-        batch: { id: opened.id, entries },
-        batchBudget: figuresOf(opened.budget),
-        approval,
-        firstChallenge,
-        firstChallengeAskedAt: prepared.firstChallengeAskedAt,
-        restoredFloor: prepared.restoredFloor,
-      }
-    } catch (error) {
-      if (firstChallenge) challenges.push(firstChallenge.challengeId)
-      throw error
-    } finally {
-      if (challenges.length > 0) this.keyring.releaseQbitRestoredFloorSigningChallenges(challenges)
+    const inputs = await this.prepareBudgets(address, keys, steps)
+    const taken = options.continues
+      ? this.assertContinues(options.continues, steps, inputs)
+      : undefined
+    const opened = await this.keyring.openP2mrPsbtSigningBatch(address, inputs)
+    const entries = new Map<string, { index: number; budget: QbitSignatureBudgetImpact }>()
+    steps.forEach((step, index) => {
+      entries.set(step.txid, { index, budget: at(inputs, index).approvedBudget })
+    })
+    let approval: PlanApproval
+    if (options.continues && taken !== undefined) {
+      // What the plan's signings took is now read from the counter.
+      approval = options.continues
+      approval.spent = taken
+      approval.unreported = 0
+    } else {
+      approval = approvalOf(steps, inputs)
+    }
+    return {
+      batch: { id: opened.id, entries },
+      batchBudget: figuresOf(opened.budget),
+      approval,
     }
   }
 
   /**
    * Fresh budgets of `steps`, in order, read from the keyring now: the
-   * figures a batch opens under, or that a continue approves. A
-   * restored-floor key gets a challenge with each budget; its id goes onto
-   * `challenges` for the caller to release, but, with `keepFirstChallenge`,
-   * the first step's, which comes back instead (and goes onto `challenges`
-   * too when this throws).
+   * figures a batch opens under, or that a continue approves. A plan is an
+   * ordinary send: the keyring prepares no restored-floor challenge for it,
+   * and refuses it while the key's wallet is moving its funds or has moved
+   * them.
    */
   private async prepareBudgets(
     address: string,
     keys: QbitSendPlanAccountKeys,
-    steps: readonly QbitSendPlanStepRecord[],
-    challenges: string[],
-    keepFirstChallenge: boolean
-  ): Promise<{
-    inputs: { psbt: Psbt; keys: P2mrSigningKey[]; approvedBudget: QbitSignatureBudgetImpact }[]
-    firstChallenge: QbitSignatureBudgetImpact['restoredFloorRisk']
-    firstChallengeAskedAt: number | undefined
-    restoredFloor: boolean
-  }> {
+    steps: readonly QbitSendPlanStepRecord[]
+  ): Promise<{ psbt: Psbt; keys: P2mrSigningKey[]; approvedBudget: QbitSignatureBudgetImpact }[]> {
     const inputs: {
       psbt: Psbt
       keys: P2mrSigningKey[]
       approvedBudget: QbitSignatureBudgetImpact
     }[] = []
-    let firstChallenge: QbitSignatureBudgetImpact['restoredFloorRisk']
-    let firstChallengeAskedAt: number | undefined
-    let restoredFloor = false
-    try {
-      for (const [index, step] of steps.entries()) {
-        const psbt = qbitSendPlanPsbtFromHex(step.unsignedPsbtHex)
-        const signingKeys = qbitSendPlanSigningKeys(psbt, keys)
-        const askedAt = this.now()
-        const budget = await this.keyring.preflightP2mrPsbtSigning(address, {
-          psbt,
-          keys: signingKeys,
-        })
-        const risk = budget.restoredFloorRisk
-        if (risk) {
-          restoredFloor = true
-          if (index === 0 && keepFirstChallenge) {
-            firstChallenge = risk
-            firstChallengeAskedAt = askedAt
-          } else challenges.push(risk.challengeId)
-        }
-        inputs.push({ psbt, keys: signingKeys, approvedBudget: figuresOf(budget) })
-      }
-    } catch (error) {
-      if (firstChallenge) challenges.push(firstChallenge.challengeId)
-      throw error
+    for (const step of steps) {
+      const psbt = qbitSendPlanPsbtFromHex(step.unsignedPsbtHex)
+      const signingKeys = qbitSendPlanSigningKeys(psbt, keys)
+      const budget = await this.keyring.preflightP2mrPsbtSigning(address, {
+        psbt,
+        keys: signingKeys,
+      })
+      inputs.push({ psbt, keys: signingKeys, approvedBudget: figuresOf(budget) })
     }
-    return { inputs, firstChallenge, firstChallengeAskedAt, restoredFloor }
+    return inputs
   }
 
   /**
@@ -3428,9 +3277,6 @@ export class QbitSendPlanEngine {
     if (this.drafts.get(key) === draft) this.drafts.delete(key)
     this.timers.clearTimeout(draft.timer)
     this.keyring.releaseP2mrPsbtSigningBatches([draft.batch.id])
-    if (draft.pageChallenge) {
-      this.keyring.releaseQbitRestoredFloorSigningChallenges([draft.pageChallenge.risk.challengeId])
-    }
   }
 
   private findDraft(draftId: unknown): PlanDraft | undefined {
@@ -3445,22 +3291,7 @@ export class QbitSendPlanEngine {
    * holds and its record are one coupled change: a hold refused writes
    * nothing (`outputs_changed`), and a write that fails releases the holds;
    * a replan swaps the holds and the record (see `startRevision`). A plan
-   * whose review carried a restored-floor risk starts only once the page
-   * confirmed that challenge: its first signature is made under it, and
-   * start waits for that signing's checks, undoing the start and throwing
-   * the keyring's coded error (`QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED`)
-   * when they refuse it. It waits no longer than the plan's first advance:
-   * a plan that stops before that signature with the challenge still held
-   * (it pauses, the plan is cancelled, the wallet is on another network, or
-   * a wallet removal's record came to name the account and holds the plan
-   * back) is started all the same, and resolves as it is then, its holds
-   * those of the stored record; one whose challenge went before that
-   * signature could check it (a lock, the draft's expiry) is undone
-   * (`draft_expired`, see `begin`). An advance that only made way for a
-   * continue writing the plan (another page's, which then finds nothing to
-   * continue) is not that advance: the continue's end advances the plan
-   * again. A plan of an ordinary key starts whatever happens to its draft
-   * meanwhile.
+   * starts whatever happens to its draft meanwhile (see `begin`).
    *
    * One start runs at a time for an account (a double click, two wallet
    * pages): a second start of the same draft while the first runs gets the
@@ -3633,13 +3464,10 @@ export class QbitSendPlanEngine {
    * outpoints together (a conflict refuses the start with nothing changed),
    * then the record is written under the revision the review read (a
    * refusal takes the holds back to what the plan stored then needs, and
-   * the plan carries on at once). The holds narrow to the new plan's once
-   * its first signing has passed its checks, or at once when the review
-   * carried no restored-floor challenge. A start whose first signature is
-   * refused for that challenge writes the old plan back instead (see
-   * `undoRevision`). So whatever fails, the stored record is the old plan or
-   * the new one, held in full, and a restart in between restores the holds
-   * from whichever is stored. A start that loses to a change of the plan
+   * the plan carries on at once). The holds then narrow to the new plan's.
+   * So whatever fails, the stored record is the old plan or the new one,
+   * held in full, and a restart in between restores the holds from
+   * whichever is stored. A start that loses to a change of the plan
    * since the review (another page's cancel, or the plan's own advance)
    * answers `draft_expired` and leaves the plan holding what its stored
    * record needs: a cancelled plan's, or nothing once the cancel removed it
@@ -3705,18 +3533,6 @@ export class QbitSendPlanEngine {
       await this.holdOnlyWhatIsStored(existing.id)
       return { ok: false, reason: 'draft_expired' }
     }
-    const before: PlanSessionState = {
-      authorised: session.authorised,
-      approval: session.approval,
-      approvalDue: session.approvalDue,
-      pageChallenge: session.pageChallenge,
-      restoredFloor: session.restoredFloor,
-      signedMerges: session.signedMerges,
-      reached: session.reached,
-      notSent: session.notSent,
-      adopted: session.adopted,
-      restoreConflict: session.restoreConflict,
-    }
     session.hold = hold
     this.stopSigning(session)
     session.starting = true
@@ -3747,8 +3563,8 @@ export class QbitSendPlanEngine {
     session.signedMerges = new Map()
     session.reached = new Map()
     session.notSent = new Map()
-    const revision: PlanRevisionStart = { replaced: existing, before, held: [...union.values()] }
-    if (!draft.pageChallenge) await this.narrowRevisionHolds(written.id, revision)
+    const revision: PlanRevisionStart = { held: [...union.values()] }
+    await this.narrowRevisionHolds(written.id, revision)
     return this.begin(draft, written, hold, revision)
   }
 
@@ -3804,42 +3620,8 @@ export class QbitSendPlanEngine {
   /**
    * The draft's plan is stored and held: authorise its signing in this
    * session and set it going. A draft let go of while the start wrote the
-   * plan (a lock, or its expiry) released its batch: an ordinary key's plan
-   * opens a batch of its own for its first signature, under the same
-   * approval.
-   *
-   * A review that carried a restored-floor challenge starts only once the
-   * page's confirmation of it has been checked: by the keyring, as the
-   * plan's first signature is made under it. When that challenge is gone
-   * before the check (the draft was let go of while the start wrote the
-   * plan, or the first advance ended after a lock cleared it or a signing
-   * stopped short released it), nothing can check it any more: the start is
-   * undone, nothing of it signed or sent, and answers `draft_expired`; the
-   * page reviews again and confirms the new review's challenge. A first
-   * advance that ends with the challenge still held (another network, a
-   * pause, or a wallet removal's record that came to name the account
-   * while the start held its outpoints, for which `run` returns at once,
-   * the plan waiting until the record goes: `removalRecorded`) leaves the
-   * plan started, its first signature still to be made under that
-   * challenge. An undo writes back, or removes, only the very record the
-   * start wrote: when anything else changed the plan since
-   * (another page's cancel, during the first signature), that stands,
-   * nothing of the session is restored, and the start answers
-   * `draft_expired` (see `undoRevision` and `undoStart`).
-   *
-   * Known and left so: once a start has returned with the challenge still
-   * held and a later lock clears it before the first signature, or the
-   * service worker restarts between the start's write and that signature,
-   * the engine confirms the first signature's challenge itself once the
-   * plan goes on (after the unlock, or the user's Continue). The decision
-   * recorded on #188 is that the risk is acknowledged once, at the review,
-   * and that the engine confirms later challenges itself in a session the
-   * user started or continued; the wallet's own review confirms the
-   * challenge before it starts, and Continue shows the recipient and the
-   * amount again. A page that started without confirming is the wallet's
-   * own page, inside the UI port's trust boundary, so a stored flag for
-   * these cases would guard only against that page, at the cost of another
-   * stored state and a pause that offers only cancel.
+   * plan (a lock, or its expiry) released its batch: the plan opens a batch
+   * of its own for its first signature, under the same approval.
    */
   private async begin(
     draft: PlanDraft,
@@ -3858,8 +3640,8 @@ export class QbitSendPlanEngine {
     if (!stored || stored.phase === 'cancelling') {
       // Another page's cancel landed after the start wrote the plan and
       // before it was handed over: the cancel stands. Nothing of the start
-      // was signed; its draft goes with its batch and challenge, and the
-      // plan holds what the cancelled plan needs, or nothing once it is gone.
+      // was signed; its draft goes with its batch, and the plan holds what
+      // the cancelled plan needs, or nothing once it is gone.
       const stale = this.sessions.get(written.id)
       if (stale) stale.starting = false
       this.dropDraft(draft)
@@ -3874,11 +3656,6 @@ export class QbitSendPlanEngine {
     session.hold = hold
     session.adopted = true
     session.restoreConflict = false
-    if (draft.pageChallenge && !kept) {
-      session.starting = false
-      await this.undoUncheckedStart(draft, written.id, revision, written.revision)
-      return { ok: false, reason: 'draft_expired' }
-    }
     session.authorised = true
     if (session.batch && session.batch.id !== draft.batch.id) {
       this.keyring.releaseP2mrPsbtSigningBatches([session.batch.id])
@@ -3886,46 +3663,10 @@ export class QbitSendPlanEngine {
     session.batch = kept ? draft.batch : undefined
     session.approval = draft.approval
     session.approvalDue = false
-    session.pageChallenge = kept ? draft.pageChallenge : undefined
-    session.pageChallengeGone = false
-    session.restoredFloor = draft.restoredFloor
     session.starting = false
     this.changed(written)
-    let firstChecks: Promise<boolean> | undefined
-    if (session.pageChallenge) {
-      firstChecks = new Promise<boolean>((resolve, reject) => {
-        session.firstSigning = { resolve, reject }
-      })
-    }
     void this.advance(written.id)
     this.ensureTimer()
-    if (firstChecks) {
-      let passed: boolean
-      try {
-        passed = await firstChecks
-      } catch (error) {
-        const ours = revision
-          ? await this.undoRevision(draft, written.id, revision, written.revision)
-          : await this.undoStart(draft, written.id, written.revision)
-        // Something else changed the plan since this start wrote it (a
-        // cancel): that stands, and the start answers as one that lost.
-        if (!ours || this.lost(draft.ticket)) return { ok: false, reason: 'draft_expired' }
-        throw error
-      }
-      // A reset, or an ending of the account's plans (its wallet was
-      // removed), came while the first signature was awaited: that ending
-      // stopped the signing and ends the plan with the account's others,
-      // and nothing waits for an undo of this start.
-      if (this.lost(draft.ticket)) {
-        session.undoing = false
-        return { ok: false, reason: 'draft_expired' }
-      }
-      if (!passed && session.pageChallengeGone && this.store.get(written.id)) {
-        await this.undoUncheckedStart(draft, written.id, revision, written.revision)
-        return { ok: false, reason: 'draft_expired' }
-      }
-      if (revision) await this.narrowRevisionHolds(written.id, revision)
-    }
     const current = this.store.get(written.id) ?? written
     return { ok: true, plan: this.viewOf(current) }
   }
@@ -3934,7 +3675,7 @@ export class QbitSendPlanEngine {
    * A start that lost to a reset or to an ending of the account's plans (a
    * wallet removal) after it wrote the plan, before handing it over: nothing
    * of it is authorised or signed, and its draft goes. A new plan is
-   * removed as an undone start's is (`removeUndone`); a revision stays as
+   * removed (`removeUndone`); a revision stays as
    * written, unauthorised and holding what that record needs, for the
    * ending to end it with the account's other plans (see `endPlansOf`).
    */
@@ -3958,78 +3699,14 @@ export class QbitSendPlanEngine {
   }
 
   /**
-   * Undo a start whose page confirmation can no longer be checked (see
-   * `begin`): as `undoStart` or `undoRevision` do for a refused one, but the
-   * draft goes too, its batch and challenge released, since its challenge
-   * is gone. `wrote` is the revision the start wrote.
-   */
-  private async undoUncheckedStart(
-    draft: PlanDraft,
-    planId: string,
-    revision: PlanRevisionStart | undefined,
-    wrote: number
-  ): Promise<void> {
-    if (revision) await this.undoRevision(draft, planId, revision, wrote, { keepDraft: false })
-    else await this.undoStart(draft, planId, wrote, { keepDraft: false })
-  }
-
-  /**
-   * The page had not confirmed the restored-floor challenge its review
-   * carried: nothing was signed or sent, so the start of a new plan is
-   * undone and the draft kept, for the page to confirm and start again.
-   * The next start writes the plan under an id of its own: pages heard of
-   * this one's revisions, which a plan written afresh under the same id
-   * would start again below. With `keepDraft` false the draft goes as well,
-   * and its batch with it. Never throws, so the start reports the keyring's
-   * refusal: a record that cannot be deleted now is deleted by a later
-   * advance (`removeUndone`), and until then the account's plan is open,
-   * unauthorised, and holds what it held.
-   *
-   * Only the very record the start wrote goes: revision `wrote`, which
-   * nothing but the start has written, the plan doing nothing more while
-   * its start undoes itself (`PlanSession.undoing`). When anything else
-   * changed the plan since (a cancel), that stands: nothing is removed, the
-   * draft goes, the plan holds what is stored, and this resolves to false;
-   * otherwise to true.
-   */
-  private async undoStart(
-    draft: PlanDraft,
-    planId: string,
-    wrote: number,
-    { keepDraft = true }: { keepDraft?: boolean } = {}
-  ): Promise<boolean> {
-    const session = this.session(planId)
-    // The draft's batch stays the draft's while the draft is kept, for the
-    // next start; any other batch of the plan goes.
-    if (keepDraft && session.batch?.id === draft.batch.id) session.batch = undefined
-    this.stopSigning(session)
-    session.authorised = false
-    session.firstSigning = undefined
-    if (this.store.get(planId)?.revision !== wrote) {
-      this.dropDraft(draft)
-      await this.letChangedPlanStand(planId, session)
-      return false
-    }
-    session.removing = wrote
-    if (keepDraft) {
-      draft.planId = randomHex(16)
-      this.keepDraft(draft)
-    } else {
-      this.dropDraft(draft)
-    }
-    return this.removeUndone(planId)
-  }
-
-  /**
-   * An undo of plan `planId`'s start found the plan changed since the start
-   * wrote it, by something other than the start (a cancel, an ending of the
-   * account's plans): that stands. The undo is given up, the plan holds
-   * what its stored record needs, or nothing once none is stored, and goes
-   * on from there.
+   * The removal of plan `planId`, whose start lost (`removeUndone`), found
+   * the plan changed since the start wrote it, by something other than the
+   * start (a cancel, an ending of the account's plans): that stands. The
+   * removal is given up, the plan holds what its stored record needs, or
+   * nothing once none is stored, and goes on from there.
    */
   private async letChangedPlanStand(planId: string, session: PlanSession): Promise<void> {
     session.removing = undefined
-    session.undoing = false
     await this.holdOnlyWhatIsStored(planId)
     if (this.store.get(planId)) {
       void this.advance(planId)
@@ -4038,8 +3715,9 @@ export class QbitSendPlanEngine {
   }
 
   /**
-   * Delete plan `planId`, whose start was undone, at the revision that start
-   * wrote (`PlanSession.removing`), then let go of what it holds: never the
+   * Delete plan `planId`, whose start lost to a reset or to an ending of the
+   * account's plans (`loseStart`), at the revision that start wrote
+   * (`PlanSession.removing`), then let go of what it holds: never the
    * other way round, so a stored plan keeps its holds. Only that very record
    * goes: one anything else changed since (a cancel, an ending of the
    * account's plans) stands, and the removal is given up
@@ -4076,108 +3754,6 @@ export class QbitSendPlanEngine {
       this.log('Qbit send plan could not remove a plan whose start was undone', error)
       return true
     }
-  }
-
-  /**
-   * The page had not confirmed the restored-floor challenge a revision's
-   * review carried: nothing of the revision was signed or sent, so the plan
-   * it replaced is written back as it was (a new revision of the same
-   * content), its holds narrow back to what that plan needs, the session
-   * is as it was before the swap, and the draft is kept, under the revision
-   * written back, for the page to confirm and start again; with `keepDraft`
-   * false the draft goes instead, and its batch with it. When the old plan
-   * cannot be written back the new one stays stored and unauthorised, its
-   * holds narrowed to what it needs: it pauses `interrupted` until the user
-   * continues.
-   *
-   * The old plan is written back only over the very record the start wrote:
-   * revision `wrote`, which nothing but the start has written, the plan
-   * doing nothing more while its start undoes itself (`PlanSession.undoing`),
-   * and the write itself is refused over any newer one. When anything else
-   * changed the plan since (a cancel, an ending of the account's plans),
-   * that stands: nothing is written back and nothing of the session is
-   * restored, its signing still unauthorised; the draft goes, the plan holds
-   * what is stored and goes on from there, and this resolves to false;
-   * otherwise to true.
-   */
-  private async undoRevision(
-    draft: PlanDraft,
-    planId: string,
-    revision: PlanRevisionStart,
-    wrote: number,
-    { keepDraft = true }: { keepDraft?: boolean } = {}
-  ): Promise<boolean> {
-    const session = this.session(planId)
-    session.undoing = true
-    // The draft's batch stays the draft's while the draft is kept, for the
-    // next start; any other batch of the plan goes.
-    if (keepDraft && session.batch?.id === draft.batch.id) session.batch = undefined
-    this.stopSigning(session)
-    session.authorised = false
-    session.firstSigning = undefined
-    let restored: QbitSendPlanRecord | undefined
-    let replacement: QbitSendPlanRecord | undefined
-    const current = this.store.get(planId)
-    if (current?.revision !== wrote) {
-      this.dropDraft(draft)
-      await this.letChangedPlanStand(planId, session)
-      return false
-    }
-    try {
-      restored = await this.store.put(revision.replaced, wrote)
-      replacement = current
-    } catch (error) {
-      if (isStoreConflict(error)) {
-        this.dropDraft(draft)
-        await this.letChangedPlanStand(planId, session)
-        return false
-      }
-      this.log('Qbit send plan could not write back the plan a revision replaced', error)
-    }
-    if (restored) {
-      Object.assign(session, revision.before)
-      try {
-        await this.syncHolds(restored, replacement)
-      } catch (error) {
-        this.log('Qbit send plan could not narrow its holds after undoing a revision', error)
-      }
-      this.changed(restored)
-      if (keepDraft) {
-        draft.revise = { planId, revision: restored.revision }
-        this.keepDraft(draft)
-      } else {
-        this.dropDraft(draft)
-      }
-    } else {
-      this.dropDraft(draft)
-      // No undo is possible any more: the stored plan holds what it needs.
-      await this.narrowRevisionHolds(planId, revision)
-    }
-    session.undoing = false
-    void this.advance(planId)
-    this.ensureTimer()
-    return true
-  }
-
-  /**
-   * Keep `draft` after a start that was undone: the page confirms the same
-   * challenge and starts the same draft again, until the draft expires. A
-   * draft whose start lost to a reset or to an ending of the account's
-   * plans goes instead.
-   */
-  private keepDraft(draft: PlanDraft): void {
-    if (this.lost(draft.ticket)) {
-      this.dropDraft(draft)
-      return
-    }
-    const key = accountKeyOf(draft.chain, draft.account.address)
-    this.drafts.set(key, draft)
-    draft.timer = this.timers.setTimeout(
-      () => {
-        if (this.drafts.get(key) === draft) this.dropDraft(draft)
-      },
-      Math.max(0, draft.expiresAt - this.now())
-    )
   }
 
   // -- page actions ---------------------------------------------------------
@@ -5185,19 +4761,13 @@ export class QbitSendPlanEngine {
       return session.running
     }
     const running = (async (): Promise<void> => {
-      let madeWay = false
       try {
         do {
           session.rerun = false
-          madeWay = await this.run(planId)
+          await this.run(planId)
         } while (session.rerun)
       } finally {
         session.running = undefined
-        // A start waiting on this plan's first signing waits no longer: the
-        // advance that would have made it is over. One that only made way
-        // for a continue writing the plan is not that advance: the
-        // continue's end advances the plan again (see `continue`).
-        if (!madeWay) this.firstSigningFailed(session, undefined)
         this.settleSession(planId)
         this.ensureTimer()
       }
@@ -5271,33 +4841,34 @@ export class QbitSendPlanEngine {
   }
 
   /**
-   * One pass of `advance`. Resolves to whether it stopped only to make way
-   * for a continue that is writing the plan (`PlanSession.continuing`).
+   * One pass of `advance`. It stops to make way for a continue that is
+   * writing the plan (`PlanSession.continuing`): the continue's end
+   * advances the plan again.
    */
-  private async run(planId: string): Promise<boolean> {
+  private async run(planId: string): Promise<void> {
     const generation = this.generation
     for (let iteration = 0; iteration < QBIT_SEND_PLAN_MAX_ITERATIONS; iteration++) {
-      if (this.generation !== generation) return false
+      if (this.generation !== generation) return
       const record = this.store.get(planId)
-      if (!record) return false
+      if (!record) return
       // Held back until the ending that left it ends it (`endingsLeft`), and
       // while a wallet removal's record names its account (`removalHeld`).
       const account = accountKeyOf(record.chain, record.account.address)
-      if (this.endingsLeft.has(account) || this.removalHeld.has(account)) return false
+      if (this.endingsLeft.has(account) || this.removalHeld.has(account)) return
       if (record.chain !== this.host.activeChain()) {
         // A continue's figures are read on the plan's network only: the key
         // may sign on another before the plan is back (see `onUnlock`).
         const left = this.sessions.get(planId)
         if (left) left.approvalDue = false
-        return false
+        return
       }
       const session = this.session(planId)
       if (session.removing !== undefined) {
         await this.removeUndone(planId)
-        return false
+        return
       }
-      if (session.undoing || session.starting) return false
-      if (session.continuing > 0) return true
+      if (session.starting) return
+      if (session.continuing > 0) return
       let outcome: StepOutcome
       try {
         if (session.ticks >= QBIT_SEND_PLAN_VIEW_REVISION_STRIDE / 2) {
@@ -5326,11 +4897,10 @@ export class QbitSendPlanEngine {
       } catch (error) {
         if (isStoreConflict(error)) continue
         this.log('Qbit send plan advance failed', error)
-        return false
+        return
       }
-      if (outcome === 'idle') return false
+      if (outcome === 'idle') return
     }
-    return false
   }
 
   private async step(record: QbitSendPlanRecord, session: PlanSession): Promise<StepOutcome> {
@@ -5432,7 +5002,6 @@ export class QbitSendPlanEngine {
     // an await, signs nothing, writes nothing and holds nothing: the session
     // that authorised it is no longer the plan's.
     if (!this.sessionStands(record.id, session)) return false
-    if (this.undoAwaited(session)) return false
     if (!this.host.isUnlocked()) {
       await this.pause(record.id, 'locked')
       return false
@@ -5622,16 +5191,10 @@ export class QbitSendPlanEngine {
 
   /**
    * Whether a pass over the merges sent may look up or write for plan
-   * `planId` under `session`: the session is still the plan's, and no start
-   * awaits its first signing (`PlanSession.firstSigning`) or undoes itself
-   * (`PlanSession.undoing`). Such a start undoes only the very record it
-   * wrote, which nothing else may write meanwhile (see `undoStart`,
-   * `undoRevision`).
+   * `planId` under `session`: the session is still the plan's.
    */
   private sentMergesPassMayRun(planId: string, session: PlanSession): boolean {
-    return (
-      this.sessionStands(planId, session) && session.firstSigning === undefined && !session.undoing
-    )
+    return this.sessionStands(planId, session)
   }
 
   /**
@@ -5643,8 +5206,7 @@ export class QbitSendPlanEngine {
    * are what `lookup` waits for), and store what the signing may:
    * a merge found confirmed is `confirmed`, and one with no verdict found
    * in the network is `broadcast`. Each is written only while the plan is
-   * still signing in this session, with no start awaiting its first signing
-   * or undoing itself (`sentMergesPassMayRun`), and the merge still stands
+   * still signing in this session (`sentMergesPassMayRun`), and the merge still stands
    * as it was read (`recordFound` writes it at once, nothing awaited after
    * that check), so an answer that comes after the plan moved on (another
    * phase, a cancel, a reset or a removal, a replaced merge, a newer
@@ -5729,26 +5291,15 @@ export class QbitSendPlanEngine {
    * and that the plan's hold admits its inputs. Resolves to the finalized
    * PSBT and raw bytes, or to nothing when it did not sign: the plan then
    * paused (`unreadable` when the stored step fails that check, which leaves
-   * only a cancel; `locked` on a lock; `interrupted` for anything else), was
-   * cancelled, or, for a start whose restored-floor confirmation is
-   * missing, is undone by `start`. Whatever it awaits before the
-   * signature (the overlap check, a batch reopened, a challenge) is
-   * followed by `assertSigningStands`, so a cancel, a lock, a revision's
-   * swap, a reset or another network in between stops it before the
-   * keyring takes a unit.
-   *
-   * Restored-floor keys. The page confirms one challenge, for the plan's
-   * first signature, before start: that is the user's acknowledgement of
-   * the risk, made once for the whole plan they reviewed, as the recovery
-   * migration's review is acknowledged once and its screen then confirms
-   * each plan's challenge in turn. The engine confirms the challenge of
-   * each later signature itself, and only then: for a transaction that is a
-   * step of the stored plan the user confirmed, in a session authorised by
-   * start or continue (never after a restart without continue, never while
-   * locked), one challenge at a time, issued immediately before its
-   * signature and released when that signing fails or stops. Signing still
-   * goes through the batch's approved figures: a budget that no longer
-   * matches pauses the plan, and nothing re-approves different figures.
+   * only a cancel; `locked` on a lock; `interrupted` for anything else,
+   * such as the keyring's refusal to sign for a key whose wallet began
+   * moving its funds to a new wallet since the plan started), or was
+   * cancelled. Whatever it awaits before the signature (the overlap check,
+   * a batch reopened) is followed by `assertSigningStands`, so a cancel, a
+   * lock, a revision's swap, a reset or another network in between stops
+   * it before the keyring takes a unit. Signing goes through the batch's
+   * approved figures: a budget that no longer matches pauses the plan, and
+   * nothing re-approves different figures.
    */
   private async signStep(
     record: QbitSendPlanRecord,
@@ -5767,7 +5318,6 @@ export class QbitSendPlanEngine {
       // The stored step is not the transaction its record states, or not
       // priced as the wallet prices one: the record is no plan this wallet
       // made, so nothing of it is signed, and it waits for its cancel.
-      this.firstSigningFailed(session, undefined)
       await this.pause(record.id, 'unreadable', errorDetail(error))
       return undefined
     }
@@ -5776,10 +5326,6 @@ export class QbitSendPlanEngine {
     const locksBefore = this.host.lockCount()
     const stop = new AbortController()
     session.stop = stop
-    let challenge: PageChallenge['risk'] | undefined
-    let ownChallenge: string | undefined
-    // Whether `challenge` is the one the page confirmed.
-    let fromPage = false
     // The approval this signing counts against, even when a revision has
     // replaced the session's by the time it ends.
     let approval: PlanApproval | undefined
@@ -5836,27 +5382,11 @@ export class QbitSendPlanEngine {
       if (!batch || !entry) throw new Error('The signature batch lost this transaction')
       approval = session.approval
       const signingKeys = qbitSendPlanSigningKeys(psbt, keys)
-      if (session.pageChallenge && session.pageChallenge.stepTxid === step.txid) {
-        challenge = session.pageChallenge.risk
-        fromPage = true
-        session.pageChallenge = undefined
-      } else if (session.restoredFloor) {
-        const fresh = await this.keyring.preflightP2mrPsbtSigning(address, {
-          psbt,
-          keys: signingKeys,
-        })
-        if (fresh.restoredFloorRisk) {
-          ownChallenge = fresh.restoredFloorRisk.challengeId
-          this.assertSigningStands(record, session, step, stop, locksBefore)
-          await this.keyring.confirmQbitRestoredFloorSigning(ownChallenge)
-          challenge = fresh.restoredFloorRisk
-        }
-      }
       this.assertSigningStands(record, session, step, stop, locksBefore)
       const result = await this.keyring.signP2mrPsbtWithCounter(
         address,
         { psbt, keys: signingKeys },
-        { ...entry.budget, ...(challenge ? { restoredFloorRisk: challenge } : {}) },
+        entry.budget,
         { id: batch.id, index: entry.index },
         {
           onProgress: (signed, total, cached) => {
@@ -5864,7 +5394,6 @@ export class QbitSendPlanEngine {
             // The wallet left the plan's network: the signing stops before
             // its next signature, and goes on when the network is back.
             if (this.host.activeChain() !== record.chain) stop.abort()
-            if (signed === 0) this.firstSigningPassed(session)
             session.signing = { step: index, signed, total }
             session.reached.set(step.txid, Math.max(session.reached.get(step.txid) ?? 0, signed))
             this.refreshView(record.id)
@@ -5872,7 +5401,6 @@ export class QbitSendPlanEngine {
           signal: stop.signal,
         }
       )
-      ownChallenge = undefined
       // Every input this signing signed anew took a unit.
       progress = undefined
       if (approval) approval.spent += result.counterResults.filter(item => !item.cached).length
@@ -5881,7 +5409,6 @@ export class QbitSendPlanEngine {
       await this.host.afterSigning(address).catch(() => undefined)
       const { finalized, rawtx } = qbitSendPlanSignedTransaction(result.psbt)
       if (txidOf(finalized) !== step.txid) throw new Error('Signed transaction is another one')
-      this.firstSigningPassed(session)
       return { finalizedHex: qbitSendPlanPsbtHex(finalized), rawtx }
     } catch (error) {
       session.signing = undefined
@@ -5893,31 +5420,7 @@ export class QbitSendPlanEngine {
         approval.spent += progress.signed - progress.cached
         if (errorCode(error) !== QBIT_SIGNING_ABORTED_CODE) approval.unreported += 1
       }
-      if (ownChallenge) this.keyring.releaseQbitRestoredFloorSigningChallenges([ownChallenge])
       const locked = this.host.lockCount() !== locksBefore || !this.host.isUnlocked()
-      if (
-        session.firstSigning &&
-        errorCode(error) === QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED_CODE &&
-        challenge !== undefined &&
-        ownChallenge === undefined
-      ) {
-        // The page did not confirm the plan's challenge: nothing is signed
-        // under any other, and `start` undoes itself.
-        session.authorised = false
-        session.undoing = true
-        this.firstSigningFailed(session, error)
-        return undefined
-      }
-      // The page's challenge, unspent, is let go of as well: one is live at
-      // a time, and a later signature gets a fresh one.
-      if (challenge && !ownChallenge) {
-        this.keyring.releaseQbitRestoredFloorSigningChallenges([challenge.challengeId])
-        if (fromPage) session.pageChallengeGone = true
-      }
-      // The start waiting on this first signing undoes itself: nothing is
-      // written for it here, a pause included.
-      if (this.undoAwaited(session)) return undefined
-      this.firstSigningFailed(session, undefined)
       if (stop.signal.aborted && !locked) {
         // Stopped by a cancel or a revision's swap, which decided what
         // becomes of the plan; on another network, where the plan waits
@@ -6073,7 +5576,6 @@ export class QbitSendPlanEngine {
     }
     session.batch = opened.batch
     session.approval = opened.approval
-    session.restoredFloor = session.restoredFloor || opened.restoredFloor
   }
 
   /**
@@ -6112,7 +5614,6 @@ export class QbitSendPlanEngine {
     }
     const locksBefore = this.host.lockCount()
     const keys = qbitSendPlanAccountKeys(record.account.pubkey)
-    const challenges: string[] = []
     // Whether this read still answers for the session: no start, continue
     // or reset since, and no lock in between.
     const current = (): boolean =>
@@ -6121,57 +5622,16 @@ export class QbitSendPlanEngine {
       this.host.lockCount() === locksBefore &&
       this.host.isUnlocked()
     try {
-      const prepared = await this.prepareBudgets(
-        record.account.address,
-        keys,
-        steps,
-        challenges,
-        false
-      )
+      const inputs = await this.prepareBudgets(record.account.address, keys, steps)
       if (!current()) return
-      session.approval = approvalOf(steps, prepared.inputs)
-      session.restoredFloor = session.restoredFloor || prepared.restoredFloor
+      session.approval = approvalOf(steps, inputs)
       session.approvalDue = false
     } catch (error) {
       if (!current()) return
       session.approval = undefined
       session.approvalDue = false
       this.log('Qbit send plan could not read the signature figures a continue approved', error)
-    } finally {
-      if (challenges.length > 0) this.keyring.releaseQbitRestoredFloorSigningChallenges(challenges)
     }
-  }
-
-  private firstSigningPassed(session: PlanSession): void {
-    const first = session.firstSigning
-    session.firstSigning = undefined
-    first?.resolve(true)
-  }
-
-  /** The start waiting on its first signing learns how it ended: refused with `error`, or let go. */
-  private firstSigningFailed(session: PlanSession, error: unknown): void {
-    const first = session.firstSigning
-    session.firstSigning = undefined
-    if (!first) return
-    if (error === undefined) first.resolve(false)
-    else first.reject(error)
-  }
-
-  /**
-   * Whether a start waits on this plan's first signing while the page's
-   * challenge for it is gone (`PlanSession.pageChallengeGone`): nothing can
-   * check that challenge any more, so the start undoes itself (see
-   * `begin`). Its first signing then ends here, its authorisation withdrawn,
-   * and nothing more is done or written for the plan (`PlanSession.undoing`)
-   * until the undo has decided: the undo writes back, or removes, only the
-   * very record the start wrote.
-   */
-  private undoAwaited(session: PlanSession): boolean {
-    if (!session.firstSigning || !session.pageChallengeGone) return false
-    session.authorised = false
-    session.undoing = true
-    this.firstSigningFailed(session, undefined)
-    return true
   }
 
   private beginAutoLockHold(record: QbitSendPlanRecord, session: PlanSession): void {
@@ -7642,13 +7102,6 @@ export class QbitSendPlanEngine {
     })
     session.signedMerges.delete(stepTxid)
     this.stopSigning(session)
-    // A challenge the page confirmed for the replacement can never be used.
-    if (session.pageChallenge?.stepTxid === stepTxid) {
-      this.keyring.releaseQbitRestoredFloorSigningChallenges([
-        session.pageChallenge.risk.challengeId,
-      ])
-      session.pageChallenge = undefined
-    }
     return outcome.record !== undefined
   }
 
@@ -8265,8 +7718,8 @@ export class QbitSendPlanEngine {
    * out of that state is not made, and the plan is left as it is, whatever
    * asked for it (a pause for another reason, a replaced merge found
    * confirmed, its payment found, a resume). Every write of a started plan
-   * passes here but a revision's swap and its undoing, which need a
-   * revision the plan offers, and such a plan offers none (`actionsOf`); so
+   * passes here but a revision's swap, which needs a revision the plan
+   * offers, and such a plan offers none (`actionsOf`); so
    * no path shows it with its figures or moves it to a phase that signs or
    * sends, and its cancel keeps the pause while it cancels.
    */
@@ -8339,8 +7792,6 @@ export class QbitSendPlanEngine {
 
   /** A plan deleted at `revision`: its session goes, and every page hears of it. */
   private forget(planId: string, revision: number): void {
-    const session = this.sessions.get(planId)
-    if (session) this.firstSigningFailed(session, undefined)
     this.dropSession(planId)
     this.host.announce(planId, (revision + 1) * QBIT_SEND_PLAN_VIEW_REVISION_STRIDE)
   }

@@ -1,8 +1,8 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
-import { useCurrentAccountCapabilities, useI18n, useSignMessageLogic, useTools, useWallet } from '@qbit/wallet-state';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { useCurrentAccountCapabilities, useI18n, useSignMessageLogic, useTools } from '@qbit/wallet-state';
 
 import SignMessage from './SignMessage';
 
@@ -92,8 +92,7 @@ vi.mock('@qbit/wallet-state', () => ({
   useCurrentAccountCapabilities: vi.fn(),
   useI18n: vi.fn(),
   useSignMessageLogic: vi.fn(),
-  useTools: vi.fn(),
-  useWallet: vi.fn()
+  useTools: vi.fn()
 }));
 
 const context = {
@@ -116,7 +115,6 @@ const toSignMessage = {
   }
 } as any;
 const onClickSign = vi.fn();
-const confirmQbitRestoredFloorSigning = vi.fn();
 
 const restoredMessage = (challengeId = 'challenge-7') =>
   ({
@@ -171,7 +169,6 @@ describe('SignMessage Qbit provider approval details', () => {
           : `${key}:${Array.isArray(substitutions) ? substitutions.join(',') : substitutions}`
     } as any);
     vi.mocked(useTools).mockReturnValue({ copyToClipboard: vi.fn(), toastError: vi.fn() } as any);
-    vi.mocked(useWallet).mockReturnValue({ confirmQbitRestoredFloorSigning } as any);
     vi.mocked(useSignMessageLogic).mockReturnValue(signMessageLogic());
   });
 
@@ -200,7 +197,11 @@ describe('SignMessage Qbit provider approval details', () => {
     expect(screen.getByText('Signature budget: 100 before, 99 after')).not.toBeNull();
   });
 
-  it('requires an exact restored-floor confirmation and never presents an exact remaining budget', async () => {
+  it('shows no restored-floor card for a request that still names a challenge, and signs it as any other', () => {
+    // Message signing gets no challenge: a seed-only restored key signs with
+    // none, and a key whose wallet is moving its funds is refused before the
+    // approval opens. A request that names one anyway is shown and signed as
+    // any other, and the keyring decides.
     const message = restoredMessage();
     vi.mocked(useSignMessageLogic).mockReturnValue(signMessageLogic(message));
 
@@ -214,202 +215,12 @@ describe('SignMessage Qbit provider approval details', () => {
       />
     );
 
-    expect(screen.getByTestId('qbit-restored-floor-signing-warning')).toBeTruthy();
-    expect(screen.getByText('qbit_recovery_status_seed_only')).toBeTruthy();
-    expect(screen.getByText('qbit_counter_confidence_chain_floor_only')).toBeTruthy();
-    expect(screen.getByText('qbit_known_onchain_usage_lower_bound:7+')).toBeTruthy();
-    expect(screen.queryByText('Signature budget: 100 before, 99 after')).toBeNull();
+    expect(screen.queryByTestId('qbit-restored-floor-signing-warning')).toBeNull();
+    expect(screen.queryByTestId('qbit-restored-floor-signing-confirmation')).toBeNull();
+    expect(screen.getByText('Signature budget: 100 before, 99 after')).not.toBeNull();
     const signButton = screen.getByTestId('sign-message-button') as HTMLButtonElement;
-    expect(signButton.disabled).toBe(true);
-
-    fireEvent.click(screen.getByTestId('qbit-restored-floor-signing-confirmation'));
     expect(signButton.disabled).toBe(false);
     fireEvent.click(signButton);
-
-    await waitFor(() => expect(confirmQbitRestoredFloorSigning).toHaveBeenCalledWith('challenge-7'));
     expect(onClickSign).toHaveBeenCalledTimes(1);
-  });
-
-  describe('restored-floor single-flight signing', () => {
-    beforeEach(() => {
-      confirmQbitRestoredFloorSigning.mockReset();
-    });
-
-    const renderRestored = (message = restoredMessage()) => {
-      vi.mocked(useSignMessageLogic).mockReturnValue(signMessageLogic(message));
-      return render(
-        <SignMessage
-          params={{
-            data: { toSignMessages: [message] },
-            context,
-            session: { origin: context.origin, icon: '', name: 'Approval' }
-          }}
-        />
-      );
-    };
-
-    it('confirms and signs once when the sign button is double-clicked in one update', async () => {
-      let resolveConfirm!: () => void;
-      confirmQbitRestoredFloorSigning.mockReturnValue(
-        new Promise<void>((resolve) => {
-          resolveConfirm = resolve;
-        })
-      );
-      renderRestored();
-
-      fireEvent.click(screen.getByTestId('qbit-restored-floor-signing-confirmation'));
-      const signButton = screen.getByTestId('sign-message-button') as HTMLButtonElement;
-      // Both clicks dispatch before React re-renders with the disabled
-      // button, so only the synchronous lock can stop the duplicate.
-      act(() => {
-        fireEvent.click(signButton);
-        fireEvent.click(signButton);
-      });
-
-      expect(confirmQbitRestoredFloorSigning).toHaveBeenCalledTimes(1);
-      expect(signButton.disabled).toBe(true);
-
-      await act(async () => {
-        resolveConfirm();
-      });
-
-      expect(onClickSign).toHaveBeenCalledTimes(1);
-      expect(signButton.disabled).toBe(true);
-    });
-
-    it('re-arms the sign button after a failed confirmation so it can be retried', async () => {
-      const toastError = vi.fn();
-      vi.mocked(useTools).mockReturnValue({ copyToClipboard: vi.fn(), toastError } as any);
-      confirmQbitRestoredFloorSigning.mockRejectedValueOnce(new Error('confirmation expired'));
-      renderRestored();
-
-      fireEvent.click(screen.getByTestId('qbit-restored-floor-signing-confirmation'));
-      const signButton = screen.getByTestId('sign-message-button') as HTMLButtonElement;
-      fireEvent.click(signButton);
-
-      await waitFor(() => expect(toastError).toHaveBeenCalledWith('confirmation expired'));
-      expect(onClickSign).not.toHaveBeenCalled();
-      expect(signButton.disabled).toBe(false);
-
-      confirmQbitRestoredFloorSigning.mockResolvedValueOnce(undefined);
-      fireEvent.click(signButton);
-
-      await waitFor(() => expect(onClickSign).toHaveBeenCalledTimes(1));
-      expect(confirmQbitRestoredFloorSigning).toHaveBeenCalledTimes(2);
-    });
-
-    it('toasts the message carried by a plain port error object', async () => {
-      const toastError = vi.fn();
-      vi.mocked(useTools).mockReturnValue({ copyToClipboard: vi.fn(), toastError } as any);
-      // Background rejections cross the port as plain { message, code? }
-      // objects, not Error instances.
-      confirmQbitRestoredFloorSigning.mockRejectedValueOnce({
-        message: 'qbit_recovery_signing_confirmation_expired',
-        code: 1
-      });
-      renderRestored();
-
-      fireEvent.click(screen.getByTestId('qbit-restored-floor-signing-confirmation'));
-      fireEvent.click(screen.getByTestId('sign-message-button'));
-
-      await waitFor(() =>
-        expect(toastError).toHaveBeenCalledWith('qbit_recovery_signing_confirmation_expired')
-      );
-      expect(toastError).not.toHaveBeenCalledWith('[object Object]');
-    });
-
-    it('does not launch signing when the approval is rejected while confirmation is pending', async () => {
-      const logic = signMessageLogic(restoredMessage());
-      vi.mocked(useSignMessageLogic).mockReturnValue(logic);
-      let resolveConfirm!: () => void;
-      confirmQbitRestoredFloorSigning.mockReturnValue(
-        new Promise<void>((resolve) => {
-          resolveConfirm = resolve;
-        })
-      );
-      render(
-        <SignMessage
-          params={{
-            data: { toSignMessages: [restoredMessage()] },
-            context,
-            session: { origin: context.origin, icon: '', name: 'Approval' }
-          }}
-        />
-      );
-
-      fireEvent.click(screen.getByTestId('qbit-restored-floor-signing-confirmation'));
-      fireEvent.click(screen.getByTestId('sign-message-button'));
-      fireEvent.click(screen.getByText('reject'));
-      expect(logic.onClickBack).toHaveBeenCalledTimes(1);
-
-      await act(async () => {
-        resolveConfirm();
-      });
-
-      expect(onClickSign).not.toHaveBeenCalled();
-    });
-
-    it('does not launch signing when the screen unmounts while confirmation is pending', async () => {
-      let resolveConfirm!: () => void;
-      confirmQbitRestoredFloorSigning.mockReturnValue(
-        new Promise<void>((resolve) => {
-          resolveConfirm = resolve;
-        })
-      );
-      const { unmount } = renderRestored();
-
-      fireEvent.click(screen.getByTestId('qbit-restored-floor-signing-confirmation'));
-      fireEvent.click(screen.getByTestId('sign-message-button'));
-      unmount();
-
-      await act(async () => {
-        resolveConfirm();
-      });
-
-      expect(onClickSign).not.toHaveBeenCalled();
-    });
-
-    it('resets the guard when the request moves to a different challenge', async () => {
-      let resolveFirstConfirm!: () => void;
-      confirmQbitRestoredFloorSigning.mockReturnValueOnce(
-        new Promise<void>((resolve) => {
-          resolveFirstConfirm = resolve;
-        })
-      );
-      const { rerender } = renderRestored(restoredMessage('challenge-7'));
-
-      fireEvent.click(screen.getByTestId('qbit-restored-floor-signing-confirmation'));
-      fireEvent.click(screen.getByTestId('sign-message-button'));
-      expect(confirmQbitRestoredFloorSigning).toHaveBeenCalledTimes(1);
-
-      // The next item arrives with its own one-shot challenge while the
-      // first confirmation is still pending.
-      const nextMessage = restoredMessage('challenge-8');
-      vi.mocked(useSignMessageLogic).mockReturnValue(signMessageLogic(nextMessage));
-      rerender(
-        <SignMessage
-          params={{
-            data: { toSignMessages: [nextMessage] },
-            context,
-            session: { origin: context.origin, icon: '', name: 'Approval' }
-          }}
-        />
-      );
-
-      await act(async () => {
-        resolveFirstConfirm();
-      });
-      expect(onClickSign).not.toHaveBeenCalled();
-
-      const signButton = screen.getByTestId('sign-message-button') as HTMLButtonElement;
-      expect(signButton.disabled).toBe(true);
-      fireEvent.click(screen.getByTestId('qbit-restored-floor-signing-confirmation'));
-      confirmQbitRestoredFloorSigning.mockResolvedValueOnce(undefined);
-      fireEvent.click(signButton);
-
-      await waitFor(() => expect(onClickSign).toHaveBeenCalledTimes(1));
-      expect(confirmQbitRestoredFloorSigning).toHaveBeenCalledTimes(2);
-      expect(confirmQbitRestoredFloorSigning).toHaveBeenLastCalledWith('challenge-8');
-    });
   });
 });

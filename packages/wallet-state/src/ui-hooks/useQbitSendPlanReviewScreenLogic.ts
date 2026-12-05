@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-import type { QbitSendPlanReview, QbitSignatureBudgetImpact } from '@qbit/wallet-shared'
+import type { QbitSendPlanReview } from '@qbit/wallet-shared'
 
 import { useI18n } from '../context/I18nContext'
 import { useNavigation } from '../context/NavigationContext'
@@ -54,9 +54,6 @@ export interface QbitSendPlanReviewReady {
   note: string
   /** For a revision of a confirmed plan: what changes. */
   revision: { title: string; lines: string[] } | undefined
-  restoredFloorRisk: QbitSignatureBudgetImpact['restoredFloorRisk']
-  riskAccepted: boolean
-  onRiskAcceptedChange: (accepted: boolean) => void
   /** Why the review can no longer be confirmed: it expired, or is for another account. */
   unusableText: string
   planOpenText: string
@@ -78,11 +75,7 @@ export type QbitSendPlanReviewScreenLogic = QbitSendPlanReviewUnavailable | Qbit
  *
  * Confirm runs once: a second tap while it runs does nothing, and once the
  * plan has started the screen replaces itself with the progress screen, so
- * Back cannot confirm it again. With the restored-floor warning, the user's
- * acknowledgement is required and confirmed with the background before the
- * plan starts, once for its challenge, as the single-send confirm screen
- * does; that acknowledgement covers the whole plan, so continuing it later
- * asks for none. A start answered `plan_open` reads the plan once: a plan of
+ * Back cannot confirm it again. A start answered `plan_open` reads the plan once: a plan of
  * the account in progress keeps Confirm locked, with a link to it, and with
  * none, or a failed read, Confirm works again on this review. A start that
  * fails may still have started the plan, its answer lost on the way, so
@@ -90,10 +83,9 @@ export type QbitSendPlanReviewScreenLogic = QbitSendPlanReviewUnavailable | Qbit
  * it only when it is the plan this review started
  * (`qbitSendPlanStartedBy`): never for an earlier plan left completed, nor
  * for the plan a revision revises as it was. Otherwise the failure's own
- * message shows, such as the coded refusal of an account whose
- * restored-floor confirmation is missing, and Confirm can be tried again: a
- * draft that did start answers a second start as expired, never with a
- * second plan. A failed restored-floor confirmation started nothing.
+ * message shows, such as the keyring's refusal for a wallet that is moving
+ * its funds to a new wallet, and Confirm can be tried again: a draft that
+ * did start answers a second start as expired, never with a second plan.
  */
 export function useQbitSendPlanReviewScreenLogic(): QbitSendPlanReviewScreenLogic {
   const { t, locale } = useI18n()
@@ -125,22 +117,10 @@ export function useQbitSendPlanReviewScreenLogic(): QbitSendPlanReviewScreenLogi
   const expired = review !== undefined && now >= review.expiresAt
   const usable = forThisAccount && !expired
 
-  const risk = review?.signatureBudget.restoredFloorRisk
-  const [riskAccepted, setRiskAccepted] = useState(false)
-  useEffect(() => {
-    setRiskAccepted(false)
-  }, [risk?.challengeId])
-
   const [confirming, setConfirming] = useState(false)
   const confirmingRef = useRef(false)
   const [error, setError] = useState('')
   const [planOpen, setPlanOpen] = useState(false)
-  // The restored-floor challenge this screen confirmed with the background.
-  // It stays confirmed until a signature uses it or it goes with its draft
-  // (a lock, another review, its expiry), so a later Confirm of the same
-  // review does not confirm it again, which would be refused once it went:
-  // the start's answer says what became of the draft (#206).
-  const confirmedChallengeRef = useRef<string | undefined>(undefined)
   const mountedRef = useRef(true)
   useEffect(() => {
     return (): void => {
@@ -159,19 +139,12 @@ export function useQbitSendPlanReviewScreenLogic(): QbitSendPlanReviewScreenLogi
 
   const onClickConfirm = async (): Promise<void> => {
     if (!review || !usable || planOpen || confirmingRef.current) return
-    if (risk && !riskAccepted) return
     confirmingRef.current = true
     setConfirming(true)
     setError('')
     tools.showLoading(true)
     let started = false
-    let startAsked = false
     try {
-      if (risk && confirmedChallengeRef.current !== risk.challengeId) {
-        await wallet.confirmQbitRestoredFloorSigning(risk.challengeId)
-        confirmedChallengeRef.current = risk.challengeId
-      }
-      startAsked = true
       const result = await wallet.startQbitSendPlan(review.draftId)
       if (!mountedRef.current) return
       // `in` narrows the result here, where this package compiles without strict null checks.
@@ -217,16 +190,13 @@ export function useQbitSendPlanReviewScreenLogic(): QbitSendPlanReviewScreenLogi
       }
     } catch (failure) {
       // The start may have gone through before its answer was lost.
-      if (startAsked) {
-        const answer: unknown = await wallet.getQbitSendPlan().catch(() => undefined)
-        if (!mountedRef.current) return
-        if (qbitSendPlanStartedBy(readQbitSendPlanView(answer), review, revised)) {
-          started = true
-          nav.replace('QbitSendPlanScreen')
-          return
-        }
-      }
+      const answer: unknown = await wallet.getQbitSendPlan().catch(() => undefined)
       if (!mountedRef.current) return
+      if (qbitSendPlanStartedBy(readQbitSendPlanView(answer), review, revised)) {
+        started = true
+        nav.replace('QbitSendPlanScreen')
+        return
+      }
       setError(qbitSendPlanErrorMessage(failure, t('unknown_error')))
     } finally {
       tools.showLoading(false)
@@ -323,14 +293,11 @@ export function useQbitSendPlanReviewScreenLogic(): QbitSendPlanReviewScreenLogi
     ]),
     note: t('send_plan_review_note'),
     revision,
-    restoredFloorRisk: risk,
-    riskAccepted,
-    onRiskAcceptedChange: setRiskAccepted,
     unusableText,
     planOpenText: planOpen ? t('send_plan_already_open') : '',
     error,
     confirming,
-    canConfirm: usable && !planOpen && !confirming && (!risk || riskAccepted),
+    canConfirm: usable && !planOpen && !confirming,
     onClickReject,
     onClickConfirm,
     onClickViewPlan,

@@ -39,10 +39,12 @@ export interface QbitRecoveryMigrationSummary {
  */
 export interface QbitRecoveryState {
   status: QbitRecoveryLifecycleStatus
+  /** As a release before 1.0.14 recorded it; nothing sets it any more. */
   acknowledgement: QbitRecoveryAcknowledgement
   /**
-   * The user permanently dismissed the home-screen recovery warning after
-   * acknowledging continued use; the UI keeps the migration/archive cards.
+   * Recorded by a release before 1.0.14 when the user dismissed its
+   * home-screen recovery warning, which no longer exists; nothing sets it
+   * any more.
    */
   warningDismissed?: boolean
   counterConfidence: 'local' | 'chain-floor-only'

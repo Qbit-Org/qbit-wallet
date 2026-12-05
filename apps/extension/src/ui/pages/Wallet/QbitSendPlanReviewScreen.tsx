@@ -1,7 +1,6 @@
 import { CSSProperties } from 'react';
 
 import { Button, Card, Column, Content, Footer, Header, Layout, Row, Text } from '@/ui/components';
-import { QbitRestoredFloorWarning } from '@/ui/components/QbitRestoredFloorWarning';
 import { colors } from '@/ui/theme/colors';
 import { useQbitSendPlanReviewScreenLogic } from '@qbit/wallet-state';
 
@@ -57,9 +56,6 @@ export default function QbitSendPlanReviewScreen() {
     budget,
     note,
     revision,
-    restoredFloorRisk,
-    riskAccepted,
-    onRiskAcceptedChange,
     unusableText,
     planOpenText,
     error,
@@ -110,10 +106,6 @@ export default function QbitSendPlanReviewScreen() {
           </Card>
 
           <Text text={note} size="xs" color="textDim" data-testid="qbit-send-plan-review-note" />
-
-          {restoredFloorRisk ? (
-            <QbitRestoredFloorWarning risk={restoredFloorRisk} checked={riskAccepted} onChange={onRiskAcceptedChange} />
-          ) : null}
 
           {unusableText ? <Text text={unusableText} color="error" data-testid="qbit-send-plan-review-stale" /> : null}
 

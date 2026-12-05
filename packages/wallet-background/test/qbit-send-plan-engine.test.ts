@@ -2016,8 +2016,7 @@ describe('state: one advance at a time, the newest state wins, revisions only gr
   }
 
   for (const finishing of ['first', 'last'] as const) {
-    it(`keeps the newest of two overlapping prepares, the earlier finishing ${finishing}, and lets go of the other’s batch and challenge`, async () => {
-      world.keyring.restoredFloor = true
+    it(`keeps the newest of two overlapping prepares, the earlier finishing ${finishing}, and lets go of the other’s batch`, async () => {
       world.fund(250, 100_000)
       await world.open()
       const held = holdBatchOpenings()
@@ -2039,18 +2038,12 @@ describe('state: one advance at a time, the newest state wins, revisions only gr
         first = await earlier
       }
       if (!first.ok || !second.ok) throw new Error('prepare refused')
-      // One batch and one challenge: the newest review's.
+      // One batch: the newest review's.
       expect(world.keyring.batches.size).toBe(1)
-      expect([...world.keyring.challenges.keys()]).toEqual([
-        second.review.signatureBudget.restoredFloorRisk!.challengeId,
-      ])
       expect(await world.wallet.startQbitSendPlan(first.review.draftId)).toEqual({
         ok: false,
         reason: 'draft_expired',
       })
-      await world.wallet.confirmQbitRestoredFloorSigning(
-        second.review.signatureBudget.restoredFloorRisk!.challengeId
-      )
       expect(await world.wallet.startQbitSendPlan(second.review.draftId)).toMatchObject({
         ok: true,
       })
@@ -2059,30 +2052,27 @@ describe('state: one advance at a time, the newest state wins, revisions only gr
     })
   }
 
-  it('gives a second start of a draft the first one’s outcome while the first waits for its first signature', async () => {
-    world.keyring.restoredFloor = true
+  it('gives a second start of a draft the first one’s outcome while the first writes the plan', async () => {
     world.fund(250, 100_000)
     await world.open()
     const review = await world.review({ target: { kind: 'everything' } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    // The first signature waits, and with it the first start, which took
-    // the draft out of the drafts kept.
+    // The first start's write waits, and with it the first start.
+    const set = world.storage.set.bind(world.storage)
     let release: () => void = () => undefined
     const gate = new Promise<void>(resolve => (release = resolve))
     let arrived: () => void = () => undefined
-    const signing = new Promise<void>(resolve => (arrived = resolve))
-    const sign = world.keyring.signP2mrPsbtWithCounter
-    vi.mocked(keyringService.signP2mrPsbtWithCounter).mockImplementationOnce((async (
-      ...args: Parameters<typeof sign>
-    ) => {
-      arrived()
-      await gate
-      return sign(...args)
-    }) as never)
+    const writing = new Promise<void>(resolve => (arrived = resolve))
+    let held = false
+    world.storage.set = async (key, value) => {
+      if (!held) {
+        held = true
+        arrived()
+        await gate
+      }
+      return set(key, value)
+    }
     const first = world.wallet.startQbitSendPlan(review.draftId)
-    await signing
+    await writing
     const second = world.wallet.startQbitSendPlan(review.draftId)
     release()
     const [one, two] = await Promise.all([first, second])
@@ -2559,7 +2549,6 @@ describe('replan', () => {
       expect(world.storedPlans()).toEqual([])
       expect((await world.planHeld()).size).toBe(0)
       expect(world.keyring.batches.size).toBe(0)
-      expect(world.keyring.challenges.size).toBe(0)
       world.assertRecipientGuarantees(undefined)
     }
   )
@@ -2824,229 +2813,9 @@ describe('replan', () => {
     })
     world.assertRecipientGuarantees(amount)
   })
-
-  /**
-   * A restored-floor key's plan paused `merge_refused` with its first merge
-   * sent, and a replan of it reviewed, whose challenge the page has not
-   * confirmed.
-   */
-  async function unconfirmedReplan(amount: number) {
-    world.keyring.restoredFloor = true
-    const count = 400
-    const outpoints = world.fund(count, index => 100_000 + index)
-    await world.open()
-    world.refuseSpending.add(outpoints[count - 150]!)
-    const first = await world.review({ target: { kind: 'amount', amount } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      first.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    expect(await world.wallet.startQbitSendPlan(first.draftId)).toMatchObject({ ok: true })
-    await world.settle()
-    await world.tick()
-    await world.tick()
-    const paused = (await world.plan())!
-    expect(paused).toMatchObject({ phase: 'paused', pause: { reason: 'merge_refused' } })
-    expect(paused.steps.map(step => step.status)).toEqual(['broadcast', 'planned', 'planned'])
-    world.refuseSpending.clear()
-    const stored = qbitSendPlanStore.get(paused.id)!
-    const held = await world.planHeld()
-    expect(held.has(`${stored.steps[0]!.txid}:0`)).toBe(true)
-    const review = await world.review({
-      target: { kind: 'amount', amount },
-      revise: { planId: paused.id, kind: 'replan' },
-    })
-    expect(review.signatureBudget.restoredFloorRisk).toBeDefined()
-    return { paused, stored, held, review }
-  }
-
-  it('ends a replan’s review when its challenge expires, leaving the plan as it was', async () => {
-    const { paused, stored, held, review } = await unconfirmedReplan(22_000_000)
-    const challengeId = review.signatureBudget.restoredFloorRisk!.challengeId
-    expect(review.expiresAt).toBeLessThanOrEqual(
-      world.keyring.challenges.get(challengeId)!.expiresAt
-    )
-    expect(review.expiresAt).toBeLessThan(Date.now() + QBIT_SEND_PLAN_DRAFT_TTL_MS)
-    vi.setSystemTime(review.expiresAt + 1)
-    world.timers.runDue()
-    expect(world.keyring.challenges.has(challengeId)).toBe(false)
-    expect(await world.wallet.startQbitSendPlan(review.draftId)).toEqual({
-      ok: false,
-      reason: 'draft_expired',
-    })
-    await world.settle()
-    expect(qbitSendPlanStore.get(paused.id)!.steps).toEqual(stored.steps)
-    expect(await world.planHeld()).toEqual(held)
-  })
-
-  it('writes the plan back as it was when a replan’s challenge is not confirmed, and starts the same draft once it is', async () => {
-    const amount = 22_000_000
-    const { paused, stored, held, review } = await unconfirmedReplan(amount)
-    const refused = await world.wallet.startQbitSendPlan(review.draftId).catch(error => error)
-    expect(refused).toMatchObject({ code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED' })
-    await world.settle()
-
-    // The plan it would have replaced is back as it was: its record (a newer
-    // revision of the same content), its holds and its pause.
-    const after = qbitSendPlanStore.get(paused.id)!
-    expect(after.revision).toBeGreaterThan(stored.revision)
-    const content = (record: typeof after) => {
-      const { revision: _revision, updatedAt: _updatedAt, ...rest } = record
-      return rest
-    }
-    expect(content(after)).toEqual(content(stored))
-    expect(await world.planHeld()).toEqual(held)
-    const view = (await world.plan())!
-    expect(view).toMatchObject({
-      id: paused.id,
-      phase: 'paused',
-      pause: { reason: 'merge_refused' },
-      actions: ['replan', 'cancel'],
-    })
-    expect(view.revision).toBeGreaterThan(paused.revision)
-    expect(world.keyring.signed.filter(txid => txid === review.payment.txid)).toEqual([])
-
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    expect(await world.wallet.startQbitSendPlan(review.draftId)).toMatchObject({ ok: true })
-    await world.settle()
-    for (let block = 0; block < 4 && (await world.plan())?.phase !== 'completed'; block++) {
-      world.mine()
-      await world.tick()
-    }
-    expect(await world.plan()).toMatchObject({ phase: 'completed', amount })
-    world.assertRecipientGuarantees(amount)
-  })
-
-  it('keeps the replan stored and unauthorised, holding what it needs, when the plan it replaced cannot be written back', async () => {
-    const { paused, stored, review } = await unconfirmedReplan(22_000_000)
-    // The swap's write goes through; the write that would undo it fails.
-    const set = world.storage.set.bind(world.storage)
-    let writes = 0
-    world.storage.set = async (key, value) => {
-      writes += 1
-      if (writes === 2) throw new Error('QUOTA_BYTES quota exceeded')
-      return set(key, value)
-    }
-    const signed = world.keyring.signed.length
-    const refused = await world.wallet.startQbitSendPlan(review.draftId).catch(error => error)
-    expect(refused).toMatchObject({ code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED' })
-    await world.settle()
-    // The replan is what is stored, and it waits for the user.
-    expect(world.storedPlans()).toMatchObject([{ id: paused.id, phase: 'paused' }])
-    expect(qbitSendPlanStore.get(paused.id)!.steps.at(-1)!.txid).toBe(review.payment.txid)
-    expect(await world.plan()).toMatchObject({ pause: { reason: 'interrupted' } })
-    expect(world.keyring.signed).toHaveLength(signed)
-    // The draft went with the plan it was for.
-    expect(await world.wallet.startQbitSendPlan(review.draftId)).toEqual({
-      ok: false,
-      reason: 'draft_expired',
-    })
-    // No undo is possible any more: the replan holds what it needs, the
-    // inputs of the merge it carries included, as a restart holds it, and
-    // nothing of the plan it replaced besides, such as the carried merge's
-    // output, which that plan's payment spent and the replan does not.
-    const now = await world.planHeld()
-    const carried = stored.steps[0]!
-    expect(carried.inputs.every(input => now.has(`${input.txid}:${input.vout}`))).toBe(true)
-    expect(now.has(`${carried.txid}:0`)).toBe(false)
-    await world.restart()
-    expect(await world.planHeld()).toEqual(now)
-  })
-
-  it('writes the plan back as it was when a lock cuts a replan’s first signature short, the start writing nothing in between', async () => {
-    const { paused, stored, held, review } = await unconfirmedReplan(22_000_000)
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    // The wallet locks while the first signature waits to begin, the
-    // page's challenge already taken for it.
-    let release: () => void = () => undefined
-    const gate = new Promise<void>(resolve => (release = resolve))
-    let arrive: () => void = () => undefined
-    const reached = new Promise<void>(resolve => (arrive = resolve))
-    const sign = world.keyring.signP2mrPsbtWithCounter
-    vi.mocked(keyringService.signP2mrPsbtWithCounter).mockImplementationOnce((async (
-      ...args: Parameters<typeof sign>
-    ) => {
-      arrive()
-      await gate
-      return sign(...args)
-    }) as never)
-    const signed = world.keyring.signed.length
-    const writes: string[] = []
-    const set = world.storage.set.bind(world.storage)
-    world.storage.set = async (key, value) => {
-      const document = value as { plans: { phase: string; pause?: { reason: string } }[] }
-      writes.push(`${document.plans[0]?.phase}:${document.plans[0]?.pause?.reason ?? ''}`)
-      return set(key, value)
-    }
-    const starting = world.wallet.startQbitSendPlan(review.draftId)
-    await reached
-    await world.wallet.lockWallet()
-    release()
-    expect(await starting).toEqual({ ok: false, reason: 'draft_expired' })
-    await world.settle()
-
-    // The replan was never paused for the lock: the one write after the
-    // swap's is the plan it replaced, written back as it was.
-    expect(writes).toEqual(['signing:', 'paused:merge_refused'])
-    const after = qbitSendPlanStore.get(paused.id)!
-    const content = (record: typeof after) => {
-      const { revision: _revision, updatedAt: _updatedAt, ...rest } = record
-      return rest
-    }
-    expect(content(after)).toEqual(content(stored))
-    expect(await world.planHeld()).toEqual(held)
-    expect(world.keyring.signed).toHaveLength(signed)
-    expect(world.keyring.challenges.size).toBe(0)
-    await world.unlock()
-    expect(await world.plan()).toMatchObject({
-      id: paused.id,
-      phase: 'paused',
-      pause: { reason: 'merge_refused' },
-      actions: ['replan', 'cancel'],
-    })
-    world.assertRecipientGuarantees(undefined)
-  })
 })
 
-describe('restored-floor keys', () => {
-  it('ends a review when the restored-floor challenge it carries expires, with its draft, batch and challenge', async () => {
-    world.keyring.restoredFloor = true
-    world.fund(250, 100_000)
-    await world.open()
-    const review = await world.review({ target: { kind: 'everything' } })
-    const challengeId = review.signatureBudget.restoredFloorRisk!.challengeId
-    // The review states the earlier end: the challenge's, not the draft's.
-    const challengeEnd = world.keyring.challenges.get(challengeId)!.expiresAt
-    expect(review.expiresAt).toBe(T0 + QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS)
-    expect(review.expiresAt).toBeLessThanOrEqual(challengeEnd)
-    expect(review.expiresAt).toBeLessThan(T0 + QBIT_SEND_PLAN_DRAFT_TTL_MS)
-
-    // Then the draft goes, and its batch and challenge with it: Confirm
-    // could only fail from here on, so the page reviews again.
-    vi.setSystemTime(review.expiresAt + 1)
-    world.timers.runDue()
-    expect(world.keyring.batches.size).toBe(0)
-    expect(world.keyring.challenges.size).toBe(0)
-    await expect(world.wallet.confirmQbitRestoredFloorSigning(challengeId)).rejects.toMatchObject({
-      code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED',
-    })
-    expect(await world.wallet.startQbitSendPlan(review.draftId)).toEqual({
-      ok: false,
-      reason: 'draft_expired',
-    })
-    expect(world.storedPlans()).toEqual([])
-
-    const again = await world.review({ target: { kind: 'everything' } })
-    expect(again.expiresAt).toBe(Date.now() + QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS)
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      again.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    expect(await world.wallet.startQbitSendPlan(again.draftId)).toMatchObject({ ok: true })
-  })
-
+describe('a plan’s review', () => {
   it('keeps a review that carries no challenge for the draft’s own life', async () => {
     world.fund(250, 100_000)
     await world.open()
@@ -3057,203 +2826,14 @@ describe('restored-floor keys', () => {
     world.timers.runDue()
     expect(await world.wallet.startQbitSendPlan(review.draftId)).toMatchObject({ ok: true })
   })
-
-  it('signs a plan through on the page’s one confirmation, the engine confirming each later challenge just before its signature', async () => {
-    world.keyring.restoredFloor = true
-    world.fund(250, 100_000)
-    await world.open()
-    const review = await world.review({ target: { kind: 'everything' } })
-    const challengeId = review.signatureBudget.restoredFloorRisk!.challengeId
-    // Every other challenge of the preparation is released at once.
-    expect([...world.keyring.challenges.keys()]).toEqual([challengeId])
-    let mostAtOnce = 0
-    world.keyring.beforeInput = () => {
-      mostAtOnce = Math.max(mostAtOnce, world.keyring.challenges.size)
-    }
-    await world.wallet.confirmQbitRestoredFloorSigning(challengeId)
-    const started = await world.wallet.startQbitSendPlan(review.draftId)
-    expect(started.ok).toBe(true)
-    await world.settle()
-    expect(world.keyring.signed).toHaveLength(3)
-    expect(world.keyring.confirmations).toHaveLength(3)
-    expect(world.keyring.confirmations[0]).toBe(challengeId)
-    expect(mostAtOnce).toBeLessThanOrEqual(1)
-    expect(world.keyring.challenges.size).toBe(0)
-    world.mine()
-    await world.tick()
-    expect(await world.plan()).toMatchObject({ phase: 'completed' })
-  })
-
-  it('refuses to start, with the keyring’s code, until the page confirmed the challenge, and keeps the draft', async () => {
-    world.keyring.restoredFloor = true
-    world.fund(250, 100_000)
-    await world.open()
-    const review = await world.review({ target: { kind: 'everything' } })
-
-    const refused = await world.wallet.startQbitSendPlan(review.draftId).catch(error => error)
-    expect(refused).toMatchObject({ code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED' })
-    await world.settle()
-    expect(world.keyring.signed).toEqual([])
-    expect(world.keyring.confirmations).toEqual([])
-    expect(world.storedPlans()).toEqual([])
-    expect((await world.planHeld()).size).toBe(0)
-
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    const second = await world.wallet.startQbitSendPlan(review.draftId)
-    expect(second).toMatchObject({ ok: true })
-    await world.settle()
-    expect(world.keyring.signed).toHaveLength(3)
-  })
-
-  it('reports the keyring’s refusal when undoing the start cannot delete the plan, and deletes it on a later advance', async () => {
-    world.keyring.restoredFloor = true
-    world.fund(250, 100_000)
-    await world.open()
-    const review = await world.review({ target: { kind: 'everything' } })
-    // Storage refuses every write from the first signature on, until the
-    // test lets it write again.
-    const set = world.storage.set.bind(world.storage)
-    let failing = false
-    world.storage.set = async (key, value) => {
-      if (failing) throw new Error('QUOTA_BYTES quota exceeded')
-      return set(key, value)
-    }
-    const sign = world.keyring.signP2mrPsbtWithCounter
-    vi.mocked(keyringService.signP2mrPsbtWithCounter).mockImplementation(((
-      ...args: Parameters<typeof sign>
-    ) => {
-      failing = true
-      return sign(...args)
-    }) as never)
-    const refused = await world.wallet.startQbitSendPlan(review.draftId).catch(error => error)
-    expect(refused).toMatchObject({ code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED' })
-    vi.mocked(keyringService.signP2mrPsbtWithCounter).mockImplementation(sign as never)
-    await world.settle()
-    await world.tick()
-    // Still stored, nothing signed, and still holding what it held.
-    expect(world.storedPlans()).toHaveLength(1)
-    expect(world.keyring.signed).toEqual([])
-    expect((await world.planHeld()).size).toBeGreaterThan(0)
-
-    // Once storage writes again, the next advance deletes it, then lets go
-    // of its holds.
-    failing = false
-    await world.tick()
-    expect(world.storedPlans()).toEqual([])
-    expect((await world.planHeld()).size).toBe(0)
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    expect(await world.wallet.startQbitSendPlan(review.draftId)).toMatchObject({ ok: true })
-    await world.settle()
-    expect(await world.plan()).toMatchObject({ phase: 'waiting' })
-  })
-
-  it('starts a draft again under a plan id of its own, so no page sees a revision go back', async () => {
-    world.keyring.restoredFloor = true
-    world.fund(250, 100_000)
-    await world.open()
-    const review = await world.review({ target: { kind: 'everything' } })
-    await world.wallet.startQbitSendPlan(review.draftId).catch(error => error)
-    await world.settle()
-    const undone = world.events.map(event => event.planId)
-    expect(undone.length).toBeGreaterThan(0)
-
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    const second = await world.wallet.startQbitSendPlan(review.draftId)
-    if (!second.ok) throw new Error('not started')
-    expect(undone).not.toContain(second.plan.id)
-    await world.settle()
-    // Of each plan id, every announcement passes the one before it.
-    const byPlan = new Map<string, number[]>()
-    for (const { planId, revision } of world.events) {
-      byPlan.set(planId, [...(byPlan.get(planId) ?? []), revision])
-    }
-    for (const revisions of byPlan.values()) {
-      revisions.slice(1).forEach((revision, index) => {
-        expect(revision).toBeGreaterThan(revisions[index]!)
-      })
-    }
-    expect(await world.plan()).toMatchObject({ id: second.plan.id, phase: 'waiting' })
-  })
-
-  it('confirms and signs nothing after a restart until the user continues', async () => {
-    world.keyring.restoredFloor = true
-    world.fund(250, 100_000)
-    await world.open()
-    const review = await world.review({ target: { kind: 'everything' } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    const reached = hangSigning(2, 10)
-    await world.wallet.startQbitSendPlan(review.draftId)
-    await reached
-    await world.restart()
-    world.keyring.beforeInput = undefined
-    world.keyring.unlock()
-    const confirmed = world.keyring.confirmations.length
-    const signed = world.keyring.signed.length
-    await world.tick()
-    await world.tick()
-    const plan = (await world.plan())!
-    expect(plan).toMatchObject({ phase: 'paused', pause: { reason: 'interrupted' } })
-    expect(world.keyring.confirmations).toHaveLength(confirmed)
-    expect(world.keyring.signed).toHaveLength(signed)
-
-    await world.wallet.continueQbitSendPlan(plan.id, world.shownTerms(plan.id))
-    await world.settle()
-    expect(await world.plan()).toMatchObject({ phase: 'waiting' })
-    expect(world.keyring.confirmations.length).toBe(confirmed + 2)
-  })
-
-  it('leaves no confirmed challenge behind when the wallet locks in the middle of the plan', async () => {
-    world.keyring.restoredFloor = true
-    world.fund(250, 100_000)
-    await world.open()
-    const review = await world.review({ target: { kind: 'everything' } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    let signings = 0
-    world.keyring.beforeInput = (_txid, index) => {
-      if (index === 0) signings += 1
-      if (signings === 2 && index === 40) void world.wallet.lockWallet()
-    }
-    await world.wallet.startQbitSendPlan(review.draftId)
-    await world.settle()
-    world.keyring.beforeInput = undefined
-    expect(await world.plan()).toMatchObject({ phase: 'paused', pause: { reason: 'locked' } })
-    expect(world.keyring.challenges.size).toBe(0)
-
-    await world.unlock()
-    expect(await world.plan()).toMatchObject({ phase: 'waiting' })
-    expect(world.keyring.challenges.size).toBe(0)
-  })
 })
 
-describe('a start that stops before its first signature (restored-floor keys)', () => {
-  /**
-   * A restored-floor key's reviewed plan, its challenge confirmed (an
-   * ordinary key's, with `restoredFloor` false), and `during` run while
-   * start writes it.
-   */
-  async function confirmedReview(
-    during: () => Promise<void> | void,
-    { restoredFloor = true }: { restoredFloor?: boolean } = {}
-  ) {
-    world.keyring.restoredFloor = restoredFloor
+describe('a start that stops before its first signature', () => {
+  /** A reviewed plan, and `during` run while start writes it. */
+  async function reviewWrittenWith(during: () => Promise<void> | void) {
     world.fund(250, 100_000)
     await world.open()
     const review = await world.review({ target: { kind: 'everything' } })
-    if (restoredFloor) {
-      await world.wallet.confirmQbitRestoredFloorSigning(
-        review.signatureBudget.restoredFloorRisk!.challengeId
-      )
-    }
     const set = world.storage.set.bind(world.storage)
     let first = true
     world.storage.set = async (key, value) => {
@@ -3278,69 +2858,8 @@ describe('a start that stops before its first signature (restored-floor keys)', 
     return started
   }
 
-  /** What a start that was undone must leave: no plan, nothing held, signed or confirmed by the engine. */
-  async function assertStartUndone(review: { draftId: string }, confirmations: string[]) {
-    expect(world.storedPlans()).toEqual([])
-    expect((await world.planHeld()).size).toBe(0)
-    expect(world.keyring.signed).toEqual([])
-    expect(world.keyring.confirmations).toEqual(confirmations)
-    expect(world.keyring.batches.size).toBe(0)
-    expect(world.keyring.challenges.size).toBe(0)
-    expect(await world.wallet.startQbitSendPlan(review.draftId)).toEqual({
-      ok: false,
-      reason: 'draft_expired',
-    })
-  }
-
-  it('undoes a restored-floor start the wallet locked under: its draft and the confirmed challenge went before the first signature could check it', async () => {
-    const review = await confirmedReview(() => world.wallet.lockWallet())
-    const challengeId = review.signatureBudget.restoredFloorRisk!.challengeId
-    expect(await startReturning(review.draftId)).toEqual({ ok: false, reason: 'draft_expired' })
-    await assertStartUndone(review, [challengeId])
-    // Nothing is left to go on after the unlock.
-    await world.unlock()
-    await world.tick()
-    expect(await world.plan()).toBeNull()
-    await assertStartUndone(review, [challengeId])
-    world.assertRecipientGuarantees(undefined)
-  })
-
-  it('undoes a restored-floor start whose draft expired while the start wrote it, letting go of its batch and challenge', async () => {
-    let expiresAt = 0
-    const review = await confirmedReview(() => {
-      vi.setSystemTime(expiresAt + 1)
-      world.timers.runDue()
-    })
-    expiresAt = review.expiresAt
-    const challengeId = review.signatureBudget.restoredFloorRisk!.challengeId
-    expect(await startReturning(review.draftId)).toEqual({ ok: false, reason: 'draft_expired' })
-    await assertStartUndone(review, [challengeId])
-    await world.tick()
-    expect(world.keyring.signed).toEqual([])
-    world.assertRecipientGuarantees(undefined)
-  })
-
-  it('undoes a restored-floor start when a lock lets go of the page’s challenge before the first signature checked it', async () => {
-    const review = await confirmedReview(() => undefined)
-    const challengeId = review.signatureBudget.restoredFloorRisk!.challengeId
-    // The wallet locks once the plan is stored and set going, just before
-    // its first signature.
-    const guard = guardHolder.guard as QbitSendGuardService
-    const assertNoOverlap = guard.assertNoOverlap.bind(guard)
-    vi.spyOn(guard, 'assertNoOverlap').mockImplementationOnce(async (...args) => {
-      await world.wallet.lockWallet()
-      return assertNoOverlap(...args)
-    })
-    expect(await startReturning(review.draftId)).toEqual({ ok: false, reason: 'draft_expired' })
-    await world.unlock()
-    await world.tick()
-    expect(await world.plan()).toBeNull()
-    await assertStartUndone(review, [challengeId])
-    world.assertRecipientGuarantees(undefined)
-  })
-
   it('returns an ordinary key’s start the wallet locked under, and the plan goes on after the unlock', async () => {
-    const review = await confirmedReview(() => world.wallet.lockWallet(), { restoredFloor: false })
+    const review = await reviewWrittenWith(() => world.wallet.lockWallet())
     // The lock let go of the draft and its batch: the plan pauses, and
     // opens a batch of its own after the unlock.
     expect(await startReturning(review.draftId)).toMatchObject({ ok: true })
@@ -3356,7 +2875,7 @@ describe('a start that stops before its first signature (restored-floor keys)', 
   })
 
   it('returns a start whose network changed under it, and signs once the network is back', async () => {
-    const review = await confirmedReview(() => {
+    const review = await reviewWrittenWith(() => {
       vi.mocked(preferenceService.getChainType).mockReturnValue(ChainType.QBIT_TESTNET4)
     })
     const started = await startReturning(review.draftId)
@@ -3373,13 +2892,9 @@ describe('a start that stops before its first signature (restored-floor keys)', 
   })
 
   it('returns a start whose plan was cancelled before its first signature', async () => {
-    world.keyring.restoredFloor = true
     world.fund(250, 100_000)
     await world.open()
     const review = await world.review({ target: { kind: 'everything' } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
     // The first signature waits; meanwhile another page cancels the plan.
     let release: () => void = () => undefined
     const gate = new Promise<void>(resolve => (release = resolve))
@@ -3405,203 +2920,6 @@ describe('a start that stops before its first signature (restored-floor keys)', 
     expect(world.storedPlans()).toEqual([])
     expect((await world.planHeld()).size).toBe(0)
     expect(world.keyring.signed).toEqual([])
-    world.assertRecipientGuarantees(undefined)
-  })
-})
-
-describe('a cancel that lands during a revision’s first signature (restored-floor keys)', () => {
-  // A revision's start waits for its first signature, made under the
-  // challenge the page confirmed. Another page's cancel stops that signing
-  // and writes the plan cancelling; the start, finding its challenge gone,
-  // would undo itself: an undo writes back the plan the revision replaced
-  // only over the very record the start wrote, so the cancel stands.
-
-  /** The keyring's next signing waits until `release`; `reached` resolves once it was asked for. */
-  function holdNextSigning(): { reached: Promise<void>; release: () => void } {
-    let release: () => void = () => undefined
-    const gate = new Promise<void>(resolve => (release = resolve))
-    let arrive: () => void = () => undefined
-    const reached = new Promise<void>(resolve => (arrive = resolve))
-    const sign = world.keyring.signP2mrPsbtWithCounter
-    vi.mocked(keyringService.signP2mrPsbtWithCounter).mockImplementationOnce((async (
-      ...args: Parameters<typeof sign>
-    ) => {
-      arrive()
-      await gate
-      return sign(...args)
-    }) as never)
-    return { reached, release }
-  }
-
-  /**
-   * Start `draftId`, its challenge confirmed, and cancel plan `planId` from
-   * another page while the start's first signature waits; then let the
-   * signing go on.
-   */
-  async function cancelDuringFirstSignature(
-    review: { draftId: string; signatureBudget: { restoredFloorRisk?: { challengeId: string } } },
-    planId: string
-  ) {
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    const signing = holdNextSigning()
-    const starting = world.wallet.startQbitSendPlan(review.draftId)
-    await signing.reached
-    const cancelled = await world.wallet.cancelQbitSendPlan(planId)
-    signing.release()
-    const started = await starting
-    await world.settle()
-    return { started, cancelled }
-  }
-
-  /** The outpoint keys of what a cancelling plan's carried merges spend. */
-  function carriedInputs(planId: string): string[] {
-    return (qbitSendPlanStore.get(planId)!.carried ?? [])
-      .flatMap(item => item.inputs.map(input => `${input.txid}:${input.vout}`))
-      .sort()
-  }
-
-  it('keeps the cancel of a replan carrying a merge of unknown outcome: the plan it replaced is not written back', async () => {
-    world.keyring.restoredFloor = true
-    const amount = 22_000_000
-    const outpoints = world.fund(400, index => 100_000 + index)
-    await world.open()
-    // Ranked by value, the first merge spends the 106 largest outputs and
-    // the second the next 106: the first goes out without a verdict, the
-    // explorer never taking it, and the second is refused every time.
-    world.refuseSpending.add(outpoints[250]!)
-    world.explorer.failures.push(request =>
-      isBroadcast(request) ? { status: 502, body: 'bad gateway', afterAccepting: false } : undefined
-    )
-    const review = await world.review({ target: { kind: 'amount', amount } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    const started = await world.wallet.startQbitSendPlan(review.draftId)
-    if (!started.ok) throw new Error('not started')
-    await world.settle()
-    await world.tick()
-    await world.tick()
-    world.explorer.failures.length = 0
-    world.refuseSpending.clear()
-    const planId = started.plan.id
-    expect(await world.plan()).toMatchObject({
-      phase: 'paused',
-      pause: { reason: 'merge_refused' },
-    })
-    expect(world.storedStatuses()).toEqual(['unknown', 'planned', 'planned'])
-    const replaced = qbitSendPlanStore.get(planId)!
-
-    const replan = await world.review({
-      target: { kind: 'amount', amount },
-      revise: { planId, kind: 'replan' },
-    })
-    expect(replan.signatureBudget.restoredFloorRisk).toBeDefined()
-    const signed = world.keyring.signed.length
-    const pushed = world.pushed.length
-    const { started: outcome, cancelled } = await cancelDuringFirstSignature(replan, planId)
-
-    expect(cancelled).toMatchObject({ id: planId, phase: 'cancelling' })
-    expect(outcome).toEqual({ ok: false, reason: 'draft_expired' })
-    const cancelling = qbitSendPlanStore.get(planId)!
-    expect(cancelling.phase).toBe('cancelling')
-    expect(cancelling.steps.map(step => step.txid)).not.toEqual(
-      replaced.steps.map(step => step.txid)
-    )
-    expect(cancelling.carried).toEqual([
-      expect.objectContaining({ txid: replaced.steps[0]!.txid, status: 'unknown' }),
-    ])
-    // The cancel's holds: the inputs of the carried merge, nothing else.
-    expect([...(await world.planHeld())].sort()).toEqual(carriedInputs(planId))
-    expect(world.keyring.challenges.size).toBe(0)
-    expect(world.keyring.batches.size).toBe(0)
-
-    // The carried merge is proven absent: the plan is gone.
-    await world.tick()
-    await world.tick(QBIT_RECENT_SPEND_GONE_GRACE_MS)
-    await world.tick()
-    expect(world.storedPlans()).toEqual([])
-    expect((await world.planHeld()).size).toBe(0)
-    expect(world.keyring.signed).toHaveLength(signed)
-    expect(world.pushed).toHaveLength(pushed)
-    world.assertRecipientGuarantees(undefined)
-  })
-
-  it('keeps the cancel of a raise carrying a merge of unknown outcome: the plan it replaced does not go on to pay', async () => {
-    world.keyring.restoredFloor = true
-    const amount = 120_000_000
-    const funded = world.fund(150, 1_000_000)
-    await world.open()
-    world.explorer.acceptReplacements = true
-    const review = await world.review({ target: { kind: 'amount', amount } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    const started = await world.wallet.startQbitSendPlan(review.draftId)
-    if (!started.ok) throw new Error('not started')
-    await world.settle()
-    const planId = started.plan.id
-    expect(world.storedStatuses()).toEqual(['broadcast', 'signed'])
-    // The merge stays unconfirmed for long.
-    await world.tick(31 * 60_000)
-    // The plan carries a merge an earlier version of it sent, whose outcome
-    // is unknown and which the explorer never answers for.
-    const document = JSON.parse(world.storage.values.get(QBIT_SEND_PLAN_STORE_KEY)!)
-    const spent = new Set(
-      (document.plans[0].steps as { inputs: { txid: string; vout: number }[] }[]).flatMap(step =>
-        step.inputs.map(input => `${input.txid}:${input.vout}`)
-      )
-    )
-    const free = funded.find(outpoint => !spent.has(outpoint))!
-    const [freeTxid, freeVout] = free.split(':')
-    const carried = fakeTxid(9_996, 5)
-    document.plans[0].carried = [
-      {
-        txid: carried,
-        inputs: [{ txid: freeTxid, vout: Number(freeVout), satoshis: 1_000_000 }],
-        fee: 10_000,
-        status: 'unknown',
-      },
-    ]
-    world.storage.values.set(QBIT_SEND_PLAN_STORE_KEY, JSON.stringify(document))
-    world.explorer.failures.push(request =>
-      isLookup(request) && request.path.includes(carried)
-        ? { status: 400, body: 'lookup refused' }
-        : undefined
-    )
-    await world.restart()
-    await world.unlock()
-    expect(await world.plan()).toMatchObject({
-      phase: 'waiting',
-      actions: ['raise_merge_fee', 'cancel'],
-    })
-
-    const prepared = await world.prepare({
-      target: { kind: 'amount', amount },
-      feeRate: 2,
-      revise: { planId, kind: 'raise_merge_fee' },
-    })
-    if (!prepared.ok) throw new Error(`raise refused: ${prepared.reason}`)
-    expect(prepared.review.signatureBudget.restoredFloorRisk).toBeDefined()
-    const signed = world.keyring.signed.length
-    const { started: outcome, cancelled } = await cancelDuringFirstSignature(
-      prepared.review,
-      planId
-    )
-
-    expect(cancelled).toMatchObject({ id: planId, phase: 'cancelling' })
-    expect(outcome).toEqual({ ok: false, reason: 'draft_expired' })
-    expect(qbitSendPlanStore.get(planId)!.phase).toBe('cancelling')
-    expect([...(await world.planHeld())].sort()).toEqual(carriedInputs(planId))
-    // The merge confirms: the plan the raise replaced, had it been written
-    // back, would send its signed payment now.
-    world.mine()
-    await world.tick()
-    await world.tick()
-    expect(qbitSendPlanStore.get(planId)?.phase).toBe('cancelling')
-    expect(world.pushed).not.toContain(started.plan.paymentTxid)
-    expect(world.keyring.signed).toHaveLength(signed)
     world.assertRecipientGuarantees(undefined)
   })
 })

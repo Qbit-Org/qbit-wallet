@@ -69,9 +69,6 @@ export function useSignMessageLogic(props: SignMessageProps) {
   const [signedStates, setSignedStates] = useState<SignState[]>(
     toSignMessages.map(() => SignState.PENDING)
   )
-  const hasRestoredFloorRisk = toSignMessages.some(
-    toSignMessage => toSignMessage.signatureBudget?.restoredFloorRisk
-  )
 
   const isMultipleViewMode = toSignMessages.length > 1
   const [allowQuickMultiSign, setAllowQuickMultiSign] = useState(false)
@@ -84,7 +81,6 @@ export function useSignMessageLogic(props: SignMessageProps) {
       websiteCheckStatus !== 'clear' ||
       !website ||
       toSignMessages.length <= 1 ||
-      hasRestoredFloorRisk ||
       accountCapabilities.signMethod !== AccountSignMethod.Local
     ) {
       return undefined
@@ -111,7 +107,6 @@ export function useSignMessageLogic(props: SignMessageProps) {
     }
   }, [
     accountCapabilities.signMethod,
-    hasRestoredFloorRisk,
     toSignMessages.length,
     wallet,
     website,
@@ -184,21 +179,7 @@ export function useSignMessageLogic(props: SignMessageProps) {
     onNextStep()
   }
 
-  const reviewNextRestoredFloorRequest = (): boolean => {
-    const index = toSignMessages.findIndex(
-      (toSignMessage, requestIndex) =>
-        Boolean(toSignMessage.signatureBudget?.restoredFloorRisk) &&
-        signedStates[requestIndex] !== SignState.SUCCESS
-    )
-    if (index < 0) return false
-    setDisclaimerVisible(false)
-    setSigningTxIndex(index)
-    tools.toastWarning(t('qbit_review_each_restored_signing_request'))
-    return true
-  }
-
   const onTryMultiSign = async () => {
-    if (reviewNextRestoredFloorRequest()) return
     setDisclaimerVisible(true)
   }
 
@@ -214,7 +195,6 @@ export function useSignMessageLogic(props: SignMessageProps) {
   }
 
   const onQuickMultiSign = async () => {
-    if (reviewNextRestoredFloorRequest()) return
     const signingGuardVersion = websiteGuardVersionRef.current
 
     for (let i = 0; i < toSignMessages.length; i++) {
