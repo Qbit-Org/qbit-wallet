@@ -293,9 +293,17 @@ export function useNavigate() {
   );
 }
 
+// Route changes stay urgent updates, as they were with react-router 6. Version
+// 7 wraps them in React.startTransition unless told not to, and a screen can
+// then paint before its mount effects have run, most often after a step back
+// on a busy page. The unlock returns (sendFormReturn.ts, sendPlanReturn.ts)
+// and the history helpers were written for a screen whose effects have run
+// once it shows: without this, the step back to a send plan's screen after an
+// unlock failed under load. The tests "route updates stay urgent" in
+// test/sendPlanReturn.test.tsx fail without it.
 const Main = () => (
   <PageStartup>
-    <HashRouter>
+    <HashRouter useTransitions={false}>
       <NavigationProvider>
         <ApprovalProvider>
           <Routes>

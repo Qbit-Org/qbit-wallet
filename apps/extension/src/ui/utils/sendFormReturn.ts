@@ -83,7 +83,9 @@ export function noteRedirectToUnlock(
   shownUnlocked: boolean,
   sendPlanPaths?: SendPlanScreenPaths
 ): void {
-  // The route HashRouter shows, matched the way it matches it.
+  // The route HashRouter shows, matched as it matches it, but undecoded: the
+  // router decodes percent-encoded characters first, and no route the wallet
+  // opens has any.
   const pathname = window.location.hash.slice(1).split(/[?#]/)[0] || '/';
   const onSendForm = matchPath(sendFormPath, pathname) !== null && !getUiType().isNotification;
   // Until the page has loaded, the redirect replaces the current history entry
