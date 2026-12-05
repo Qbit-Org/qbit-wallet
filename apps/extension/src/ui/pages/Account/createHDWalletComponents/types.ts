@@ -25,6 +25,13 @@ export interface ContextData {
   // header/tab navigation on it. Optional because other screens reuse this
   // shape without ever entering the scanning phase.
   restoreScanning?: boolean;
+  // True once the restore has added the wallet (its report and the page
+  // about restored wallets); the parent keeps the step tabs locked, so the
+  // seed form cannot run the restore again.
+  restoreFinished?: boolean;
+  // Set while a page after the restore can step back within it; the
+  // parent's Back calls it, and is disabled after a restore without it.
+  restoreBack?: () => void;
 }
 
 export interface UpdateContextDataParams {
@@ -39,4 +46,6 @@ export interface UpdateContextDataParams {
   addressTypeIndex?: number;
   wordsType?: WordsType;
   restoreScanning?: boolean;
+  restoreFinished?: boolean;
+  restoreBack?: () => void;
 }

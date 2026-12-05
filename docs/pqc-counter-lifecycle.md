@@ -82,11 +82,16 @@ budget per 32-byte P2MR pubkey inside the encrypted keyring vault.
   floors are reconstructed. The flag lives in the encrypted vault, so a crash
   mid-restore keeps the gate closed; unlock retries the scan automatically.
 - The scan's `lookahead` probe doubles as two-live-wallet detection: activity
-  beyond the restored range sets `possibleConcurrentInstance`, surfaced in the
-  restore report UI. The hazard also latches as a vault-persisted
-  `pqcConcurrentInstanceHint` (never auto-cleared), so a scan that completes on
-  a deferred unlock/chain-switch path still records it;
-  `getQbitConcurrentInstanceHint` exposes it for F3 to render.
+  beyond the restored range sets `possibleConcurrentInstance`, shown as a
+  warning-level notice on the restore report and again on the page about
+  restored wallets that follows it. The hazard also latches as a
+  vault-persisted `pqcConcurrentInstanceHint` (never auto-cleared), so a scan
+  that completes on a deferred unlock/chain-switch path still records it.
+  Both are per wallet: the restore pages show the notice only for the wallet
+  the restore added (its own scan result, and `getQbitConcurrentInstanceHint`
+  asked with the report's `restoredKeyring`), never for a hint another wallet
+  latched, and the Receive screen shows its concurrent-instance notice for
+  the current wallet from that wallet's own hint.
 - `changeHdPath` re-arms the gate for mnemonic-restored keyrings whenever the
   path actually changes (network switches re-derive keys whose floors were
   never observed on the new network); chain switches kick a fresh scan.
@@ -100,7 +105,8 @@ budget per 32-byte P2MR pubkey inside the encrypted keyring vault.
   history read nor the statistics read can count them. Each Speed up signs
   every input again, and the transaction it replaces drops out of the
   history. This understates the signature budget used; it does not reuse a
-  one-time key. The restore report warns about stale backups accordingly.
+  one-time key. The restore flow's page about restored wallets explains this
+  once, and offers moving the funds to a new wallet.
   The opposite case, a floor that is too high, cannot be undone, because no
   path lowers a floor. The statistics read therefore refuses statistics that
   list more funded or spent outputs than their transactions can carry (a
@@ -133,8 +139,9 @@ budget per 32-byte P2MR pubkey inside the encrypted keyring vault.
     service's own share is the larger one, the refusal points at that
     service instead. Either way the qbit Core recovery descriptors reach the
     funds meanwhile.
-- The durable warning, exact-request signing challenge, fresh-seed migration,
-  and archived-source resume semantics are specified in
+- The restore explanation, the exact-request signing challenge a migrating
+  key keeps, the migration to a new seed, and archived-source resume
+  semantics are specified in
   [Seed-only restored Qbit wallet safety](seed-only-restored-wallet-safety.md).
 
 ## Send Plans
@@ -191,11 +198,14 @@ left before and after the plan.
   payment) is priced and approved as a new plan, and signs its new
   transactions under a new batch. Signatures the earlier version made for
   transactions it never sent stay counted.
-- On a seed-only restored wallet, the review carries the restored-floor
-  confirmation for the plan's first signature, which the user gives once for
-  the whole plan. The background confirms each later signature's challenge
-  itself, one at a time, just before that signature and only in an
-  authorised session.
+- A seed-only restored wallet signs a plan as any other wallet does: since
+  1.0.14 its preflights carry no restored-floor challenge, so the review asks
+  for no confirmation. Where a preflight does carry one (a key whose counter
+  metadata cannot be read), the review carries it for the plan's first
+  signature, which the user gives once for the whole plan, and the
+  background confirms each later signature's challenge itself, one at a
+  time, just before that signature and only in an authorised session. A
+  migrating key cannot sign a send plan at all.
 
 ## Integration Rules
 
@@ -214,5 +224,9 @@ signature attempt, but not a released signature with an unpersisted counter.
   pubkeys that signed through this guarded API.
 - C7 must do the same for qbit message-signing digests.
 - No local counter can detect every stale-backup or two-live-wallet hazard;
-  the restore report warns, but F3 budget UX should keep surfacing
-  restored-floor provenance after onboarding.
+  a multi-source or authenticated restore needs protocol and product work.
+  SLH-DSA is stateless, so an understated counter matters only near the
+  `2^30` limit.
+- A concurrent-instance hint that a later scan latches, after the restore
+  pages are gone, shows only in the Receive screen's notice for that wallet;
+  nothing else points at it.

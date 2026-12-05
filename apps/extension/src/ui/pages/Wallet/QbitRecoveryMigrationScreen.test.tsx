@@ -243,7 +243,8 @@ describe('QbitRecoveryMigrationScreen', () => {
     releaseQbitRestoredFloorSigningChallenges: vi.fn(),
     signPsbtV2: vi.fn(),
     setLastActiveTime: vi.fn(),
-    lockWallet: vi.fn()
+    lockWallet: vi.fn(),
+    getKeyrings: vi.fn()
   };
 
   beforeEach(() => {
@@ -269,6 +270,7 @@ describe('QbitRecoveryMigrationScreen', () => {
     wallet.signPsbtV2.mockResolvedValue({ psbtHex: 'signed' });
     wallet.setLastActiveTime.mockResolvedValue(undefined);
     wallet.lockWallet.mockResolvedValue(undefined);
+    wallet.getKeyrings.mockResolvedValue([]);
     vi.mocked(useI18n).mockReturnValue({
       t: (key: string, substitutions?: string | string[]) =>
         substitutions === undefined
@@ -302,6 +304,64 @@ describe('QbitRecoveryMigrationScreen', () => {
     expect((await screen.findByTestId('create-fresh-seed')).getAttribute('data-words-type')).toBe(
       String(WordsType.WORDS_24)
     );
+  });
+
+  it('says why it cannot start, before any seed, while the source cannot sign yet', async () => {
+    wallet.getKeyrings.mockResolvedValue([
+      { index: 2, type: 'Qbit HD Key Tree', accounts: [{ pubkey: 'AB'.repeat(32) }], qbitFloorsPending: true }
+    ]);
+    render(<QbitRecoveryMigrationScreen />);
+
+    const blocked = await screen.findByTestId('qbit-recovery-floors-pending');
+    expect(blocked.textContent).toContain('qbit_recovery_floors_pending');
+    // No seed to back up, and nothing to resume: Back is the way out.
+    expect(screen.queryByTestId('create-fresh-seed')).toBeNull();
+    expect(screen.queryByTestId('qbit-recovery-check-status-button')).toBeNull();
+    expect(wallet.createQbitRecoveryMigrationWallet).not.toHaveBeenCalled();
+    expect(wallet.beginQbitRecoveryMigrationToExistingDestination).not.toHaveBeenCalled();
+  });
+
+  it('offers only Back when the start is still refused for a pending floor scan', async () => {
+    wallet.createQbitRecoveryMigrationWallet.mockRejectedValue({
+      code: 'PQC_FLOORS_PENDING',
+      message: 'PQC signature-counter floors have not been reconstructed'
+    });
+    render(<QbitRecoveryMigrationScreen />);
+
+    fireEvent.click(await screen.findByTestId('create-fresh-seed'));
+    fireEvent.click(await screen.findByTestId('confirm-fresh-seed-backup'));
+
+    const blocked = await screen.findByTestId('qbit-recovery-floors-pending');
+    expect(blocked.textContent).toContain('qbit_recovery_floors_pending');
+    expect(screen.queryByTestId('qbit-recovery-check-status-button')).toBeNull();
+    expect(wallet.advanceQbitRecoveryMigration).not.toHaveBeenCalled();
+  });
+
+  it('offers only Back when the sibling migration to the existing destination is refused for it', async () => {
+    wallet.getQbitRecoveryState.mockResolvedValue({ ...seedOnlyState, migrationDestinationReusable: true });
+    wallet.beginQbitRecoveryMigrationToExistingDestination.mockRejectedValue({
+      code: 'PQC_FLOORS_PENDING',
+      message: 'PQC signature-counter floors have not been reconstructed'
+    });
+    render(<QbitRecoveryMigrationScreen />);
+
+    await screen.findByTestId('qbit-recovery-floors-pending');
+    expect(screen.queryByTestId('qbit-recovery-check-status-button')).toBeNull();
+    expect(wallet.createQbitRecoveryMigrationWallet).not.toHaveBeenCalled();
+  });
+
+  it('keeps the resume button when a migration under way waits for a re-armed floor scan', async () => {
+    wallet.getQbitRecoveryState.mockResolvedValue(migratingState);
+    wallet.advanceQbitRecoveryMigration.mockReset();
+    wallet.advanceQbitRecoveryMigration.mockRejectedValue({
+      code: 'PQC_FLOORS_PENDING',
+      message: 'PQC signature-counter floors have not been reconstructed'
+    });
+    render(<QbitRecoveryMigrationScreen />);
+
+    const error = await screen.findByTestId('qbit-recovery-error');
+    expect(error.textContent).toContain('qbit_recovery_floors_pending');
+    expect(screen.getByTestId('qbit-recovery-check-status-button')).toBeTruthy();
   });
 
   it('requires normal fresh-seed confirmation, exact review, guarded signing, and ends archived', async () => {

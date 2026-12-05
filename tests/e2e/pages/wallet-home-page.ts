@@ -224,48 +224,19 @@ export class WalletHomePage extends ExtensionPageObject {
     await this.waitForHashRoute('/settings')
   }
 
-  async expectSeedOnlyRecoveryWarning(): Promise<void> {
-    const warning = this.byTestId('qbit-recovery-warning')
-    await expect(warning).toBeVisible()
-    await expect(warning).toContainText('Recovered Qbit wallet needs attention')
-    await expect(warning).toContainText('strongly recommended to move funds to a fresh wallet')
-    await expect(this.byTestId('qbit-recovery-move-funds-button')).toBeVisible()
-    await expect(this.byTestId('qbit-recovery-continued-use-checkbox')).toBeVisible()
-  }
-
-  async acceptContinuedRecoveryUse(): Promise<void> {
-    await this.byTestId('qbit-recovery-continued-use-checkbox-input').check()
-    await expect(this.byTestId('qbit-recovery-acknowledge-button')).toBeEnabled()
-    await this.clickTestId('qbit-recovery-acknowledge-button')
-    await expect(this.byTestId('qbit-recovery-continued-use-checkbox')).toHaveCount(0)
-    // Acknowledged wallets keep a collapsed residual banner; the full
-    // guidance stays reachable behind the expand toggle.
-    const warning = this.byTestId('qbit-recovery-warning')
-    await expect(warning).toBeVisible()
-    await expect(warning).toContainText('Warning: this is a recovered wallet')
-    await expect(this.byTestId('qbit-recovery-warning-toggle')).toBeVisible()
-    await expect(this.byTestId('qbit-recovery-move-funds-button')).toHaveCount(0)
-  }
-
-  async openRecoveryMigration(): Promise<void> {
-    const moveFunds = this.byTestId('qbit-recovery-move-funds-button')
-    // After acknowledgement the warning collapses; expand it to reach the
-    // move-funds action.
-    if (!(await moveFunds.isVisible())) {
-      await this.clickTestId('qbit-recovery-warning-toggle')
-      await expect(moveFunds).toBeVisible()
-    }
-    await moveFunds.click()
-    await this.waitForHashRoute('/wallet/qbit-recovery-migration')
-  }
-
-  async dismissRecoveryWarningPermanently(): Promise<void> {
-    const moveFunds = this.byTestId('qbit-recovery-move-funds-button')
-    if (!(await moveFunds.isVisible())) {
-      await this.clickTestId('qbit-recovery-warning-toggle')
-    }
-    await this.clickTestId('qbit-recovery-dismiss-button')
+  /** A seed-only restored wallet gets no recovery card on home. */
+  async expectNoRecoveryCard(): Promise<void> {
+    await expect(this.balanceCard).toBeVisible()
     await expect(this.byTestId('qbit-recovery-warning')).toHaveCount(0)
+    await expect(this.byTestId('qbit-recovery-migrating')).toHaveCount(0)
+    await expect(this.byTestId('qbit-recovery-archived')).toHaveCount(0)
+  }
+
+  /** "Move funds to a new wallet" in the wallet's menu in the account switcher. */
+  async openRecoveryMigrationFromWalletMenu(keyringKey: string): Promise<void> {
+    const sheet = await this.openAccountSwitcher()
+    await sheet.chooseWalletMenuItem(keyringKey, 'move-funds')
+    await this.waitForHashRoute('/wallet/qbit-recovery-migration')
   }
 
   async expectArchivedRecoveryWarning(): Promise<void> {

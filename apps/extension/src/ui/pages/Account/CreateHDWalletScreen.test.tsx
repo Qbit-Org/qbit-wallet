@@ -391,7 +391,7 @@ describe('CreateHDWalletScreen', () => {
     expect(screen.getByTestId('restore-report')).toBeTruthy();
   });
 
-  it('locks the header back button and step tabs only while the chain scan is in flight', async () => {
+  it('locks the step tabs from the scan on, and Back except to step from the restored-wallet page to the report', async () => {
     let resolveRestore!: (report: ReturnType<typeof completedReport>) => void;
     restoreQbitWallet.mockReturnValue(
       new Promise((resolve) => {
@@ -412,8 +412,21 @@ describe('CreateHDWalletScreen', () => {
     await act(async () => {
       resolveRestore(completedReport());
     });
+    // The wallet exists now: the seed form would run the restore again.
     expect(screen.getByTestId('restore-report')).toBeTruthy();
-    expect((screen.getByTestId('header-back-button') as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByTestId('hd-wallet-tabbar').style.pointerEvents).not.toBe('none');
+    expect((screen.getByTestId('header-back-button') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('hd-wallet-tabbar').style.pointerEvents).toBe('none');
+
+    fireEvent.click(screen.getByTestId('restore-report-continue'));
+    await screen.findByTestId('restore-about');
+    expect(screen.getByTestId('hd-wallet-tabbar').style.pointerEvents).toBe('none');
+    const aboutBack = screen.getByTestId('header-back-button') as HTMLButtonElement;
+    expect(aboutBack.disabled).toBe(false);
+
+    fireEvent.click(aboutBack);
+    await screen.findByTestId('restore-report');
+    expect(screen.queryByTestId('restore-about')).toBeNull();
+    expect((screen.getByTestId('header-back-button') as HTMLButtonElement).disabled).toBe(true);
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 });

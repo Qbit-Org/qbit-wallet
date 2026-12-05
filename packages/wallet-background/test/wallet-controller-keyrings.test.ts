@@ -768,6 +768,15 @@ describe('WalletController keyring recovery', () => {
     )
     expect(keyring.accounts[0]!.p2mr?.hkdf).toEqual({ account: 0, change: 0, index: 0 })
     expect(keyring.accounts[0]!.p2mr?.signatureCounter.count).toBe(0)
+    expect(keyring).not.toHaveProperty('qbitFloorsPending')
+
+    // A restored wallet whose floor scan has not completed says so, so the
+    // UI offers nothing that signs.
+    const pending = wallet.displayedKeyringToWalletKeyring(
+      { ...displayed, keyring: { ...displayed.keyring, qbitFloorsPending: true } } as any,
+      0
+    )
+    expect(pending.qbitFloorsPending).toBe(true)
   })
 
   it('exports P2MR descriptors only after password verification', async () => {
