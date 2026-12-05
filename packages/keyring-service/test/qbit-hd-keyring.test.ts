@@ -3937,6 +3937,33 @@ describe('qbit-hd-keyring', () => {
       expect(await service.getPqcSignatureCounter(pubkey)).toBe(8)
     })
 
+    it('reports a migrating key’s challenge as migrating, again when it is reused, and signs under it as before', async () => {
+      const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 1)
+      const fixture = await buildP2mrSpendFixture(keyring)
+      const request = { psbt: fixture.psbt, keys: fixture.keys }
+      await startMigrationWithPlans(service, keyring, pubkey, [fixture])
+      const scope = { reuseScope: `qbit-recovery-migration:${pubkey}:0` }
+
+      const budget = await service.preflightP2mrPsbtSigning(pubkey, request, scope)
+      expect(budget.restoredFloorRisk).toEqual({
+        recoveryStatus: 'migrating',
+        counterConfidence: 'chain-floor-only',
+        knownOnChainSignatures: 1,
+        challengeId: expect.any(String),
+      })
+      // A poll's preflight gets the same challenge back, reported the same way.
+      const again = await service.preflightP2mrPsbtSigning(pubkey, request, scope)
+      expect(again.restoredFloorRisk).toEqual(budget.restoredFloorRisk)
+
+      await expect(service.signP2mrPsbtWithCounter(pubkey, request, budget)).rejects.toThrow(
+        'qbit_recovery_signing_confirmation_required'
+      )
+      await service.confirmQbitRestoredFloorSigning(budget.restoredFloorRisk!.challengeId)
+      await expect(service.signP2mrPsbtWithCounter(pubkey, request, budget)).resolves.toMatchObject({
+        signed: [expect.objectContaining({ inputIndex: 0 })],
+      })
+    })
+
     it('clears confirmed migration challenges when the wallet locks', async () => {
       const { service, keyring, pubkey } = await createRestoredQbitService(undefined, 1)
       const fixture = await buildP2mrSpendFixture(keyring)
@@ -4447,6 +4474,8 @@ describe('qbit-hd-keyring', () => {
 
       const budget = await service.preflightP2mrMessageSigning(pubkey, [DIGEST_A])
       expect(budget.restoredFloorRisk?.challengeId).toBeTruthy()
+      // No metadata, so no status to read: the challenge names none.
+      expect(budget.restoredFloorRisk?.recoveryStatus).toBe('seed-only-restored')
       await expect(service.signP2mrMessageWithCounter(pubkey, DIGEST_A, budget)).rejects.toThrow(
         'qbit_recovery_signing_confirmation_required'
       )

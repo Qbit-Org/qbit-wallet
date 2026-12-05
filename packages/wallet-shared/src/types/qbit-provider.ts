@@ -25,10 +25,12 @@ export interface QbitSignatureBudgetImpact {
    * migrating key (one whose wallet is moving its funds to a new wallet), for
    * a reviewed migration plan, a protected-asset transfer or a migration
    * consolidation, or to a key whose counter metadata cannot be read.
-   * `recoveryStatus` keeps its earlier value.
+   * `recoveryStatus` says which: `'migrating'` for the first, as the keyring
+   * read it for signing, and `'seed-only-restored'` for the second (and for
+   * every challenge a release before 1.0.14 issued).
    */
   restoredFloorRisk?: {
-    recoveryStatus: 'seed-only-restored'
+    recoveryStatus: 'seed-only-restored' | 'migrating'
     counterConfidence: 'chain-floor-only'
     knownOnChainSignatures: number
     challengeId: string

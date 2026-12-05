@@ -3090,6 +3090,11 @@ describe('a cancel that lands during a revision’s first signature', () => {
     // The start answered before the cancel: the revision had started.
     expect(outcome).toMatchObject({ ok: true })
     expect(qbitSendPlanStore.get(planId)!.phase).toBe('cancelling')
+    // The carried merge, the one the test stored: its input is what stays held.
+    expect(qbitSendPlanStore.get(planId)!.carried).toEqual([
+      expect.objectContaining({ txid: carried, status: 'unknown' }),
+    ])
+    expect(carriedInputs(planId)).toEqual([free])
     expect([...(await world.planHeld())].sort()).toEqual(carriedInputs(planId))
     // The merge confirms: the plan the raise replaced, had it been written
     // back, would send its signed payment now.
