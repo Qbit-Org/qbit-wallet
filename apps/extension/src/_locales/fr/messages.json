@@ -1583,8 +1583,8 @@
   "enter_requested_recovery_phrase_words": {
     "message": "Saisissez les mots demandés de votre phrase de récupération sauvegardée."
   },
-  "qbit_recovery_status_seed_only": {
-    "message": "État de récupération : restauré uniquement par la graine"
+  "qbit_recovery_status_migrating": {
+    "message": "État de récupération : transfert des fonds vers le nouveau portefeuille"
   },
   "qbit_counter_confidence_chain_floor_only": {
     "message": "Fiabilité du compteur : seuil de chaîne uniquement"
@@ -1605,7 +1605,7 @@
     "message": "L’utilisation affichée est une borne inférieure dérivée de la chaîne, et non un compteur exact ni un budget de signatures restant."
   },
   "qbit_recovery_signing_confirmation": {
-    "message": "J’ai examiné cette demande précise et j’accepte le risque lié au compteur restauré."
+    "message": "J’ai examiné cette demande précise."
   },
   "qbit_recovery_counter_approximate_tip": {
     "message": "Ce compteur de signatures est approximatif, car ce portefeuille a été restauré à partir d’une phrase de récupération."
