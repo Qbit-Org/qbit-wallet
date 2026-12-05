@@ -1861,32 +1861,6 @@ export class KeyringService extends EventEmitter {
       })
     )
 
-  acknowledgeQbitRecoveryRisk = (
-    address: string,
-    network?: QbitReceiveNetworkName
-  ): Promise<QbitRecoveryState> =>
-    this.mutateQbitRecoveryState(
-      address,
-      keyring => {
-        if (!keyring.acknowledgeQbitRecoveryRisk) throw new Error(this.t('not_supported'))
-        keyring.acknowledgeQbitRecoveryRisk()
-      },
-      network
-    )
-
-  dismissQbitRecoveryWarning = (
-    address: string,
-    network?: QbitReceiveNetworkName
-  ): Promise<QbitRecoveryState> =>
-    this.mutateQbitRecoveryState(
-      address,
-      keyring => {
-        if (!keyring.dismissQbitRecoveryWarning) throw new Error(this.t('not_supported'))
-        keyring.dismissQbitRecoveryWarning()
-      },
-      network
-    )
-
   replaceQbitRecoveryMigrationPlans = (
     address: string,
     network: QbitReceiveNetworkName,

@@ -3303,7 +3303,11 @@ describe('qbit-hd-keyring', () => {
 
     it('drops only the damaged migration plan when normalizing a vault', async () => {
       const { keyring, pubkey } = await createRestoredQbitService()
-      keyring.acknowledgeQbitRecoveryRisk()
+      // Recorded by a release before 1.0.14, which asked for it.
+      keyring.restoreQbitRecoveryState({
+        ...keyring.getQbitRecoveryState()!,
+        acknowledgement: 'accepted',
+      })
       keyring.beginQbitRecoveryMigration('regtest', {
         destinationKeyringIndex: 1,
         destinationPubkey: 'ff'.repeat(32),
@@ -3359,7 +3363,11 @@ describe('qbit-hd-keyring', () => {
 
     it('requires on-chain verification to archive after losing a migration plan', async () => {
       const { keyring, pubkey } = await createRestoredQbitService()
-      keyring.acknowledgeQbitRecoveryRisk()
+      // Recorded by a release before 1.0.14, which asked for it.
+      keyring.restoreQbitRecoveryState({
+        ...keyring.getQbitRecoveryState()!,
+        acknowledgement: 'accepted',
+      })
       keyring.beginQbitRecoveryMigration('regtest', {
         destinationKeyringIndex: 1,
         destinationPubkey: 'ff'.repeat(32),
@@ -3409,7 +3417,11 @@ describe('qbit-hd-keyring', () => {
 
     it('reopens a migrated vault instead of resetting it when a plan is damaged', async () => {
       const { keyring, pubkey } = await createRestoredQbitService()
-      keyring.acknowledgeQbitRecoveryRisk()
+      // Recorded by a release before 1.0.14, which asked for it.
+      keyring.restoreQbitRecoveryState({
+        ...keyring.getQbitRecoveryState()!,
+        acknowledgement: 'accepted',
+      })
       keyring.beginQbitRecoveryMigration('regtest', {
         destinationKeyringIndex: 1,
         destinationPubkey: 'ff'.repeat(32),
@@ -3490,7 +3502,7 @@ describe('qbit-hd-keyring', () => {
       })
     })
 
-    it('persists acknowledgement and chain-floor-only usage through lock and unlock', async () => {
+    it('persists chain-floor-only usage through lock and unlock', async () => {
       const { service, storage, pubkey } = await createRestoredQbitService(undefined, 4)
 
       await expect(service.getQbitRecoveryState(pubkey)).resolves.toMatchObject({
@@ -3499,12 +3511,9 @@ describe('qbit-hd-keyring', () => {
         counterConfidence: 'chain-floor-only',
         knownOnChainSignatures: 4,
       })
-      await expect(service.acknowledgeQbitRecoveryRisk(pubkey)).resolves.toMatchObject({
-        acknowledgement: 'accepted',
-      })
       expect(vaultPayload(storage)[0].data.qbitRecoveryState).toEqual({
         version: 2,
-        acknowledgement: 'accepted',
+        acknowledgement: 'required',
         networks: {
           mainnet: { status: 'seed-only-restored', addressDiscoveryComplete: false },
           testnet4: { status: 'seed-only-restored', addressDiscoveryComplete: false },
@@ -3522,51 +3531,19 @@ describe('qbit-hd-keyring', () => {
       })
       await reloaded.submitPassword('password')
       await expect(reloaded.getQbitRecoveryState(pubkey)).resolves.toMatchObject({
-        acknowledgement: 'accepted',
-        knownOnChainSignatures: 4,
-      })
-    })
-
-    it('persists a permanent warning dismissal only after acknowledgement', async () => {
-      const { service, storage, pubkey } = await createRestoredQbitService(undefined, 4)
-
-      await expect(service.dismissQbitRecoveryWarning(pubkey)).rejects.toThrow(
-        'recovery risk has not been acknowledged'
-      )
-      await expect(service.getQbitRecoveryState(pubkey)).resolves.toMatchObject({
         acknowledgement: 'required',
-      })
-
-      await service.acknowledgeQbitRecoveryRisk(pubkey)
-      await expect(service.dismissQbitRecoveryWarning(pubkey)).resolves.toMatchObject({
-        acknowledgement: 'accepted',
-        warningDismissed: true,
-      })
-      expect(vaultPayload(storage)[0].data.qbitRecoveryState).toMatchObject({
-        version: 2,
-        acknowledgement: 'accepted',
-        warningDismissed: true,
-      })
-
-      await service.setLocked()
-      const reloaded = new KeyringService()
-      await reloaded.init({
-        storage,
-        encryptor: new JsonEncryptor(),
-        logger: testLogger(),
-        t: (key: string) => key,
-      })
-      await reloaded.submitPassword('password')
-      await expect(reloaded.getQbitRecoveryState(pubkey)).resolves.toMatchObject({
-        acknowledgement: 'accepted',
-        warningDismissed: true,
+        knownOnChainSignatures: 4,
       })
     })
 
     it('drops a warning dismissal that lacks an acceptance when normalizing a vault', async () => {
       const { keyring } = await createRestoredQbitService()
-      keyring.acknowledgeQbitRecoveryRisk()
-      keyring.dismissQbitRecoveryWarning()
+      // As a release before 1.0.14 recorded a dismissed home warning.
+      keyring.restoreQbitRecoveryState({
+        ...keyring.getQbitRecoveryState()!,
+        acknowledgement: 'accepted',
+        warningDismissed: true,
+      })
 
       const serialized = await keyring.serialize()
       ;(serialized.qbitRecoveryState as any).acknowledgement = 'required'
@@ -3612,20 +3589,22 @@ describe('qbit-hd-keyring', () => {
         passwordCommitSeen = JSON.parse(state.booted).password === 'new-password'
         return false
       }
-      const acknowledgeSpy = vi.spyOn(keyring, 'acknowledgeQbitRecoveryRisk')
-      const pendingAcknowledge = service.acknowledgeQbitRecoveryRisk(pubkey!)
+      const discoverySpy = vi.spyOn(keyring, 'completeQbitRecoveryAddressDiscovery')
+      const pendingDiscovery = service.completeQbitRecoveryAddressDiscovery(pubkey!, 'testnet4')
       await flushMicrotasks()
-      const mutatedBeforePasswordCommit = acknowledgeSpy.mock.calls.length > 0
+      const mutatedBeforePasswordCommit = discoverySpy.mock.calls.length > 0
 
       encryptionGate.release()
       await pendingPasswordChange
-      await expect(pendingAcknowledge).rejects.toThrow(
+      await expect(pendingDiscovery).rejects.toThrow(
         'forced storage failure for keyringState'
       )
       await flushMicrotasks()
 
       expect(mutatedBeforePasswordCommit).toBe(false)
-      expect(keyring.getQbitRecoveryState()).toMatchObject({ acknowledgement: 'required' })
+      expect(keyring.getQbitRecoveryState()).toMatchObject({
+        networks: { testnet4: { addressDiscoveryComplete: false } },
+      })
       // A defeated rollback must never resurrect the old-password vault beside
       // the new-password boot verifier.
       const liveState = service.store.getState()
@@ -3645,6 +3624,9 @@ describe('qbit-hd-keyring', () => {
       await expect(restored.getQbitRecoveryState(pubkey!)).resolves.toMatchObject({
         status: 'seed-only-restored',
         acknowledgement: 'required',
+      })
+      expect((restored.keyrings[0] as QbitHdKeyring).getQbitRecoveryState()).toMatchObject({
+        networks: { testnet4: { addressDiscoveryComplete: false } },
       })
     })
 
