@@ -2,7 +2,7 @@ import { Card, Checkbox, Column, Icon, Row, Text, Tooltip } from '@/ui/component
 import { colors } from '@/ui/theme/colors';
 import { fontSizes } from '@/ui/theme/font';
 import type { QbitSignatureBudgetImpact } from '@qbit/wallet-shared';
-import { useI18n } from '@qbit/wallet-state';
+import { useCurrentKeyring, useI18n } from '@qbit/wallet-state';
 
 type RestoredFloorRisk = NonNullable<QbitSignatureBudgetImpact['restoredFloorRisk']>;
 
@@ -16,6 +16,10 @@ export function QbitRestoredFloorWarning({
   onChange: (checked: boolean) => void;
 }) {
   const { t } = useI18n();
+  // A migrating wallet's key gets this card for each request its move
+  // allows, and its status line says so. A key whose counter metadata cannot
+  // be read gets the card too, with no status to name.
+  const migrating = useCurrentKeyring()?.qbitRecovery?.status === 'migrating';
 
   return (
     <Card
@@ -27,7 +31,7 @@ export function QbitRestoredFloorWarning({
     >
       <Column gap="sm" fullX>
         <Text text={t('qbit_recovery_signing_warning_title')} preset="bold" color="warning" />
-        <Text text={t('qbit_recovery_status_migrating')} />
+        {migrating ? <Text text={t('qbit_recovery_status_migrating')} /> : null}
         <Text text={t('qbit_counter_confidence_chain_floor_only')} />
         <Row itemsCenter gap="sm">
           <Text

@@ -84,7 +84,6 @@ vi.mock('../src/services', async () => {
       openP2mrPsbtSigningBatch: vi.fn(),
       releaseP2mrPsbtSigningBatches: vi.fn(),
       signP2mrPsbtWithCounter: vi.fn(),
-      confirmQbitRestoredFloorSigning: vi.fn(),
       releaseQbitRestoredFloorSigningChallenges: vi.fn(),
       getQbitRecoveryState: vi.fn(async () => undefined),
       submitPassword: vi.fn(),
@@ -2920,6 +2919,186 @@ describe('a start that stops before its first signature', () => {
     expect(world.storedPlans()).toEqual([])
     expect((await world.planHeld()).size).toBe(0)
     expect(world.keyring.signed).toEqual([])
+    world.assertRecipientGuarantees(undefined)
+  })
+})
+
+describe('a cancel that lands during a revision’s first signature', () => {
+  // A revision's start has written the new plan and set it signing.
+  // Another page's cancel stops that signing and writes the plan
+  // cancelling: the cancel stands, and nothing brings back the plan the
+  // revision replaced.
+
+  /** The keyring's next signing waits until `release`; `reached` resolves once it was asked for. */
+  function holdNextSigning(): { reached: Promise<void>; release: () => void } {
+    let release: () => void = () => undefined
+    const gate = new Promise<void>(resolve => (release = resolve))
+    let arrive: () => void = () => undefined
+    const reached = new Promise<void>(resolve => (arrive = resolve))
+    const sign = world.keyring.signP2mrPsbtWithCounter
+    vi.mocked(keyringService.signP2mrPsbtWithCounter).mockImplementationOnce((async (
+      ...args: Parameters<typeof sign>
+    ) => {
+      arrive()
+      await gate
+      return sign(...args)
+    }) as never)
+    return { reached, release }
+  }
+
+  /**
+   * Start `draftId`, and cancel plan `planId` from another page while the
+   * revision's first signature waits; then let the signing go on.
+   */
+  async function cancelDuringFirstSignature(review: { draftId: string }, planId: string) {
+    const signing = holdNextSigning()
+    const starting = world.wallet.startQbitSendPlan(review.draftId)
+    await signing.reached
+    const cancelled = await world.wallet.cancelQbitSendPlan(planId)
+    signing.release()
+    const started = await starting
+    await world.settle()
+    return { started, cancelled }
+  }
+
+  /** The outpoint keys of what a cancelling plan's carried merges spend. */
+  function carriedInputs(planId: string): string[] {
+    return (qbitSendPlanStore.get(planId)!.carried ?? [])
+      .flatMap(item => item.inputs.map(input => `${input.txid}:${input.vout}`))
+      .sort()
+  }
+
+  it('keeps the cancel of a replan carrying a merge of unknown outcome: the plan it replaced is not written back', async () => {
+    const amount = 22_000_000
+    const outpoints = world.fund(400, index => 100_000 + index)
+    await world.open()
+    // Ranked by value, the first merge spends the 106 largest outputs and
+    // the second the next 106: the first goes out without a verdict, the
+    // explorer never taking it, and the second is refused every time.
+    world.refuseSpending.add(outpoints[250]!)
+    world.explorer.failures.push(request =>
+      isBroadcast(request) ? { status: 502, body: 'bad gateway', afterAccepting: false } : undefined
+    )
+    const review = await world.review({ target: { kind: 'amount', amount } })
+    const started = await world.wallet.startQbitSendPlan(review.draftId)
+    if (!started.ok) throw new Error('not started')
+    await world.settle()
+    await world.tick()
+    await world.tick()
+    world.explorer.failures.length = 0
+    world.refuseSpending.clear()
+    const planId = started.plan.id
+    expect(await world.plan()).toMatchObject({
+      phase: 'paused',
+      pause: { reason: 'merge_refused' },
+    })
+    expect(world.storedStatuses()).toEqual(['unknown', 'planned', 'planned'])
+    const replaced = qbitSendPlanStore.get(planId)!
+
+    const replan = await world.review({
+      target: { kind: 'amount', amount },
+      revise: { planId, kind: 'replan' },
+    })
+    const signed = world.keyring.signed.length
+    const pushed = world.pushed.length
+    const { started: outcome, cancelled } = await cancelDuringFirstSignature(replan, planId)
+
+    expect(cancelled).toMatchObject({ id: planId, phase: 'cancelling' })
+    // The start answered before the cancel: the revision had started.
+    expect(outcome).toMatchObject({ ok: true })
+    const cancelling = qbitSendPlanStore.get(planId)!
+    expect(cancelling.phase).toBe('cancelling')
+    expect(cancelling.steps.map(step => step.txid)).not.toEqual(
+      replaced.steps.map(step => step.txid)
+    )
+    expect(cancelling.carried).toEqual([
+      expect.objectContaining({ txid: replaced.steps[0]!.txid, status: 'unknown' }),
+    ])
+    // The cancel's holds: the inputs of the carried merge, nothing else.
+    expect([...(await world.planHeld())].sort()).toEqual(carriedInputs(planId))
+    expect(world.keyring.batches.size).toBe(0)
+
+    // The carried merge is proven absent: the plan is gone.
+    await world.tick()
+    await world.tick(QBIT_RECENT_SPEND_GONE_GRACE_MS)
+    await world.tick()
+    expect(world.storedPlans()).toEqual([])
+    expect((await world.planHeld()).size).toBe(0)
+    expect(world.keyring.signed).toHaveLength(signed)
+    expect(world.pushed).toHaveLength(pushed)
+    world.assertRecipientGuarantees(undefined)
+  })
+
+  it('keeps the cancel of a raise carrying a merge of unknown outcome: the plan it replaced does not go on to pay', async () => {
+    const amount = 120_000_000
+    const funded = world.fund(150, 1_000_000)
+    await world.open()
+    world.explorer.acceptReplacements = true
+    const review = await world.review({ target: { kind: 'amount', amount } })
+    const started = await world.wallet.startQbitSendPlan(review.draftId)
+    if (!started.ok) throw new Error('not started')
+    await world.settle()
+    const planId = started.plan.id
+    expect(world.storedStatuses()).toEqual(['broadcast', 'signed'])
+    // The merge stays unconfirmed for long.
+    await world.tick(31 * 60_000)
+    // The plan carries a merge an earlier version of it sent, whose outcome
+    // is unknown and which the explorer never answers for.
+    const document = JSON.parse(world.storage.values.get(QBIT_SEND_PLAN_STORE_KEY)!)
+    const spent = new Set(
+      (document.plans[0].steps as { inputs: { txid: string; vout: number }[] }[]).flatMap(step =>
+        step.inputs.map(input => `${input.txid}:${input.vout}`)
+      )
+    )
+    const free = funded.find(outpoint => !spent.has(outpoint))!
+    const [freeTxid, freeVout] = free.split(':')
+    const carried = fakeTxid(9_996, 5)
+    document.plans[0].carried = [
+      {
+        txid: carried,
+        inputs: [{ txid: freeTxid, vout: Number(freeVout), satoshis: 1_000_000 }],
+        fee: 10_000,
+        status: 'unknown',
+      },
+    ]
+    world.storage.values.set(QBIT_SEND_PLAN_STORE_KEY, JSON.stringify(document))
+    world.explorer.failures.push(request =>
+      isLookup(request) && request.path.includes(carried)
+        ? { status: 400, body: 'lookup refused' }
+        : undefined
+    )
+    await world.restart()
+    await world.unlock()
+    expect(await world.plan()).toMatchObject({
+      phase: 'waiting',
+      actions: ['raise_merge_fee', 'cancel'],
+    })
+
+    const prepared = await world.prepare({
+      target: { kind: 'amount', amount },
+      feeRate: 2,
+      revise: { planId, kind: 'raise_merge_fee' },
+    })
+    if (!prepared.ok) throw new Error(`raise refused: ${prepared.reason}`)
+    const signed = world.keyring.signed.length
+    const { started: outcome, cancelled } = await cancelDuringFirstSignature(
+      prepared.review,
+      planId
+    )
+
+    expect(cancelled).toMatchObject({ id: planId, phase: 'cancelling' })
+    // The start answered before the cancel: the revision had started.
+    expect(outcome).toMatchObject({ ok: true })
+    expect(qbitSendPlanStore.get(planId)!.phase).toBe('cancelling')
+    expect([...(await world.planHeld())].sort()).toEqual(carriedInputs(planId))
+    // The merge confirms: the plan the raise replaced, had it been written
+    // back, would send its signed payment now.
+    world.mine()
+    await world.tick()
+    await world.tick()
+    expect(qbitSendPlanStore.get(planId)?.phase).toBe('cancelling')
+    expect(world.pushed).not.toContain(started.plan.paymentTxid)
+    expect(world.keyring.signed).toHaveLength(signed)
     world.assertRecipientGuarantees(undefined)
   })
 })

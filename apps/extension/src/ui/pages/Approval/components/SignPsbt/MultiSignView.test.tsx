@@ -85,6 +85,8 @@ vi.mock('@qbit/wallet-shared', () => ({
 }));
 vi.mock('@qbit/wallet-state', () => ({
   useCurrentAccountCapabilities: vi.fn(),
+  // The signing wallet is moving its funds to a new wallet.
+  useCurrentKeyring: vi.fn(() => ({ qbitRecovery: { status: 'migrating' } })),
   useI18n: vi.fn(),
   useQbitUnit: vi.fn(),
   useSignPsbtLogic: vi.fn(),
@@ -357,7 +359,7 @@ describe('SignPsbt signature budget of a batch (#152)', () => {
     renderMultiSign(multiSignLogic({ toSignDatas: restored, signatureBatchBudget: budget(3, 100) }));
 
     expect(screen.getByTestId('multisign-signature-budget').textContent).toBe('Signatures: 3 new for all transactions');
-    // Each still shows its seed-only status, which no signing order changes.
+    // Each still shows its wallet's migrating status, which no signing order changes.
     expect(screen.getAllByText(/^qbit_recovery_status_migrating; /)).toHaveLength(3);
   });
 });

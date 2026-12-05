@@ -312,6 +312,36 @@ describe('a send plan of a wallet restored from its phrase, signed by the real k
     world.assertRecipientGuarantees(review.amount)
   })
 
+  it('refuses a plan, and lets go of the challenge, when the keyring cannot read the key’s counter metadata', async () => {
+    const owner = await restoredAccount()
+    vi.mocked(preferenceService.getCurrentAccount).mockReturnValue(owner as never)
+    newPlanGuard(guardHolder)
+    world = new World({ isUnlocked: true }, () => newPlanGuard(guardHolder), owner)
+    watchPlanAnnouncements(() => world)
+    world.fund(110, 100_000)
+    await world.open()
+    // The keyring fails closed with a challenge for such a key; no plan
+    // confirms one.
+    vi.spyOn(
+      keyringService.keyrings[0] as QbitHdKeyring,
+      'getPqcSignatureCounterMetadata'
+    ).mockResolvedValue(undefined as never)
+    const release = vi.spyOn(keyringService, 'releaseQbitRestoredFloorSigningChallenges')
+    await expect(world.prepare({ target: { kind: 'everything' } })).rejects.toMatchObject({
+      code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED',
+    })
+    expect(release).toHaveBeenCalledTimes(1)
+    expect(heldChallenges()).toBe(0)
+    expect(
+      (keyringService as unknown as { qbitPqcSignatureBatches: Map<string, unknown> })
+        .qbitPqcSignatureBatches.size
+    ).toBe(0)
+    expect(world.storedPlans()).toEqual([])
+    expect((await world.planHeld()).size).toBe(0)
+    expect(signer.calls).toBe(0)
+    world.assertRecipientGuarantees(undefined)
+  })
+
   it('refuses to review a plan once the wallet is moving its funds to a new wallet', async () => {
     const owner = await restoredAccount()
     vi.mocked(preferenceService.getCurrentAccount).mockReturnValue(owner as never)
@@ -328,6 +358,41 @@ describe('a send plan of a wallet restored from its phrase, signed by the real k
     expect(heldChallenges()).toBe(0)
     expect(signer.calls).toBe(0)
     world.assertRecipientGuarantees(undefined)
+  })
+
+  it('sends the payment it signed before the wallet began moving its funds, once its merge confirms, its outputs kept out of the move meanwhile', async () => {
+    const owner = await restoredAccount()
+    vi.mocked(preferenceService.getCurrentAccount).mockReturnValue(owner as never)
+    newPlanGuard(guardHolder)
+    world = new World({ isUnlocked: true }, () => newPlanGuard(guardHolder), owner)
+    watchPlanAnnouncements(() => world)
+    world.fund(110, 100_000)
+    await world.open()
+    const review = await world.review({ target: { kind: 'everything' } })
+    expect(await world.wallet.startQbitSendPlan(review.draftId)).toMatchObject({ ok: true })
+    await world.settle()
+    // The merge went out and the payment is signed, waiting for it.
+    expect(world.storedStatuses()).toEqual(['broadcast', 'signed'])
+    const signedBefore = signer.calls
+
+    await beginMigration(owner)
+    await expect(keyringService.getQbitRecoveryState(owner.pubkey)).resolves.toMatchObject({
+      status: 'migrating',
+    })
+    // What the plan holds is reserved, which is what the migration's sweep
+    // leaves out of what it moves (`excludeGuardedQbitUtxos`).
+    const held = await world.planHeld()
+    expect(held.size).toBeGreaterThan(0)
+    const reserved = await world.reserved()
+    expect([...held].filter(outpoint => !reserved.has(outpoint))).toEqual([])
+
+    world.mine()
+    await world.tick()
+    expect(await world.plan()).toMatchObject({ phase: 'completed' })
+    expect(world.pushed).toContain(review.payment.txid)
+    // Sent as it was signed: no signature since the move began.
+    expect(signer.calls).toBe(signedBefore)
+    world.assertRecipientGuarantees(review.amount)
   })
 
   it('pauses at its next signature, signing nothing more and not advancing again, when the wallet begins moving its funds mid-plan', async () => {

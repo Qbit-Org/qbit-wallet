@@ -205,7 +205,10 @@ left before and after the plan.
   sign one: the keyring refuses the review's preflights, and a plan started
   before the move began pauses at its next signature and signs nothing more,
   after Continue too. What it signed before the move, such as its payment,
-  is kept and can still be sent.
+  is kept and can still be sent; what the plan holds stays out of the move's
+  sweep meanwhile. A key whose counter metadata cannot be read still gets a
+  challenge with each preflight: the plan lets go of it at once and is
+  refused, since no plan confirms one.
 
 ## Integration Rules
 

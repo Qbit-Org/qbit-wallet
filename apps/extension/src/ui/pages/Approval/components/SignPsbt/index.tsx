@@ -24,6 +24,7 @@ import {
   PsbtLocalInfo,
   SignPsbtProps,
   useCurrentAccountCapabilities,
+  useCurrentKeyring,
   useI18n,
   useQbitUnit,
   useSignPsbtLogic,
@@ -69,6 +70,9 @@ function TransactionItem(
 ) {
   const { t } = useI18n();
   const qbitUnit = useQbitUnit();
+  // Only a migrating wallet's status is named: a key whose counter metadata
+  // cannot be read gets a challenge too, with no status to name.
+  const migrating = useCurrentKeyring()?.qbitRecovery?.status === 'migrating';
   return (
     <Card style={{ height: ITEM_HEIGHT - 8, marginTop: 8 }}>
       <Row justifyBetween fullX itemsCenter>
@@ -114,7 +118,7 @@ function TransactionItem(
                 <Text
                   text={
                     toSignData.signatureBudget.restoredFloorRisk
-                      ? `${t('qbit_recovery_status_migrating')}; ${t(
+                      ? `${migrating ? `${t('qbit_recovery_status_migrating')}; ` : ''}${t(
                           'qbit_known_onchain_usage_lower_bound',
                           `${toSignData.signatureBudget.restoredFloorRisk.knownOnChainSignatures}+`
                         )}`
