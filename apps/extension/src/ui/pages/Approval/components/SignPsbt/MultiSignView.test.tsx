@@ -85,8 +85,6 @@ vi.mock('@qbit/wallet-shared', () => ({
 }));
 vi.mock('@qbit/wallet-state', () => ({
   useCurrentAccountCapabilities: vi.fn(),
-  // The signing wallet is moving its funds to a new wallet.
-  useCurrentKeyring: vi.fn(() => ({ qbitRecovery: { status: 'migrating' } })),
   useI18n: vi.fn(),
   useQbitUnit: vi.fn(),
   useSignPsbtLogic: vi.fn(),
@@ -343,24 +341,35 @@ describe('SignPsbt signature budget of a batch (#152)', () => {
     expect(screen.getAllByText('Signatures: 1 new, 0 cached')).toHaveLength(3);
   });
 
-  it('shows no exact before and after for a restored-floor batch', () => {
-    const restored = batchToSignDatas.map((toSignData, index) => ({
+  const restoredBatch = (recoveryStatus: 'seed-only-restored' | 'migrating') =>
+    batchToSignDatas.map((toSignData, index) => ({
       ...toSignData,
       signatureBudget: {
         ...toSignData.signatureBudget,
         restoredFloorRisk: {
-          recoveryStatus: 'seed-only-restored',
+          recoveryStatus,
           counterConfidence: 'chain-floor-only',
           knownOnChainSignatures: 5,
           challengeId: `challenge-${index}`
         }
       }
     }));
-    renderMultiSign(multiSignLogic({ toSignDatas: restored, signatureBatchBudget: budget(3, 100) }));
+
+  it('shows no exact before and after for a restored-floor batch', () => {
+    renderMultiSign(multiSignLogic({ toSignDatas: restoredBatch('migrating'), signatureBatchBudget: budget(3, 100) }));
 
     expect(screen.getByTestId('multisign-signature-budget').textContent).toBe('Signatures: 3 new for all transactions');
-    // Each still shows its wallet's migrating status, which no signing order changes.
+    // Each still shows its key's migrating status, which no signing order changes.
     expect(screen.getAllByText(/^qbit_recovery_status_migrating; /)).toHaveLength(3);
+  });
+
+  it('names no status in the rows of challenges given to a key whose counter metadata cannot be read', () => {
+    renderMultiSign(
+      multiSignLogic({ toSignDatas: restoredBatch('seed-only-restored'), signatureBatchBudget: budget(3, 100) })
+    );
+
+    expect(screen.queryAllByText(/qbit_recovery_status_migrating/)).toHaveLength(0);
+    expect(screen.getAllByText('qbit_known_onchain_usage_lower_bound')).toHaveLength(3);
   });
 });
 
