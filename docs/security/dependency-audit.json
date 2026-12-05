@@ -124,29 +124,6 @@
       "url": "https://github.com/advisories/GHSA-848j-6mx2-7j84",
       "patched_versions_unpublished": true
     },
-    "1112057": {
-      "findings": [
-        {
-          "version": "6.3.0",
-          "paths": [
-            "apps__extension>react-router-dom>react-router",
-            "packages__wallet-state>react-router-dom>react-router"
-          ],
-          "dev": false,
-          "optional": false,
-          "bundled": false
-        }
-      ],
-      "id": 1112057,
-      "title": "React Router has unexpected external redirect via untrusted paths",
-      "module_name": "react-router",
-      "vulnerable_versions": ">=6.0.0 <6.30.2",
-      "patched_versions": ">=6.30.2",
-      "severity": "moderate",
-      "cwe": "CWE-601",
-      "github_advisory_id": "GHSA-9jcx-v3wj-wh4m",
-      "url": "https://github.com/advisories/GHSA-9jcx-v3wj-wh4m"
-    },
     "1113441": {
       "findings": [
         {
@@ -941,29 +918,6 @@
       "cwe": "CWE-22, CWE-200",
       "github_advisory_id": "GHSA-4x5r-pxfx-6jf8",
       "url": "https://github.com/advisories/GHSA-4x5r-pxfx-6jf8"
-    },
-    "1124268": {
-      "findings": [
-        {
-          "version": "6.3.0",
-          "paths": [
-            "apps__extension>react-router-dom>react-router",
-            "packages__wallet-state>react-router-dom>react-router"
-          ],
-          "dev": false,
-          "optional": false,
-          "bundled": false
-        }
-      ],
-      "id": 1124268,
-      "title": "React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass)",
-      "module_name": "react-router",
-      "vulnerable_versions": ">=6.0.0 <7.18.0",
-      "patched_versions": ">=7.18.0",
-      "severity": "moderate",
-      "cwe": "CWE-601",
-      "github_advisory_id": "GHSA-wrjc-x8rr-h8h6",
-      "url": "https://github.com/advisories/GHSA-wrjc-x8rr-h8h6"
     },
     "1153169": {
       "findings": [
@@ -2908,29 +2862,6 @@
       "github_advisory_id": "GHSA-6jpm-p5cq-9q44",
       "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44"
     },
-    "1251043": {
-      "findings": [
-        {
-          "version": "6.3.0",
-          "paths": [
-            "apps__extension>react-router-dom>react-router",
-            "packages__wallet-state>react-router-dom>react-router"
-          ],
-          "dev": false,
-          "optional": false,
-          "bundled": false
-        }
-      ],
-      "id": 1251043,
-      "title": "React Router: Polynomial-time ReDoS in matchPath and matchRoutes trailing-slash handling",
-      "module_name": "react-router",
-      "vulnerable_versions": ">=6.0.0 <7.18.3",
-      "patched_versions": ">=7.18.3",
-      "severity": "high",
-      "cwe": "CWE-400, CWE-1333",
-      "github_advisory_id": "GHSA-x8j4-g9rr-8j87",
-      "url": "https://github.com/advisories/GHSA-x8j4-g9rr-8j87"
-    },
     "1251594": {
       "findings": [
         {
@@ -3173,13 +3104,13 @@
     "vulnerabilities": {
       "info": 0,
       "low": 8,
-      "moderate": 30,
-      "high": 1,
+      "moderate": 28,
+      "high": 0,
       "critical": 0
     },
-    "dependencies": 973,
+    "dependencies": 974,
     "devDependencies": 569,
     "optionalDependencies": 100,
-    "totalDependencies": 1569
+    "totalDependencies": 1570
   }
 }
