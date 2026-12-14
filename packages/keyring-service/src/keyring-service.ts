@@ -261,6 +261,10 @@ interface QbitRestoredFloorSigningChallenge {
   expiresAt: number
   confirmed: boolean
   allowDuringMigration: boolean
+  // The status the budget reports with it: 'migrating' for a migrating key's
+  // challenge, and 'seed-only-restored' for one a key whose counter metadata
+  // cannot be read was given. Kept, so a reused challenge reports it again.
+  recoveryStatus: 'migrating' | 'seed-only-restored'
   // Allowed during a migration as a consolidation of a source no plan of
   // which is open, which signing checks again.
   migrationConsolidation?: boolean
@@ -1861,32 +1865,6 @@ export class KeyringService extends EventEmitter {
       })
     )
 
-  acknowledgeQbitRecoveryRisk = (
-    address: string,
-    network?: QbitReceiveNetworkName
-  ): Promise<QbitRecoveryState> =>
-    this.mutateQbitRecoveryState(
-      address,
-      keyring => {
-        if (!keyring.acknowledgeQbitRecoveryRisk) throw new Error(this.t('not_supported'))
-        keyring.acknowledgeQbitRecoveryRisk()
-      },
-      network
-    )
-
-  dismissQbitRecoveryWarning = (
-    address: string,
-    network?: QbitReceiveNetworkName
-  ): Promise<QbitRecoveryState> =>
-    this.mutateQbitRecoveryState(
-      address,
-      keyring => {
-        if (!keyring.dismissQbitRecoveryWarning) throw new Error(this.t('not_supported'))
-        keyring.dismissQbitRecoveryWarning()
-      },
-      network
-    )
-
   replaceQbitRecoveryMigrationPlans = (
     address: string,
     network: QbitReceiveNetworkName,
@@ -2557,7 +2535,7 @@ export class KeyringService extends EventEmitter {
     ): QbitSignatureBudgetImpact => ({
       ...budget,
       restoredFloorRisk: {
-        recoveryStatus: 'seed-only-restored',
+        recoveryStatus: challenge.recoveryStatus,
         counterConfidence: 'chain-floor-only',
         knownOnChainSignatures: challenge.knownOnChainSignatures,
         challengeId: challenge.id,
@@ -2607,6 +2585,9 @@ export class KeyringService extends EventEmitter {
       expiresAt: now + QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS,
       confirmed: false,
       allowDuringMigration: effectiveAllowDuringMigration,
+      // Every status but these two refused above: a challenge reaches here
+      // only for a migrating key, or with no metadata to read a status from.
+      recoveryStatus: recoveryStatus === 'migrating' ? 'migrating' : 'seed-only-restored',
       ...(effectiveAllowDuringMigration && migrationConsolidation
         ? { migrationConsolidation: true }
         : {}),

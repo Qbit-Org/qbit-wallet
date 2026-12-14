@@ -70,10 +70,42 @@ describe('useQbitSendPlanReviewScreenLogic', () => {
       budget: 'send_plan_review_budget:1,073,741,824,1,073,741,668',
       note: 'send_plan_review_note',
       revision: undefined,
-      restoredFloorRisk: undefined,
       canConfirm: true,
     })
   })
+
+  it.each<[string, unknown]>([
+    [
+      'a restored-floor challenge',
+      {
+        recoveryStatus: 'seed-only-restored',
+        counterConfidence: 'chain-floor-only',
+        knownOnChainSignatures: 7,
+        challengeId: 'challenge-9',
+      },
+    ],
+    ['a challenge it cannot read', 'challenge-9'],
+  ])(
+    'reads a review a release before 1.0.14 left in the route state with %s, leaves the challenge out, and starts with no confirmation',
+    async (_label, restoredFloorRisk) => {
+      const review = {
+        ...planReview(),
+        signatureBudget: { ...planReview().signatureBudget, restoredFloorRisk },
+      }
+      const harness = createHookTestHarness({ navigation: createNavigationMock({ review }) })
+      harness.wallet.startQbitSendPlan.mockResolvedValue(started())
+      const { result, wallet, navigation } = renderReview(undefined, harness)
+
+      const logic = ready(result.current)
+      expect(logic.review.signatureBudget).toEqual(planReview().signatureBudget)
+      expect(logic).not.toHaveProperty('restoredFloorRisk')
+      expect(logic.canConfirm).toBe(true)
+      await act(async () => ready(result.current).onClickConfirm())
+      expect(wallet.confirmQbitRestoredFloorSigning).not.toHaveBeenCalled()
+      expect(wallet.startQbitSendPlan).toHaveBeenCalledWith('draft-1')
+      expect(navigation.replace).toHaveBeenCalledWith('QbitSendPlanScreen')
+    }
+  )
 
   it('names the transactions that combine the funds', () => {
     const { result } = renderReview(
@@ -177,82 +209,19 @@ describe('useQbitSendPlanReviewScreenLogic', () => {
     expect(wallet.startQbitSendPlan).toHaveBeenCalledTimes(1)
   })
 
-  it('confirms the restored-floor warning with the background before the plan starts', async () => {
-    const review = planReview({
-      signatureBudget: {
-        ...planReview().signatureBudget,
-        restoredFloorRisk: {
-          recoveryStatus: 'seed-only-restored',
-          counterConfidence: 'chain-floor-only',
-          knownOnChainSignatures: 7,
-          challengeId: 'challenge-9',
-        },
-      },
-    })
-    const harness = createHookTestHarness({ navigation: createNavigationMock({ review }) })
-    const order: string[] = []
-    harness.wallet.confirmQbitRestoredFloorSigning.mockImplementation(async () => {
-      order.push('confirm')
-    })
-    harness.wallet.startQbitSendPlan.mockImplementation(async () => {
-      order.push('start')
-      return started()
-    })
-    const { result, wallet } = renderReview(undefined, harness)
-
-    expect(ready(result.current).restoredFloorRisk?.challengeId).toBe('challenge-9')
-    expect(ready(result.current).canConfirm).toBe(false)
-    // Not without the user's acknowledgement.
-    await act(async () => ready(result.current).onClickConfirm())
-    expect(wallet.confirmQbitRestoredFloorSigning).not.toHaveBeenCalled()
-    expect(wallet.startQbitSendPlan).not.toHaveBeenCalled()
-
-    act(() => ready(result.current).onRiskAcceptedChange(true))
-    expect(ready(result.current).canConfirm).toBe(true)
-    await act(async () => ready(result.current).onClickConfirm())
-    expect(wallet.confirmQbitRestoredFloorSigning).toHaveBeenCalledWith('challenge-9')
-    expect(order).toEqual(['confirm', 'start'])
-  })
-
-  it('does not start when the restored-floor confirmation fails, and lets the user try again', async () => {
-    const review = planReview({
-      signatureBudget: {
-        ...planReview().signatureBudget,
-        restoredFloorRisk: {
-          recoveryStatus: 'seed-only-restored',
-          counterConfidence: 'chain-floor-only',
-          knownOnChainSignatures: 0,
-          challengeId: 'challenge-1',
-        },
-      },
-    })
-    const harness = createHookTestHarness({ navigation: createNavigationMock({ review }) })
-    harness.wallet.confirmQbitRestoredFloorSigning.mockRejectedValueOnce({
-      message: 'confirmation expired',
-    })
-    const { result, wallet } = renderReview(undefined, harness)
-
-    act(() => ready(result.current).onRiskAcceptedChange(true))
-    await act(async () => ready(result.current).onClickConfirm())
-    expect(wallet.startQbitSendPlan).not.toHaveBeenCalled()
-    expect(ready(result.current).error).toBe('confirmation expired')
-    expect(ready(result.current).canConfirm).toBe(true)
-  })
-
-  it("shows the background's message when the start needs a restored-floor confirmation", async () => {
+  it("shows the background's message when the start fails", async () => {
     const harness = createHookTestHarness({
       navigation: createNavigationMock({ review: planReview() }),
     })
-    // A coded error, not a result: the account's key carries the restored-floor risk.
+    // An error, not a result: storage refused the plan's write.
     harness.wallet.startQbitSendPlan.mockRejectedValueOnce({
-      message: 'Restored-floor signing requires explicit confirmation',
-      code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED',
+      message: 'QUOTA_BYTES quota exceeded',
     })
     const { result, navigation, tools } = renderReview(undefined, harness)
 
     await act(async () => ready(result.current).onClickConfirm())
     expect(ready(result.current)).toMatchObject({
-      error: 'Restored-floor signing requires explicit confirmation',
+      error: 'QUOTA_BYTES quota exceeded',
       confirming: false,
       canConfirm: true,
     })
@@ -300,19 +269,6 @@ describe('useQbitSendPlanReviewScreenLogic', () => {
   })
 
   describe('a start that failed', () => {
-    const risky = (overrides: Partial<QbitSendPlanReview> = {}) =>
-      planReview({
-        signatureBudget: {
-          ...planReview().signatureBudget,
-          restoredFloorRisk: {
-            recoveryStatus: 'seed-only-restored',
-            counterConfidence: 'chain-floor-only',
-            knownOnChainSignatures: 0,
-            challengeId: 'challenge-1',
-          },
-        },
-        ...overrides,
-      })
     // An earlier plan of the account, sent and not dismissed yet: a new
     // plan can be prepared beside it.
     const earlierCompleted = planView({
@@ -321,10 +277,7 @@ describe('useQbitSendPlanReviewScreenLogic', () => {
       actions: ['dismiss'],
       paymentTxid: 'cc'.repeat(32),
     })
-    const restoredFloorRefusal = {
-      message: 'Restored-floor signing requires explicit confirmation',
-      code: 'QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED',
-    }
+    const startRefusal = { message: 'QUOTA_BYTES quota exceeded' }
 
     function renderFailing(
       routeState: Record<string, unknown>,
@@ -335,32 +288,15 @@ describe('useQbitSendPlanReviewScreenLogic', () => {
       return renderReview(undefined, harness)
     }
 
-    it('starts nothing and opens nothing when the restored-floor confirmation fails', async () => {
-      const { result, wallet, navigation } = renderFailing({ review: risky() }, harness => {
-        harness.wallet.confirmQbitRestoredFloorSigning.mockRejectedValueOnce({
-          message: 'confirmation expired',
-        })
-        harness.wallet.getQbitSendPlan.mockResolvedValue(earlierCompleted)
-      })
-      act(() => ready(result.current).onRiskAcceptedChange(true))
-      await act(async () => ready(result.current).onClickConfirm())
-      expect(wallet.startQbitSendPlan).not.toHaveBeenCalled()
-      expect(navigation.replace).not.toHaveBeenCalled()
-      expect(ready(result.current)).toMatchObject({
-        error: 'confirmation expired',
-        canConfirm: true,
-      })
-    })
-
     it('does not take an earlier completed plan for the one it started', async () => {
       const { result, navigation } = renderFailing({ review: planReview() }, harness => {
-        harness.wallet.startQbitSendPlan.mockRejectedValueOnce(restoredFloorRefusal)
+        harness.wallet.startQbitSendPlan.mockRejectedValueOnce(startRefusal)
         harness.wallet.getQbitSendPlan.mockResolvedValue(earlierCompleted)
       })
       await act(async () => ready(result.current).onClickConfirm())
       expect(navigation.replace).not.toHaveBeenCalled()
       expect(ready(result.current)).toMatchObject({
-        error: 'Restored-floor signing requires explicit confirmation',
+        error: 'QUOTA_BYTES quota exceeded',
         canConfirm: true,
       })
     })
@@ -398,35 +334,15 @@ describe('useQbitSendPlanReviewScreenLogic', () => {
 
       it('stays on the review when the plan it revises is unchanged', async () => {
         const { result, navigation } = renderFailing({ review: raise, revised }, harness => {
-          harness.wallet.startQbitSendPlan.mockRejectedValueOnce(restoredFloorRefusal)
+          harness.wallet.startQbitSendPlan.mockRejectedValueOnce(startRefusal)
           harness.wallet.getQbitSendPlan.mockResolvedValue(before)
         })
         await act(async () => ready(result.current).onClickConfirm())
         expect(navigation.replace).not.toHaveBeenCalled()
         expect(ready(result.current)).toMatchObject({
-          error: 'Restored-floor signing requires explicit confirmation',
+          error: 'QUOTA_BYTES quota exceeded',
           canConfirm: true,
         })
-      })
-
-      it('stays on the review when the restored-floor confirmation fails', async () => {
-        const { result, wallet, navigation } = renderFailing(
-          {
-            review: { ...raise, signatureBudget: risky().signatureBudget },
-            revised,
-          },
-          harness => {
-            harness.wallet.confirmQbitRestoredFloorSigning.mockRejectedValueOnce({
-              message: 'confirmation expired',
-            })
-            harness.wallet.getQbitSendPlan.mockResolvedValue(before)
-          }
-        )
-        act(() => ready(result.current).onRiskAcceptedChange(true))
-        await act(async () => ready(result.current).onClickConfirm())
-        expect(wallet.startQbitSendPlan).not.toHaveBeenCalled()
-        expect(navigation.replace).not.toHaveBeenCalled()
-        expect(ready(result.current).error).toBe('confirmation expired')
       })
 
       it('goes to the plan once it carries the raise, as after a lost answer', async () => {

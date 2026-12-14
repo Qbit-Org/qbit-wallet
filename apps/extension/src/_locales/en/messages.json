@@ -1583,8 +1583,8 @@
   "enter_requested_recovery_phrase_words": {
     "message": "Enter the requested words from your saved recovery phrase."
   },
-  "qbit_recovery_status_seed_only": {
-    "message": "Recovery status: seed-only restored"
+  "qbit_recovery_status_migrating": {
+    "message": "Recovery status: moving funds to the new wallet"
   },
   "qbit_counter_confidence_chain_floor_only": {
     "message": "Counter confidence: chain floor only"
@@ -1605,7 +1605,7 @@
     "message": "The shown usage is a chain-derived lower bound, not an exact counter or remaining signing budget."
   },
   "qbit_recovery_signing_confirmation": {
-    "message": "I reviewed this exact request and accept the restored-counter risk."
+    "message": "I reviewed this exact request."
   },
   "qbit_recovery_counter_approximate_tip": {
     "message": "This is an approximate signature counter since this wallet was restored from a seed phrase."
