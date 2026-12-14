@@ -330,32 +330,32 @@ describe('AccountSwitcherSheet layout', () => {
     render(<AccountSwitcherSheet onClose={vi.fn()} />);
     await screen.findByTestId('switch-account-sheet');
 
-    expect(screen.getByTestId('wallet-tag-recovered-keyring_0')).toBeTruthy();
+    expect(screen.queryAllByTestId(/^wallet-tag-/)).toHaveLength(0);
     await act(async () => read.resolve([fresh]));
 
     expect(harness.wallet.getKeyrings).toHaveBeenCalledTimes(1);
-    expect(screen.queryByTestId('wallet-tag-recovered-keyring_0')).toBeNull();
     expect(screen.getByTestId('wallet-tag-archived-keyring_0').textContent).toBe('wallet_tag_archived');
   });
 });
 
 describe('AccountSwitcherSheet tags', () => {
-  it.each([
-    ['seed-only-restored', 'recovered'],
-    ['migrating', 'recovered'],
-    ['migrated', 'archived']
-  ] as const)('tags a Qbit HD wallet in the %s state as %s', async (status, tag) => {
-    await renderSheet([makeKeyring(0, KeyringType.QbitHdKeyring, 1, { qbitRecovery: recovery(status) })]);
+  it('tags a Qbit HD wallet whose funds have moved as archived', async () => {
+    await renderSheet([makeKeyring(0, KeyringType.QbitHdKeyring, 1, { qbitRecovery: recovery('migrated') })]);
 
-    expect(screen.getByTestId(`wallet-tag-${tag}-keyring_0`)).toBeTruthy();
+    expect(screen.getByTestId('wallet-tag-archived-keyring_0')).toBeTruthy();
     expect(screen.queryAllByTestId(/^wallet-tag-/)).toHaveLength(1);
   });
 
-  it('gives a clean wallet no tag', async () => {
-    await renderSheet([makeKeyring(0, KeyringType.QbitHdKeyring, 1, { qbitRecovery: recovery('clean') })]);
+  // A restored wallet signs as any other, and one moving its funds says so on
+  // its home card: neither is marked beside its name.
+  it.each(['clean', 'seed-only-restored', 'migrating'] as const)(
+    'gives a Qbit HD wallet in the %s state no tag',
+    async (status) => {
+      await renderSheet([makeKeyring(0, KeyringType.QbitHdKeyring, 1, { qbitRecovery: recovery(status) })]);
 
-    expect(screen.queryAllByTestId(/^wallet-tag-/)).toHaveLength(0);
-  });
+      expect(screen.queryAllByTestId(/^wallet-tag-/)).toHaveLength(0);
+    }
+  );
 
   it.each([
     [KeyringType.ReadonlyKeyring, 'read-only', 'wallet_tag_read_only'],
@@ -749,10 +749,9 @@ describe('AccountSwitcherSheet menus', () => {
     const items = await walletMenu(pending);
     expect(items).not.toContain('wallet-menu-move-funds');
     expect(items).toContain('wallet-menu-show-phrase');
-    expect(screen.getByTestId('wallet-tag-recovered-keyring_1')).toBeTruthy();
   });
 
-  it('opens the migration screen for a seed-only restored wallet from its menu, keeping its tag', async () => {
+  it('opens the migration screen for a seed-only restored wallet from its menu', async () => {
     const restored = makeKeyring(1, KeyringType.QbitHdKeyring, 2, { qbitRecovery: recovery('seed-only-restored') });
 
     expect(await walletMenu(restored)).toEqual([
@@ -764,7 +763,6 @@ describe('AccountSwitcherSheet menus', () => {
       'wallet-menu-remove'
     ]);
     expect(screen.getByTestId('wallet-menu-move-funds').textContent).toBe('wallet_menu_move_funds');
-    expect(screen.getByTestId('wallet-tag-recovered-keyring_1')).toBeTruthy();
 
     fireEvent.click(screen.getByTestId('wallet-menu-move-funds'));
     expect(harness.nav.navigate).toHaveBeenLastCalledWith('QbitRecoveryMigrationScreen', {

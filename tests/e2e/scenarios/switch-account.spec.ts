@@ -149,21 +149,19 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   const { page, home, created, restored } = await setUpTwoWallets(extension)
 
   // The header has no wallet chip. The card names the wallet above the
-  // account, its tile carries the wallet's color, and the wallet's tags sit
-  // on the wallet name's line, after the name.
+  // account, and its tile carries the wallet's color. A restored wallet has
+  // no tag; the read-only scenario checks where a tag sits.
   await expect(page.getByTestId('wallet-management-entry')).toHaveCount(0)
   await home.expectCurrentAccount({ walletName: 'Wallet 2', accountName: 'Account 1' })
   await expect(home.cardWalletTile).toHaveAttribute(
     'data-color',
     walletColorForSlot(restored.index)
   )
-  await expect.poll(() => home.cardTags()).toEqual(['recovered'])
-  await expectCardLines(home, 'recovered')
+  await expect.poll(() => home.cardTags()).toEqual([])
 
   // In the 357 px popup, a 20-character account name, the longest a name can
-  // be, shows whole on its own line. A 20-character wallet name is cut, and
-  // the tag keeps its width on the wallet name's line. Then the names and the
-  // width go back to what the rest of the test expects.
+  // be, shows whole on its own line, and a 20-character wallet name is cut.
+  // Then the names and the width go back to what the rest of the test expects.
   const viewport = page.viewportSize()
   const restoredAddress = restored.accounts[0]!.address
   const longAccountName = 'Mortgage Overpayment'
@@ -176,8 +174,6 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   await home.expectCurrentAccount({ walletName: longWalletName, accountName: longAccountName })
   expect(await cutOff(home.cardAccountName)).toBe(0)
   expect(await cutOff(home.cardWalletName)).toBeGreaterThan(0)
-  expect(await cutOff(home.cardTag('recovered'))).toBe(0)
-  await expectCardLines(home, 'recovered')
   const renamingBack = await home.openAccountSwitcher()
   await renamingBack.renameAccount(restoredAddress, 'Account 1')
   await renamingBack.renameWallet(restored.key, 'Wallet 2')
@@ -199,7 +195,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
     walletColorForSlot(restored.index)
   )
   await expect.poll(() => sheet.walletTags(created.key)).toEqual([])
-  await expect.poll(() => sheet.walletTags(restored.key)).toEqual(['recovered'])
+  await expect.poll(() => sheet.walletTags(restored.key)).toEqual([])
   await expect(sheet.currentAccountRow).toHaveCount(1)
   await expect(sheet.currentAccountRow).toHaveAttribute(
     'data-testid',
@@ -556,6 +552,34 @@ test('switch account: a read-only wallet shows Read Only, offers no Add Account 
     address: readonly.accounts[0]!.address,
   })
   await expect.poll(() => home.cardTags()).toEqual(['read-only'])
+  // The tag sits on the wallet name's line, after the name.
+  await expectCardLines(home, 'read-only')
+
+  // In the 357 px popup a 20-character wallet name, the longest a name can
+  // be, is cut, and the tag keeps its width on the name's line. In the
+  // switcher the tag follows the name and ends before the "..." button.
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 357, height: viewport?.height ?? 860 })
+  const renaming = await home.openAccountSwitcher()
+  await renaming.renameWallet(readonly.key, 'W'.repeat(20))
+  const headerTagBox = await box(renaming.walletTag(readonly.key, 'read-only'))
+  const headerNameBox = await box(renaming.walletName(readonly.key))
+  expect(await cutOff(renaming.walletTag(readonly.key, 'read-only'))).toBe(0)
+  expect(headerNameBox.x + headerNameBox.width).toBeLessThanOrEqual(headerTagBox.x + 0.5)
+  expect(headerTagBox.x + headerTagBox.width).toBeLessThanOrEqual(
+    (await box(renaming.walletMenuButton(readonly.key))).x + 0.5
+  )
+  expect((await box(renaming.walletHeader(readonly.key))).height).toBeCloseTo(48, 0)
+  await renaming.close()
+  await home.expectCurrentAccount({ walletName: 'W'.repeat(20) })
+  expect(await cutOff(home.cardWalletName)).toBeGreaterThan(0)
+  expect(await cutOff(home.cardTag('read-only'))).toBe(0)
+  await expectCardLines(home, 'read-only')
+  const renamingBack = await home.openAccountSwitcher()
+  await renamingBack.renameWallet(readonly.key, 'Wallet 3')
+  await renamingBack.close()
+  if (viewport) await page.setViewportSize(viewport)
+  await home.expectCurrentAccount({ walletName: 'Wallet 3' })
 
   const sheet = await home.openAccountSwitcher()
   await expect.poll(() => sheet.walletTags(readonly.key)).toEqual(['read-only'])
@@ -794,8 +818,8 @@ test('switch account balances: at the popup width a long name and a large amount
   const { home: setUpHome, created, restored } = await setUpTwoWallets(extension)
   const largeAccount = restored.accounts[0]!.address
   const smallAccount = created.accounts[0]!.address
-  // The restored wallet carries the "recovered" tag. With the other wallet
-  // current, the explorer's report is all the switcher reads of its account:
+  // With the other wallet current, the explorer's report is all the switcher
+  // reads of the restored wallet's account:
   // the largest supply a total can hold, 20,999,999.99999999 coins, which it
   // shows as 20,999,999.99999.
   await setUpHome.switchAccount(smallAccount)
@@ -831,16 +855,15 @@ test('switch account balances: at the popup width a long name and a large amount
     expect(amountBox.x + amountBox.width).toBeLessThanOrEqual(rowMenuBox.x + 0.5)
     expect((await box(sheet.accountRow(largeAccount))).height).toBeGreaterThanOrEqual(52)
 
-    // The header: the name and its tag, the count line with the total,
-    // whole, and the "+" and "..." buttons after them, 48 px high.
+    // The header: the name, the count line with the total, whole, and the
+    // "+" and "..." buttons after them, 48 px high. (A tag's place in a
+    // header is checked in the read-only scenario.)
     const total = sheet.walletTotal(restored.key)
     expect(await cutOff(total)).toBe(0)
     const totalBox = await box(total)
-    const tagBox = await box(sheet.walletTag(restored.key, 'recovered'))
     const walletNameBox = await box(sheet.walletName(restored.key))
     const actionsLeft = (await box(sheet.addAccountButton(restored.key))).x
-    expect(walletNameBox.x + walletNameBox.width).toBeLessThanOrEqual(tagBox.x + 0.5)
-    expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(actionsLeft + 0.5)
+    expect(walletNameBox.x + walletNameBox.width).toBeLessThanOrEqual(actionsLeft + 0.5)
     expect(totalBox.x + totalBox.width).toBeLessThanOrEqual(actionsLeft + 0.5)
     expect(totalBox.y).toBeGreaterThanOrEqual(walletNameBox.y + walletNameBox.height - 0.5)
     expect((await box(sheet.walletHeader(restored.key))).height).toBeCloseTo(48, 0)

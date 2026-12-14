@@ -2648,9 +2648,6 @@
   "wallet_tag_read_only": {
     "message": "Только чтение"
   },
-  "wallet_tag_recovered": {
-    "message": "Восстановлен"
-  },
   "wallet_tag_archived": {
     "message": "В архиве"
   },

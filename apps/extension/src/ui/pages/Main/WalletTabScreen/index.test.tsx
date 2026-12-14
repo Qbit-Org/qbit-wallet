@@ -254,8 +254,8 @@ describe('WalletTabScreen recovery cards', () => {
     await screen.findByTestId('wallet-actions');
     expect(screen.queryByTestId('recovery-status')).toBeNull();
     expect(screen.getByTestId('wallet-actions').getAttribute('data-hide-receive')).toBe('false');
-    // The wallet keeps its Recovered tag.
-    expect(screen.getByTestId('account-select-tag-recovered')).toBeTruthy();
+    // Nor a tag beside its name.
+    expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(0);
   });
 
   it('opens the migration screen from a recovery card with the anchor identity', async () => {
@@ -366,23 +366,22 @@ describe('WalletTabScreen recovery cards', () => {
     walletMock.getQbitRecoveryState.mockResolvedValue({ ...seedOnlyRecovery, status: 'migrated' });
     render(<WalletTabScreen />);
 
-    // The snapshot says recovered; the fetched state says archived.
+    // The snapshot says restored, which carries no tag; the fetched state says archived.
     await waitFor(() => expect(screen.getByTestId('account-select-tag-archived')).toBeTruthy());
-    expect(screen.queryByTestId('account-select-tag-recovered')).toBeNull();
+    expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(1);
     expect(screen.getByTestId('account-select-wallet-name').textContent).toBe('Recovered wallet');
     expect(screen.getByTestId('account-select-wallet-tile').getAttribute('data-color')).toBe('orange');
   });
 
   it('never shows the recovery tag of the wallet switched from on the card of the wallet switched to', async () => {
     const clean = { ...seedOnlyRecovery, status: 'clean' };
-    walletMock.getQbitRecoveryState.mockImplementation(async (index: number) =>
-      index === 2 ? seedOnlyRecovery : clean
-    );
+    const archived = { ...seedOnlyRecovery, status: 'migrated' };
+    walletMock.getQbitRecoveryState.mockImplementation(async (index: number) => (index === 2 ? archived : clean));
     const { rerender } = render(<WalletTabScreen />);
-    await waitFor(() => expect(screen.getByTestId('account-select-tag-recovered')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('account-select-tag-archived')).toBeTruthy());
     cardCommits.length = 0;
 
-    // Switch to another Qbit HD wallet, which is clean and teal, where the recovered one is orange.
+    // Switch to another Qbit HD wallet, which is clean and teal, where the archived one is orange.
     vi.mocked(useCurrentKeyring).mockReturnValue(
       recoveredKeyring(clean, {
         key: 'keyring-3',

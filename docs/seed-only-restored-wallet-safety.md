@@ -46,8 +46,8 @@ migration record, and archive. Each network's record moves through:
   menu in the account switcher keeps that offer once the floor scan has
   completed, since moving funds signs. A concurrent-use notice, when the
   scan found activity beyond the restored addresses, shows on the restore
-  report and again on that step. The custody state, and the "Recovered" tag,
-  remain. Vaults written before 1.0.14 also hold a
+  report and again on that step. The custody state remains; the wallet
+  carries no tag beside its name. Vaults written before 1.0.14 also hold a
   seed-level `acknowledgement` and `warningDismissed`; they are still read
   and kept, and no longer change anything.
 - `migrating`: a fresh destination Qbit seed/keyring exists and the encrypted

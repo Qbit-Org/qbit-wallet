@@ -36,7 +36,7 @@ export function WalletAvatar({
   );
 }
 
-export type WalletTag = 'read-only' | 'recovered' | 'archived' | 'cold';
+export type WalletTag = 'read-only' | 'archived' | 'cold';
 
 const READ_ONLY_KEYRING_TYPES: string[] = [KeyringType.ReadonlyKeyring, KeyringType.WatchAddressKeyring];
 
@@ -48,7 +48,9 @@ export function isReadOnlyWallet(keyring: Pick<WalletKeyring, 'type'>): boolean 
 /**
  * The tags a wallet shows next to its name. `recovery` is the freshest
  * recovery state known for the wallet; the keyring's own snapshot is used
- * when none is given.
+ * when none is given. A restored wallet, and one moving its funds to a new
+ * wallet, carry no tag: only the archived wallet a finished move leaves is
+ * marked.
  */
 export function walletTagsFor(
   keyring: Pick<WalletKeyring, 'type' | 'qbitRecovery'>,
@@ -59,10 +61,7 @@ export function walletTagsFor(
     tags.push('read-only');
   }
   if (keyring.type === KeyringType.QbitHdKeyring) {
-    const status = recovery?.status;
-    if (status === 'seed-only-restored' || status === 'migrating') {
-      tags.push('recovered');
-    } else if (status === 'migrated') {
+    if (recovery?.status === 'migrated') {
       tags.push('archived');
     }
   }
@@ -74,7 +73,6 @@ export function walletTagsFor(
 
 const TAG_LABEL_KEYS: Record<WalletTag, string> = {
   'read-only': 'wallet_tag_read_only',
-  recovered: 'wallet_tag_recovered',
   archived: 'wallet_tag_archived',
   cold: 'linked_to_cold_wallet'
 };

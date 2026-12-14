@@ -4,9 +4,9 @@ import { ExtensionPageObject } from './base-page'
 import { ResetWalletDialog } from './reset-wallet-dialog'
 
 /** The tags a wallet can show next to its name, as their test IDs spell them. */
-export type WalletTag = 'read-only' | 'recovered' | 'archived' | 'cold'
+export type WalletTag = 'read-only' | 'archived' | 'cold'
 
-export const WALLET_TAGS: readonly WalletTag[] = ['read-only', 'recovered', 'archived', 'cold']
+export const WALLET_TAGS: readonly WalletTag[] = ['read-only', 'archived', 'cold']
 
 export type WalletMenuItem =
   | 'add-account'

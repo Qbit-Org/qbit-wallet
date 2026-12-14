@@ -173,15 +173,15 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   const temporaryKeyring = keyrings.find(keyring => keyring.key !== restoredKeyring!.key)
   expect(keyrings.map(keyring => keyring.alianName)).toEqual(['Wallet 1', 'Wallet 2'])
 
-  // The restored wallet is current, tagged Recovered on the card and in the
-  // account switcher; the wallet onboarding created has no tag.
+  // The restored wallet is current. Neither it nor the wallet onboarding
+  // created carries a tag, on the card or in the account switcher.
   await restored.home.expectCurrentAccount({
     walletName: 'Wallet 2',
     address: rotation.previous,
   })
-  await expect.poll(() => restored.home.cardTags()).toEqual(['recovered'])
+  await expect.poll(() => restored.home.cardTags()).toEqual([])
   const switcher = await restored.home.openAccountSwitcher()
-  await expect.poll(() => switcher.walletTags(restoredKeyring!.key)).toEqual(['recovered'])
+  await expect.poll(() => switcher.walletTags(restoredKeyring!.key)).toEqual([])
   await expect.poll(() => switcher.walletTags(temporaryKeyring!.key)).toEqual([])
   await switcher.close()
 

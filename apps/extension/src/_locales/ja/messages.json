@@ -2648,9 +2648,6 @@
   "wallet_tag_read_only": {
     "message": "読み取り専用"
   },
-  "wallet_tag_recovered": {
-    "message": "復元済み"
-  },
   "wallet_tag_archived": {
     "message": "アーカイブ済み"
   },

@@ -2648,9 +2648,6 @@
   "wallet_tag_read_only": {
     "message": "Read Only"
   },
-  "wallet_tag_recovered": {
-    "message": "Recovered"
-  },
   "wallet_tag_archived": {
     "message": "Archived"
   },
