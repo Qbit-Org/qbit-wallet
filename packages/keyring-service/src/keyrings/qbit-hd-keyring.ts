@@ -131,12 +131,16 @@ export interface QbitRecoveryNetworkVaultState {
 
 export interface QbitRecoveryVaultState {
   version: 2
-  /** Seed-level: the exposure hazard is the mnemonic, not any one chain. */
+  /**
+   * Seed-level: the exposure hazard is the mnemonic, not any one chain.
+   * Releases before 1.0.14 asked for it on the home screen; nothing reads it
+   * to allow or show anything now, and older vaults keep it as written.
+   */
   acknowledgement: 'required' | 'accepted'
   /**
-   * The user permanently dismissed the home-screen recovery warning. Only
-   * meaningful after acknowledgement; it hides the residual banner, not the
-   * per-request restored-floor signing confirmations.
+   * Written by releases before 1.0.14 when the user dismissed their
+   * home-screen recovery warning. Kept as stored; that warning no longer
+   * exists, and it never affected signing.
    */
   warningDismissed?: true
   networks: Partial<Record<QbitReceiveNetworkName, QbitRecoveryNetworkVaultState>>
@@ -815,32 +819,6 @@ export class QbitHdKeyring {
       this.pqcRestoredFromMnemonic,
       qbitHdPathCoinType(this.hdPath)
     )
-  }
-
-  acknowledgeQbitRecoveryRisk(): QbitRecoveryVaultState {
-    if (!this.qbitRecoveryState) {
-      throw new Error('Qbit-Hd-Keyring: wallet is not seed-only restored')
-    }
-    this.qbitRecoveryState = {
-      ...this.qbitRecoveryState,
-      acknowledgement: 'accepted',
-    }
-    return cloneQbitRecoveryState(this.qbitRecoveryState)!
-  }
-
-  dismissQbitRecoveryWarning(): QbitRecoveryVaultState {
-    const state = this.qbitRecoveryState
-    if (!state) {
-      throw new Error('Qbit-Hd-Keyring: wallet is not seed-only restored')
-    }
-    if (state.acknowledgement !== 'accepted') {
-      throw new Error('Qbit-Hd-Keyring: recovery risk has not been acknowledged')
-    }
-    this.qbitRecoveryState = {
-      ...state,
-      warningDismissed: true,
-    }
-    return cloneQbitRecoveryState(this.qbitRecoveryState)!
   }
 
   /**

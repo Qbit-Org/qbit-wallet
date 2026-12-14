@@ -4,11 +4,15 @@ import { ExtensionPageObject } from './base-page'
 import { ResetWalletDialog } from './reset-wallet-dialog'
 
 /** The tags a wallet can show next to its name, as their test IDs spell them. */
-export type WalletTag = 'read-only' | 'recovered' | 'archived' | 'cold'
+export type WalletTag = 'read-only' | 'archived' | 'cold'
 
-export const WALLET_TAGS: readonly WalletTag[] = ['read-only', 'recovered', 'archived', 'cold']
-
-export type WalletMenuItem = 'add-account' | 'rename' | 'change-color' | 'show-phrase' | 'remove'
+export type WalletMenuItem =
+  | 'add-account'
+  | 'rename'
+  | 'change-color'
+  | 'move-funds'
+  | 'show-phrase'
+  | 'remove'
 
 export type AccountMenuItem = 'edit-name' | 'copy-address' | 'export-key'
 
@@ -251,13 +255,18 @@ export class AccountSwitcherSheet extends ExtensionPageObject {
     return testIds.map(testId => testId.slice('account-row-'.length))
   }
 
-  /** The tags a wallet's group header shows. */
-  async walletTags(keyringKey: string): Promise<WalletTag[]> {
-    const tags: WalletTag[] = []
-    for (const tag of WALLET_TAGS) {
-      if ((await this.walletTag(keyringKey, tag).count()) > 0) tags.push(tag)
-    }
-    return tags
+  /**
+   * The tags the sheet shows for a wallet, which sit in its group header:
+   * every element with a wallet-tag test id for that wallet, so a tag this
+   * page object does not know of is reported too.
+   */
+  async walletTags(keyringKey: string): Promise<string[]> {
+    const prefix = 'wallet-tag-'
+    const suffix = `-${keyringKey}`
+    const testIds = await this.root
+      .locator(`[data-testid^="${prefix}"][data-testid$="${suffix}"]`)
+      .evaluateAll(tags => tags.map(tag => tag.getAttribute('data-testid') ?? ''))
+    return testIds.map(testId => testId.slice(prefix.length, -suffix.length))
   }
 
   /** The palette key of a wallet's tile. */
