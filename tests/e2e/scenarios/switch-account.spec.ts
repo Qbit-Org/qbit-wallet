@@ -116,6 +116,7 @@ async function cutOff(locator: Locator): Promise<number> {
  * address. The tile is centred against them.
  */
 async function expectCardLines(home: WalletHomePage, tag?: WalletTag) {
+  if (tag) await expect(home.cardTag(tag)).toBeVisible()
   const walletBox = await box(home.cardWalletName)
   const accountBox = await box(home.cardAccountName)
   const addressBox = await box(home.cardAddress)
@@ -125,7 +126,6 @@ async function expectCardLines(home: WalletHomePage, tag?: WalletTag) {
   expect(walletBox.x + walletBox.width).toBeLessThanOrEqual(accountBox.x + accountBox.width + 0.5)
   let firstLineBottom = walletBox.y + walletBox.height
   if (tag) {
-    await expect(home.cardTag(tag)).toBeVisible()
     const tagBox = await box(home.cardTag(tag))
     expect(tagBox.x).toBeGreaterThanOrEqual(walletBox.x + walletBox.width)
     expect(centre(tagBox)).toBeCloseTo(centre(walletBox), 0)

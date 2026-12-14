@@ -164,8 +164,8 @@ export class WalletHomePage extends ExtensionPageObject {
 
   /**
    * The wallet's tags, which the card shows after the wallet name, on its
-   * line: every tag element there, by its test id, so one this page object
-   * does not know of is reported too.
+   * line: every element on the page with the card's tag test id, so a tag
+   * this page object does not know of is reported too.
    */
   async cardTags(): Promise<string[]> {
     const prefix = 'account-select-tag-'

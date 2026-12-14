@@ -256,8 +256,9 @@ export class AccountSwitcherSheet extends ExtensionPageObject {
   }
 
   /**
-   * The tags a wallet's group header shows: every tag element there, by its
-   * test id, so one this page object does not know of is reported too.
+   * The tags the sheet shows for a wallet, which sit in its group header:
+   * every element with a wallet-tag test id for that wallet, so a tag this
+   * page object does not know of is reported too.
    */
   async walletTags(keyringKey: string): Promise<string[]> {
     const prefix = 'wallet-tag-'

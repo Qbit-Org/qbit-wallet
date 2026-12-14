@@ -335,6 +335,7 @@ describe('AccountSwitcherSheet layout', () => {
     await act(async () => read.resolve([fresh]));
 
     expect(harness.wallet.getKeyrings).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('wallet-name-keyring_0')).toBeTruthy();
     expect(screen.queryAllByTestId(/^wallet-tag-/)).toHaveLength(0);
   });
 });
