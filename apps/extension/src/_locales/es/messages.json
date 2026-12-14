@@ -225,22 +225,19 @@
     "message": "Importe (opcional)"
   },
   "qbit_receive_budget_available": {
-    "message": "Se muestran $1 operaciones de firma restantes. Recibir no las consume; un gasto puede consumir una o más."
+    "message": "A esta dirección le quedan $1 firmas. Recibir no gasta ninguna; cada pago enviado desde esta dirección gasta una o más."
   },
   "qbit_receive_budget_critical": {
-    "message": "Crítico"
+    "message": "Firmas casi agotadas"
   },
   "qbit_receive_budget_exhausted": {
     "message": "No queda presupuesto de firma. Esta cartera no puede autorizar otro gasto desde esta dirección, así que no debe usarse para recibir."
   },
   "qbit_receive_budget_exhausted_badge": {
-    "message": "Agotado"
-  },
-  "qbit_receive_budget_normal": {
-    "message": "Normal"
+    "message": "Firmas agotadas"
   },
   "qbit_receive_budget_warning": {
-    "message": "Advertencia"
+    "message": "Quedan pocas firmas"
   },
   "qbit_receive_concurrent": {
     "message": "Puede haber otra copia activa de esta semilla. Sus firmas quedan fuera del contador local de esta cartera, así que no confíes en el presupuesto mostrado. Se puede recibir, pero la custodia debe trasladarse a una semilla nueva."
@@ -266,11 +263,8 @@
   "qbit_receive_loading": {
     "message": "Preparando una dirección de recepción segura…"
   },
-  "qbit_receive_local_counter": {
-    "message": "Contador local"
-  },
   "qbit_receive_local_counter_help": {
-    "message": "Contador autoritativo local, reservado de forma duradera antes de firmar. Otra copia de la semilla puede firmar fuera de este contador."
+    "message": "La cartera lleva esta cuenta en este dispositivo. Una copia de la misma semilla en otra cartera firma sin que se cuente aquí."
   },
   "qbit_receive_new_address": {
     "message": "Nueva dirección"
@@ -291,7 +285,10 @@
     "message": "Reintentar"
   },
   "qbit_receive_reuse_warning": {
-    "message": "Ya se observó actividad en esta dirección. Las direcciones de recepción qbit están pensadas para un solo cobro; compartirla de nuevo puede vincular pagos y aumentar el riesgo de custodia."
+    "message": "Esta dirección ya se ha usado. Se recomienda usar una dirección nueva para cada pago, para evitar que tus pagos se relacionen entre sí."
+  },
+  "qbit_receive_signing_details": {
+    "message": "Detalles de firma"
   },
   "qbit_receive_unused": {
     "message": "Sin usar"

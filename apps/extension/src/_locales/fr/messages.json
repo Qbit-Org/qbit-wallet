@@ -225,22 +225,19 @@
     "message": "Montant (facultatif)"
   },
   "qbit_receive_budget_available": {
-    "message": "$1 opérations de signature sont affichées comme restantes. Recevoir ne les consomme pas ; une dépense peut en consommer une ou plusieurs."
+    "message": "Il reste $1 signatures pour cette adresse. Recevoir n’en utilise aucune ; chaque paiement envoyé depuis cette adresse en utilise une ou plusieurs."
   },
   "qbit_receive_budget_critical": {
-    "message": "Critique"
+    "message": "Signatures presque épuisées"
   },
   "qbit_receive_budget_exhausted": {
     "message": "Il ne reste aucun budget de signature. Ce portefeuille ne peut plus autoriser de dépense depuis cette adresse ; elle ne doit donc pas servir à recevoir."
   },
   "qbit_receive_budget_exhausted_badge": {
-    "message": "Épuisé"
-  },
-  "qbit_receive_budget_normal": {
-    "message": "Normal"
+    "message": "Signatures épuisées"
   },
   "qbit_receive_budget_warning": {
-    "message": "Avertissement"
+    "message": "Peu de signatures restantes"
   },
   "qbit_receive_concurrent": {
     "message": "Une autre copie de cette graine peut être active. Ses signatures échappent au compteur local de ce portefeuille : ne vous fiez pas au budget affiché. La réception reste possible, mais la garde doit migrer vers une nouvelle graine."
@@ -266,11 +263,8 @@
   "qbit_receive_loading": {
     "message": "Préparation d’une adresse de réception sûre…"
   },
-  "qbit_receive_local_counter": {
-    "message": "Compteur local"
-  },
   "qbit_receive_local_counter_help": {
-    "message": "Compteur faisant autorité localement, réservé durablement avant signature. Une autre copie de la graine peut signer hors de ce compteur."
+    "message": "Le portefeuille tient ce compte sur cet appareil. Une copie de la même graine dans un autre portefeuille signe sans être comptée ici."
   },
   "qbit_receive_new_address": {
     "message": "Nouvelle adresse"
@@ -291,7 +285,10 @@
     "message": "Réessayer"
   },
   "qbit_receive_reuse_warning": {
-    "message": "Une activité a déjà été observée sur cette adresse. Les adresses de réception qbit sont prévues pour un seul encaissement ; la repartager peut relier des paiements et accroître le risque de garde."
+    "message": "Cette adresse a déjà été utilisée. Il est recommandé d’utiliser une nouvelle adresse pour chaque paiement afin d’éviter que vos paiements soient reliés entre eux."
+  },
+  "qbit_receive_signing_details": {
+    "message": "Détails de signature"
   },
   "qbit_receive_unused": {
     "message": "Inutilisée"

@@ -430,12 +430,18 @@ describe('ReceiveScreen custody flow', () => {
     expect(copyToClipboard).not.toHaveBeenCalled();
   });
 
-  it('keeps a used selected address on screen with the reuse warning', async () => {
+  it('keeps a used selected address on screen with the reuse note', async () => {
     ensureQbitReceiveIntent.mockResolvedValue(receiveState({ current: addressState(0, 'normal', 'local', true) }));
     render(<ReceiveScreen />);
 
-    expect(await screen.findByTestId('current-address-used-warning')).toBeTruthy();
-    expect(screen.getByText('qbit_receive_reuse_warning')).toBeTruthy();
+    const note = await screen.findByTestId('current-address-used-warning');
+    expect(note.textContent).toBe('qbit_receive_reuse_warning');
+    // A used address is an ordinary state: the note is advice without the
+    // warning's fill, and copying the address shown as used raises no warning.
+    expect(note.className).toBe('receive-notice reuse');
+    fireEvent.click(screen.getByLabelText('copy_address'));
+    await waitFor(() => expect(copyToClipboard).toHaveBeenCalledTimes(1));
+    expect(toastWarning).not.toHaveBeenCalled();
     expect(screen.getByTestId('receive-qr')).toBeTruthy();
     expect((screen.getByTestId('new-address') as HTMLButtonElement).disabled).toBe(false);
     expect(createQbitReceiveIntent).not.toHaveBeenCalled();
@@ -610,6 +616,29 @@ describe('ReceiveScreen custody flow', () => {
     expect(screen.getByTestId('current-address-used-warning')).toBeTruthy();
   });
 
+  it('shows an ordinary address without budget or counter badges, its figures folded away', async () => {
+    ensureQbitReceiveIntent.mockResolvedValueOnce(
+      receiveState({ previous: [addressState(1, 'normal', 'local', true), addressState(2, 'warning', 'local', false)] })
+    );
+    render(<ReceiveScreen />);
+    await screen.findByTestId('receive-qr');
+
+    expect(screen.queryByTestId('budget-state-normal')).toBeNull();
+    expect(screen.queryByTestId('counter-provenance-local')).toBeNull();
+    expect(screen.queryByTestId('counter-provenance-restored-floor')).toBeNull();
+    // The current address and the normal previous one fold their figures
+    // into a closed disclosure; the low-budget one shows them outright.
+    const folded = screen.getAllByTestId('signing-details') as HTMLDetailsElement[];
+    expect(folded).toHaveLength(2);
+    folded.forEach((details) => {
+      expect(details.open).toBe(false);
+      expect(details.querySelector('summary')?.textContent).toBe('qbit_receive_signing_details');
+      expect(details.textContent).toContain('qbit_receive_budget_available(900)');
+    });
+    expect(screen.getAllByTestId('budget-state-warning')).toHaveLength(1);
+    expect(screen.getByText('qbit_receive_budget_available(200)').closest('details')).toBeNull();
+  });
+
   it('keeps low-budget badges visible on restored floors while hiding their normal claim', async () => {
     ensureQbitReceiveIntent.mockResolvedValueOnce(
       receiveState({
@@ -627,11 +656,11 @@ describe('ReceiveScreen custody flow', () => {
     for (const state of ['warning', 'critical', 'exhausted']) {
       expect(screen.getAllByTestId(`budget-state-${state}`).length).toBeGreaterThan(0);
     }
-    // Only the local current address substantiates a "Normal" claim; the
-    // restored-floor address with an unknowable exact budget hides it.
-    expect(screen.getAllByTestId('budget-state-normal')).toHaveLength(1);
-    expect(screen.getAllByTestId('counter-provenance-local').length).toBeGreaterThan(0);
-    expect(screen.getAllByTestId('counter-provenance-restored-floor').length).toBeGreaterThan(0);
+    // No address claims a "Normal" budget, and only a restored floor names
+    // where its count comes from.
+    expect(screen.queryByTestId('budget-state-normal')).toBeNull();
+    expect(screen.queryByTestId('counter-provenance-local')).toBeNull();
+    expect(screen.getAllByTestId('counter-provenance-restored-floor')).toHaveLength(3);
     expect(screen.getAllByTestId('restored-floor-budget-details')).toHaveLength(3);
     expect(screen.getAllByText('qbit_recovery_status_seed_only')).toHaveLength(3);
     expect(screen.getAllByText('qbit_counter_confidence_chain_floor_only')).toHaveLength(3);
@@ -641,9 +670,30 @@ describe('ReceiveScreen custody flow', () => {
     const exhaustedCopy = screen.getByRole('button', { name: 'copy_address 3' });
     expect((exhaustedCopy as HTMLButtonElement).disabled).toBe(true);
 
+    // Address 1 is shown as used, so copying it raises no warning.
     fireEvent.click(screen.getByRole('button', { name: 'copy_address 1' }));
+    await waitFor(() => expect(copyToClipboard).toHaveBeenCalledWith(receiveState().previous[0].address));
+    expect(toastWarning).not.toHaveBeenCalled();
+  });
+
+  it('warns before copying when activity appeared on a previous address', async () => {
+    const initialState = receiveState();
+    const unusedPrevious = initialState.previous.find((address) => !address.used);
+    if (!unusedPrevious) throw new Error('missing unused previous-address fixture');
+    ensureQbitReceiveIntent.mockResolvedValueOnce(initialState).mockResolvedValueOnce(
+      receiveState({
+        previous: initialState.previous.map((address) =>
+          address === unusedPrevious ? { ...address, used: true } : address
+        )
+      })
+    );
+    render(<ReceiveScreen />);
+    await screen.findByTestId('receive-qr');
+
+    fireEvent.click(screen.getByRole('button', { name: `copy_address ${unusedPrevious.index}` }));
+
     await waitFor(() => expect(toastWarning).toHaveBeenCalledWith('qbit_receive_reuse_warning'));
-    expect(copyToClipboard).toHaveBeenCalledWith(receiveState().previous[0].address);
+    expect(copyToClipboard).toHaveBeenCalledWith(unusedPrevious.address);
   });
 
   it('blocks a previous address that became exhausted before copy', async () => {

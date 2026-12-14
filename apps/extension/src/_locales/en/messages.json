@@ -225,22 +225,19 @@
     "message": "Amount (optional)"
   },
   "qbit_receive_budget_available": {
-    "message": "$1 signature operations are shown as remaining. Receiving does not consume them; a spend can consume one or more."
+    "message": "$1 signatures left for this address. Receiving uses none; each payment sent from this address uses one or more."
   },
   "qbit_receive_budget_critical": {
-    "message": "Critical"
+    "message": "Signatures almost used up"
   },
   "qbit_receive_budget_exhausted": {
     "message": "No signing budget remains. This wallet cannot authorize another spend from this address, so it must not be used to receive."
   },
   "qbit_receive_budget_exhausted_badge": {
-    "message": "Exhausted"
-  },
-  "qbit_receive_budget_normal": {
-    "message": "Normal"
+    "message": "No signatures left"
   },
   "qbit_receive_budget_warning": {
-    "message": "Warning"
+    "message": "Signatures running low"
   },
   "qbit_receive_concurrent": {
     "message": "Another copy of this seed may be active. Its signatures are outside this wallet's local counter, so do not rely on the displayed budget. Receiving is possible, but custody should move to a fresh seed."
@@ -266,11 +263,8 @@
   "qbit_receive_loading": {
     "message": "Preparing a safe receive address…"
   },
-  "qbit_receive_local_counter": {
-    "message": "Local counter"
-  },
   "qbit_receive_local_counter_help": {
-    "message": "Locally authoritative counter, durably reserved before signing. Another copy of the seed can sign outside this counter."
+    "message": "The wallet keeps this count on this device. A copy of the same seed in another wallet signs without being counted here."
   },
   "qbit_receive_new_address": {
     "message": "New Address"
@@ -291,7 +285,10 @@
     "message": "Retry"
   },
   "qbit_receive_reuse_warning": {
-    "message": "Activity has already been observed at this address. qbit receive addresses are intended for a single receipt; sharing it again can link payments and increase custody risk."
+    "message": "This address has been used before. Using a new address for each payment is recommended to keep your payments from being linked to each other."
+  },
+  "qbit_receive_signing_details": {
+    "message": "Signing details"
   },
   "qbit_receive_unused": {
     "message": "Unused"
