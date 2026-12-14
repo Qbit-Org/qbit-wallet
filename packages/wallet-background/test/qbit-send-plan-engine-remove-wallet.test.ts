@@ -58,7 +58,6 @@ vi.mock('../src/services', async () => {
       openP2mrPsbtSigningBatch: vi.fn(),
       releaseP2mrPsbtSigningBatches: vi.fn(),
       signP2mrPsbtWithCounter: vi.fn(),
-      confirmQbitRestoredFloorSigning: vi.fn(),
       releaseQbitRestoredFloorSigningChallenges: vi.fn(),
       getQbitRecoveryState: vi.fn(async () => undefined),
       submitPassword: vi.fn(),
@@ -413,7 +412,7 @@ function engineState(): {
 /**
  * Nothing of the removed account's plans is left, read at once, with
  * nothing awaited: no record, stored or in memory, no hold, no batch, no
- * challenge, no draft and no session authorised to sign.
+ * draft and no session authorised to sign.
  */
 function expectNothingLeftNow(): void {
   expect(qbitSendPlanStore.list()).toEqual([])
@@ -423,7 +422,6 @@ function expectNothingLeftNow(): void {
   ).planHolds
   expect([...holds.values()].flatMap(hold => [...hold.outpoints])).toEqual([])
   expect(world.keyring.batches.size).toBe(0)
-  expect(world.keyring.challenges.size).toBe(0)
   expect(engineState().drafts.size).toBe(0)
   expect(
     [...engineState().sessions].filter(([, session]) => session.authorised).map(([id]) => id)
@@ -543,30 +541,7 @@ describe('a wallet removed while work for its account is under way', () => {
     expect(world.pushed).toHaveLength(pushedBefore)
   })
 
-  it('refuses a restored-floor start waiting for its first signature’s checks: draft_expired, and nothing is signed', async () => {
-    world.keyring.restoredFloor = true
-    world.fund(150, 100_000)
-    await world.open()
-    const review = await world.review({ target: { kind: 'amount', amount: 12_000_000 } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    const signing = holdNextKeyringCall('signP2mrPsbtWithCounter')
-    const starting = world.wallet.startQbitSendPlan(review.draftId)
-    await signing.reached
-    const ending = world.engine.endPlansOf(REMOVED)
-    signing.release()
-    await ending
-
-    expectNothingLeftNow()
-    expect(await starting).toEqual({ ok: false, reason: 'draft_expired' })
-    expect(world.keyring.counter).toBe(0)
-    await expectNothingLeftAfterwards()
-    expect(world.pushed).toEqual([])
-  })
-
-  it('keeps no draft of a prepare under way, and leaves no batch or challenge of it', async () => {
-    world.keyring.restoredFloor = true
+  it('keeps no draft of a prepare under way, and leaves no batch of it', async () => {
     world.fund(150, 100_000)
     await world.open()
     const preflight = holdNextKeyringCall('preflightP2mrPsbtSigning')

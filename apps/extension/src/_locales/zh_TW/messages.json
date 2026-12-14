@@ -1583,8 +1583,8 @@
   "enter_requested_recovery_phrase_words": {
     "message": "請輸入已儲存復原助記詞中指定的單字。"
   },
-  "qbit_recovery_status_seed_only": {
-    "message": "復原狀態：僅以種子復原"
+  "qbit_recovery_status_migrating": {
+    "message": "復原狀態：正在將資金移轉至新錢包"
   },
   "qbit_counter_confidence_chain_floor_only": {
     "message": "計數器可信度：僅鏈上最低值"
@@ -1605,7 +1605,7 @@
     "message": "顯示的使用量是由鏈上推得的最低值，不是確切計數器或剩餘簽署額度。"
   },
   "qbit_recovery_signing_confirmation": {
-    "message": "我已檢查此特定要求，並接受復原計數器的風險。"
+    "message": "我已檢查此特定要求。"
   },
   "qbit_recovery_counter_approximate_tip": {
     "message": "由於此錢包是從助記詞復原的，這只是近似的簽署計數器。"
