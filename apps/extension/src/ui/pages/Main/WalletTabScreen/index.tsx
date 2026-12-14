@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { Column, Content, Footer, Header, Layout, Row } from '@/ui/components';
 import AccountSelect from '@/ui/components/AccountSelect';
@@ -10,7 +10,6 @@ import { ThemeToggle } from '@/ui/components/ThemeToggle';
 import { UpgradePopover } from '@/ui/components/UpgradePopover';
 import { VersionNotice } from '@/ui/components/VersionNotice';
 import { getCurrentTab } from '@/ui/web/tabs';
-import { walletErrorMessage } from '@/ui/utils';
 import { KeyringType } from '@qbit/keyring-service/types';
 import { BUS_METHODS, QbitRecoveryState, VersionDetail } from '@qbit/wallet-shared';
 import '@qbit/wallet-state';
@@ -18,11 +17,9 @@ import {
   uiEventBus,
   useCurrentAccount,
   useCurrentKeyring,
-  useI18n,
   useIsUnlocked,
   useNavigation,
   useSkipVersionCallback,
-  useTools,
   useVersionInfo,
   useWallet
 } from '@qbit/wallet-state';
@@ -46,10 +43,7 @@ export default function WalletTabScreen() {
   const currentAccount = useCurrentAccount();
 
   const wallet = useWallet();
-  const tools = useTools();
-  const { t } = useI18n();
   const [connected, setConnected] = useState(false);
-  const [continuedUseAccepted, setContinuedUseAccepted] = useState(false);
   // The recovery state shown, with the wallet it was read for.
   const [recovery, setRecovery] = useState<{ keyringKey: string; state: QbitRecoveryState | undefined }>({
     keyringKey: currentKeyring.key,
@@ -86,32 +80,21 @@ export default function WalletTabScreen() {
     run();
   }, []);
 
-  // Tracks which keyring the screen currently shows recovery state for, so a
-  // mutation response that resolves after a keyring switch (or unmount) is
-  // dropped instead of overwriting the new keyring's state.
-  const activeRecoveryKeyringKeyRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    setContinuedUseAccepted(false);
-  }, [currentKeyring.index, recoveryState?.status]);
-
   useEffect(() => {
     setRecovery({ keyringKey: currentKeyring.key, state: currentKeyring.qbitRecovery });
   }, [currentKeyring.key, currentKeyring.index, currentKeyring.qbitRecovery]);
 
   useEffect(() => {
     if (currentKeyring.type !== KeyringType.QbitHdKeyring) {
-      activeRecoveryKeyringKeyRef.current = null;
       return;
     }
 
     const keyringIndex = currentKeyring.index;
     const keyringKey = currentKeyring.key;
     // Keyring removal compacts indexes while this screen stays mounted, so
-    // the refresh resolves the wallet by its anchor pubkey like the
-    // acknowledge/dismiss calls below; the captured index only breaks ties.
+    // the refresh resolves the wallet by its anchor pubkey; the captured
+    // index only breaks ties.
     const anchorPubkey = currentKeyring.accounts[0]?.pubkey;
-    activeRecoveryKeyringKeyRef.current = keyringKey;
 
     let cancelled = false;
     let latestRequestId = 0;
@@ -129,15 +112,14 @@ export default function WalletTabScreen() {
     };
 
     // The redux keyring snapshot only refreshes when the selected account key
-    // changes, so recovery lifecycle mutations (acknowledgement, migration
-    // transitions) leave it stale. Fetch the authoritative state on mount and
-    // whenever the background broadcasts an account change.
+    // changes, so recovery lifecycle mutations (migration transitions) leave
+    // it stale. Fetch the authoritative state on mount and whenever the
+    // background broadcasts an account change.
     refresh();
     uiEventBus.addEventListener(BUS_METHODS.ACCOUNTS_CHANGED, refresh);
     return () => {
       cancelled = true;
       uiEventBus.removeEventListener(BUS_METHODS.ACCOUNTS_CHANGED, refresh);
-      activeRecoveryKeyringKeyRef.current = null;
     };
   }, [currentKeyring.key, currentKeyring.index, currentKeyring.type, wallet]);
 
@@ -203,35 +185,13 @@ export default function WalletTabScreen() {
         <Column gap="lg2" mt="md">
           <HomeTips />
 
-          {recoveryState && recoveryState.status !== 'clean' ? (
+          {/* Only a wallet whose funds are moving or have moved gets a card; a
+              seed-only restored wallet was told about its rebuilt signature
+              count once, when it was restored. */}
+          {recoveryState && (recoveryState.status === 'migrating' || recoveryState.status === 'migrated') ? (
             <QbitRecoveryWarning
-              // Remount per keyring so collapsed/expanded UI state cannot leak
-              // from one recovered wallet's banner to another's.
               key={currentKeyring.key}
               state={recoveryState}
-              accepted={continuedUseAccepted}
-              onAcceptedChange={setContinuedUseAccepted}
-              onAcknowledge={() => {
-                const keyringKey = currentKeyring.key;
-                void wallet
-                  .acknowledgeQbitRecoveryRisk(currentKeyring.index, currentKeyring.accounts[0]?.pubkey)
-                  .then((state) => {
-                    if (activeRecoveryKeyringKeyRef.current !== keyringKey) return;
-                    setRecovery({ keyringKey, state });
-                    setContinuedUseAccepted(false);
-                  })
-                  .catch((error) => tools.toastError(walletErrorMessage(error, t('unknown_error'))));
-              }}
-              onDismiss={() => {
-                const keyringKey = currentKeyring.key;
-                void wallet
-                  .dismissQbitRecoveryWarning(currentKeyring.index, currentKeyring.accounts[0]?.pubkey)
-                  .then((state) => {
-                    if (activeRecoveryKeyringKeyRef.current !== keyringKey) return;
-                    setRecovery({ keyringKey, state });
-                  })
-                  .catch((error) => tools.toastError(walletErrorMessage(error, t('unknown_error'))));
-              }}
               onMoveFunds={() =>
                 navigate('QbitRecoveryMigrationScreen', {
                   sourceKeyringIndex: currentKeyring.index,

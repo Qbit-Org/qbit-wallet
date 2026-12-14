@@ -18,6 +18,11 @@ export type WalletKeyring = {
   hdPath: string
   accountIndexDerivation?: boolean
   qbitRecovery?: QbitRecoveryState
+  /**
+   * Set while a restored Qbit wallet's signature-counter floor scan has not
+   * completed: the wallet cannot sign, so nothing that signs is offered.
+   */
+  qbitFloorsPending?: true
 }
 
 export interface Account {

@@ -68,7 +68,6 @@ vi.mock('../src/services', async () => {
       openP2mrPsbtSigningBatch: vi.fn(),
       releaseP2mrPsbtSigningBatches: vi.fn(),
       signP2mrPsbtWithCounter: vi.fn(),
-      confirmQbitRestoredFloorSigning: vi.fn(),
       releaseQbitRestoredFloorSigningChallenges: vi.fn(),
       getQbitRecoveryState: vi.fn(async () => undefined),
       submitPassword: vi.fn(),

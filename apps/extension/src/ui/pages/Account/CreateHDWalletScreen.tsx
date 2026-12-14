@@ -36,7 +36,8 @@ export default function CreateHDWalletScreen() {
     customHdPath: '',
     addressTypeIndex: 0,
     wordsType: WordsType.WORDS_24,
-    restoreScanning: false
+    restoreScanning: false,
+    restoreFinished: false
   });
 
   // Functional update: callers include deferred closures (the TabBar snap-back
@@ -98,25 +99,28 @@ export default function CreateHDWalletScreen() {
       return index;
     }
   }, [items, contextData.tabType]);
+  // The chain scan cannot be cancelled, and once the restore is done the
+  // wallet exists: leaving for the seed form would run the restore again.
+  const restoreLocked = contextData.restoreScanning === true || contextData.restoreFinished === true;
   return (
     <Layout>
       <Header
         onBack={() => {
+          if (contextData.restoreBack) {
+            contextData.restoreBack();
+            return;
+          }
           if (fromUnlock) {
             navigate('WelcomeScreen');
           } else {
             window.history.go(-1);
           }
         }}
-        backDisabled={contextData.restoreScanning}
+        backDisabled={contextData.restoreScanning || (contextData.restoreFinished && !contextData.restoreBack)}
         title={contextData.isRestore ? t('restore_from_mnemonics') : t('create_a_new_hd_wallet')}
       />
       <Content>
-        <Row
-          justifyCenter
-          style={contextData.restoreScanning ? { pointerEvents: 'none' } : undefined}
-          data-testid="hd-wallet-tabbar"
-        >
+        <Row justifyCenter style={restoreLocked ? { pointerEvents: 'none' } : undefined} data-testid="hd-wallet-tabbar">
           <TabBar
             progressEnabled
             defaultActiveKey={contextData.tabType}
@@ -128,8 +132,9 @@ export default function CreateHDWalletScreen() {
             onTabClick={(key) => {
               const toTabType = key as TabType;
               // The chain scan cannot be cancelled; leaving this step would
-              // orphan it and lose the restore report.
-              if (contextData.restoreScanning) {
+              // orphan it and lose the restore report. After it, the seed
+              // form would run the restore again.
+              if (restoreLocked) {
                 return;
               }
               if (toTabType === TabType.CHOOSE_ADDRESS_TYPE) {
