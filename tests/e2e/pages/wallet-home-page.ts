@@ -1,11 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-import {
-  AccountSwitcherSheet,
-  shortAddress,
-  WALLET_TAGS,
-  type WalletTag,
-} from './account-switcher-sheet'
+import { AccountSwitcherSheet, shortAddress, type WalletTag } from './account-switcher-sheet'
 import { ExtensionPageObject } from './base-page'
 
 /** The networks the switcher offers, by chain type, with the name the switcher shows. */
@@ -167,13 +162,17 @@ export class WalletHomePage extends ExtensionPageObject {
     return this.byTestId(`account-select-tag-${tag}`)
   }
 
-  /** The wallet's tags, which the card shows after the wallet name, on its line. */
-  async cardTags(): Promise<WalletTag[]> {
-    const tags: WalletTag[] = []
-    for (const tag of WALLET_TAGS) {
-      if ((await this.cardTag(tag).count()) > 0) tags.push(tag)
-    }
-    return tags
+  /**
+   * The wallet's tags, which the card shows after the wallet name, on its
+   * line: every tag element there, by its test id, so one this page object
+   * does not know of is reported too.
+   */
+  async cardTags(): Promise<string[]> {
+    const prefix = 'account-select-tag-'
+    const testIds = await this.page
+      .locator(`[data-testid^="${prefix}"]`)
+      .evaluateAll(tags => tags.map(tag => tag.getAttribute('data-testid') ?? ''))
+    return testIds.map(testId => testId.slice(prefix.length))
   }
 
   /**

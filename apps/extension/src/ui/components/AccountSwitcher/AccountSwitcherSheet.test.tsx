@@ -322,19 +322,20 @@ describe('AccountSwitcherSheet layout', () => {
   });
 
   it('reads the wallets again when it opens, so the tags follow the latest recovery state', async () => {
-    const stale = makeKeyring(0, KeyringType.QbitHdKeyring, 1, { qbitRecovery: recovery('seed-only-restored') });
-    const fresh = { ...stale, qbitRecovery: recovery('migrated') };
+    const stale = makeKeyring(0, KeyringType.QbitHdKeyring, 1, { qbitRecovery: recovery('migrated') });
+    const fresh = { ...stale, qbitRecovery: recovery('clean') };
     harness.reset({ keyrings: [stale], currentKeyring: stale, currentAccount: stale.accounts[0] });
     const read = deferred<WalletKeyring[]>();
     harness.wallet.getKeyrings.mockReturnValueOnce(read.promise);
     render(<AccountSwitcherSheet onClose={vi.fn()} />);
     await screen.findByTestId('switch-account-sheet');
 
-    expect(screen.queryAllByTestId(/^wallet-tag-/)).toHaveLength(0);
+    // The store's snapshot shows until the read answers, then the read's state.
+    expect(screen.getByTestId('wallet-tag-archived-keyring_0').textContent).toBe('wallet_tag_archived');
     await act(async () => read.resolve([fresh]));
 
     expect(harness.wallet.getKeyrings).toHaveBeenCalledTimes(1);
-    expect(screen.getByTestId('wallet-tag-archived-keyring_0').textContent).toBe('wallet_tag_archived');
+    expect(screen.queryAllByTestId(/^wallet-tag-/)).toHaveLength(0);
   });
 });
 

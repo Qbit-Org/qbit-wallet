@@ -111,25 +111,28 @@ async function cutOff(locator: Locator): Promise<number> {
 }
 
 /**
- * The card's three lines: the wallet name, with `tag` after it on its line
- * and inside it, then the account name, then the address. The tile is
- * centred against them.
+ * The card's three lines: the wallet name, with `tag`, when the wallet has
+ * one, after it on its line and inside it, then the account name, then the
+ * address. The tile is centred against them.
  */
-async function expectCardLines(home: WalletHomePage, tag: WalletTag) {
-  await expect(home.cardTag(tag)).toBeVisible()
+async function expectCardLines(home: WalletHomePage, tag?: WalletTag) {
   const walletBox = await box(home.cardWalletName)
-  const tagBox = await box(home.cardTag(tag))
   const accountBox = await box(home.cardAccountName)
   const addressBox = await box(home.cardAddress)
   const centre = (bounds: { y: number; height: number }) => bounds.y + bounds.height / 2
-  expect(tagBox.x).toBeGreaterThanOrEqual(walletBox.x + walletBox.width)
-  expect(centre(tagBox)).toBeCloseTo(centre(walletBox), 0)
   // The account name spans the line, so it shows where the line ends.
   expect(walletBox.x).toBeCloseTo(accountBox.x, 0)
-  expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(accountBox.x + accountBox.width + 0.5)
-  expect(Math.max(walletBox.y + walletBox.height, tagBox.y + tagBox.height)).toBeLessThanOrEqual(
-    accountBox.y + 0.5
-  )
+  expect(walletBox.x + walletBox.width).toBeLessThanOrEqual(accountBox.x + accountBox.width + 0.5)
+  let firstLineBottom = walletBox.y + walletBox.height
+  if (tag) {
+    await expect(home.cardTag(tag)).toBeVisible()
+    const tagBox = await box(home.cardTag(tag))
+    expect(tagBox.x).toBeGreaterThanOrEqual(walletBox.x + walletBox.width)
+    expect(centre(tagBox)).toBeCloseTo(centre(walletBox), 0)
+    expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(accountBox.x + accountBox.width + 0.5)
+    firstLineBottom = Math.max(firstLineBottom, tagBox.y + tagBox.height)
+  }
+  expect(firstLineBottom).toBeLessThanOrEqual(accountBox.y + 0.5)
   expect(accountBox.y + accountBox.height).toBeLessThanOrEqual(addressBox.y + 0.5)
   expect(centre(await box(home.cardWalletTile))).toBeCloseTo(centre(await box(home.accountCard)), 0)
 }
@@ -158,6 +161,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
     walletColorForSlot(restored.index)
   )
   await expect.poll(() => home.cardTags()).toEqual([])
+  await expectCardLines(home)
 
   // In the 357 px popup, a 20-character account name, the longest a name can
   // be, shows whole on its own line, and a 20-character wallet name is cut.
@@ -174,6 +178,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   await home.expectCurrentAccount({ walletName: longWalletName, accountName: longAccountName })
   expect(await cutOff(home.cardAccountName)).toBe(0)
   expect(await cutOff(home.cardWalletName)).toBeGreaterThan(0)
+  await expectCardLines(home)
   const renamingBack = await home.openAccountSwitcher()
   await renamingBack.renameAccount(restoredAddress, 'Account 1')
   await renamingBack.renameWallet(restored.key, 'Wallet 2')

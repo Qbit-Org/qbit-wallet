@@ -18,6 +18,36 @@ repository.
   unlock that returns to the send form or to a send plan's screen, Back is
   unchanged.
 
+### Restoring a wallet and recovery
+
+- A wallet restored from a seed phrase is no longer treated as one that
+  needs attention (#271). Qbit signatures do not depend on the wallet's
+  signature count, which only stops a key at 2^30 signatures, so a count
+  rebuilt from the blockchain after a restore puts nothing at risk. The
+  restore report now states what was restored, and a new page after it,
+  "About restored wallets", explains the rebuilt count once and offers
+  "Move funds to a new wallet". The home screen's warning card, with its
+  checkbox and its dismiss link, is removed, and so is the extra
+  confirmation on each send, send plan, consolidation and website approval
+  from a restored wallet.
+- When a restore finds activity beyond the restored addresses, a notice on
+  the report and on the new page says that another copy of the phrase may
+  be in use. It is shown for the wallet just restored only; before, a
+  wallet restored later could show an earlier wallet's warning.
+- "Move Funds to a New Wallet" is in the wallet's menu in the account
+  switcher once the restore's signature scan has completed. Until then
+  moving funds is unavailable, and the migration screen says why before it
+  shows a new seed phrase.
+- A wallet that is moving its funds still confirms each of its reviewed
+  fund movements. The confirmation's status line now reads "moving funds to
+  the new wallet", and its checkbox "I reviewed this exact request."
+- The "Recovered" tag beside a wallet's name, on the home screen and in the
+  account switcher, is removed. The Archived and Read Only tags are
+  unchanged.
+- The Receive screen shows one line about the rebuilt count in place of
+  three, and the migration flow says "new wallet" where it said "fresh
+  wallet".
+
 ### Repository and release
 
 - The workspace builds with pnpm alone, and `lerna` is removed (#267, #270). The

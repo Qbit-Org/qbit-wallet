@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test'
+
 import { ReceivePage, RecoveryMigrationPage } from '../pages'
 import { expect, test } from '../fixtures/test'
 import {
@@ -366,6 +368,27 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   // switcher, now tagged Archived; one tap on its account opens it.
   const finalSwitcher = await restored.home.openAccountSwitcher()
   await expect.poll(() => finalSwitcher.walletTags(archivedSource!.key)).toEqual(['archived'])
+  // At the popup's width its header holds the name, the tag and the buttons
+  // side by side: the tag after the name, and ending before the first button.
+  const viewport = restored.page.viewportSize()
+  await restored.page.setViewportSize({ width: 357, height: viewport?.height ?? 860 })
+  const edges = async (locator: Locator) => {
+    const bounds = await locator.boundingBox()
+    if (!bounds) throw new Error(`${locator} is not visible`)
+    return { left: bounds.x, right: bounds.x + bounds.width }
+  }
+  const archivedTag = await edges(finalSwitcher.walletTag(archivedSource!.key, 'archived'))
+  const addAccount = finalSwitcher.addAccountButton(archivedSource!.key)
+  const firstButton = await edges(
+    (await addAccount.count()) > 0
+      ? addAccount
+      : finalSwitcher.walletMenuButton(archivedSource!.key)
+  )
+  expect((await edges(finalSwitcher.walletName(archivedSource!.key))).right).toBeLessThanOrEqual(
+    archivedTag.left + 0.5
+  )
+  expect(archivedTag.right).toBeLessThanOrEqual(firstButton.left + 0.5)
+  if (viewport) await restored.page.setViewportSize(viewport)
   await finalSwitcher.selectAccount(archivedSource!.accounts[0]!.address)
   await restored.home.expectArchivedRecoveryWarning()
   await expect(restored.home.cardTag('archived')).toBeVisible()
