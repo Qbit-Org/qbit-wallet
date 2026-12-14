@@ -1,4 +1,18 @@
-import { Circle, CircleCheck, Copy, Ellipsis, Key, KeyRound, Palette, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  Circle,
+  CircleCheck,
+  Copy,
+  Ellipsis,
+  Key,
+  KeyRound,
+  Palette,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+  X
+} from 'lucide-react';
 import React, { CSSProperties, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -551,6 +565,30 @@ function AccountSwitcherContent() {
         icon: <Palette size={14} />,
         onSelect: () => openDialog({ kind: 'color', keyringKey: keyring.key }),
         'data-testid': 'wallet-menu-change-color'
+      });
+    }
+    // A seed-only restored wallet keeps the option the restore offered once,
+    // to move its funds to a new wallet; a migrating or archived wallet has
+    // its own card on the home screen instead. Not while its floor scan is
+    // pending: moving funds signs, and the migration would stop at its first
+    // signature with the wallet already marked as migrating.
+    if (
+      !corrupted &&
+      keyring.type === KeyringType.QbitHdKeyring &&
+      keyring.qbitRecovery?.status === 'seed-only-restored' &&
+      keyring.qbitFloorsPending !== true
+    ) {
+      items.push({
+        label: t('wallet_menu_move_funds'),
+        icon: <ArrowRightLeft size={14} />,
+        onSelect: () => {
+          setMenu(null);
+          nav.navigate('QbitRecoveryMigrationScreen', {
+            sourceKeyringIndex: keyring.index,
+            sourceAnchorPubkey: keyring.accounts[0]?.pubkey
+          });
+        },
+        'data-testid': 'wallet-menu-move-funds'
       });
     }
     // Corrupted wallets included: their phrase is still in the vault, and the

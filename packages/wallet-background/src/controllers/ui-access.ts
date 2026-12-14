@@ -58,7 +58,6 @@ function originOf(url: unknown): string | undefined {
  */
 export const UI_CONTROLLER_METHODS = [
   'abandonQbitSendBroadcastClaim',
-  'acknowledgeQbitRecoveryRisk',
   'acknowledgeRegtestAccess',
   'addAddressFlag',
   'addContact',
@@ -92,7 +91,6 @@ export const UI_CONTROLLER_METHODS = [
   'decodePsbt',
   'deriveNewAccountFromMnemonic',
   'disableRegtestAccess',
-  'dismissQbitRecoveryWarning',
   'dismissQbitSendPlan',
   'ensureQbitReceiveIntent',
   'exportP2mrDescriptors',

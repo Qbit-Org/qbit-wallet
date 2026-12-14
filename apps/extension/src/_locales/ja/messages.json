@@ -161,12 +161,6 @@
   "qbit_restore_accounts_restored": {
     "message": "復元されたアドレス"
   },
-  "qbit_restore_concurrent_instance_warning": {
-    "message": "このウォレットの復元されたアドレスの範囲外でアクティビティが見つかりました。このシードフレーズの別のコピーが使用されている可能性があります。他のコピーがアクティブでないと確信できるまで、このウォレットで署名しないでください。新しいシードへ資金を移動することをおすすめします。"
-  },
-  "qbit_restore_counters_minimum_warning": {
-    "message": "署名カウンターはチェーン履歴から再構築されたもので、最小値です。メッセージ署名や一度もブロードキャストされていないトランザクションはこのスキャンでは検出できません。\n\nこのフレーズを別のウォレットで使用したことがある場合は、古いアドレスを再利用せず、新しいウォレットへ資金を移動してください。"
-  },
   "qbit_restore_floors_incomplete_warning": {
     "message": "署名カウンターの再構築が完了しませんでした。成功するまで署名はロックされたままです。受け取りには影響ありません。今すぐ再試行するか、後でウォレットをアンロックすると自動的に再試行されます。"
   },
@@ -175,6 +169,27 @@
   },
   "qbit_restore_report_title": {
     "message": "ウォレットを復元しました"
+  },
+  "qbit_restore_about_title": {
+    "message": "復元したウォレットについて"
+  },
+  "qbit_restore_about_body": {
+    "message": "このウォレットはシードフレーズから復元されました。ウォレットはアドレスごとに署名の回数を数えており、復元後はその回数をブロックチェーンから再構築します。署名済みメッセージなど、チェーンに記録されなかった署名は数えられないことがあります。通常の使用には影響ありません。"
+  },
+  "qbit_restore_about_move_hint": {
+    "message": "このフレーズを別のウォレットで使用したことがあり、新しく始めたい場合は、新しいシードフレーズの新しいウォレットへ資金を移動できます。"
+  },
+  "qbit_restore_concurrent_use_notice": {
+    "message": "復元したアドレスの範囲外でアクティビティが見つかりました。このフレーズの別のコピーが使用されている可能性があります。心当たりがない場合は、新しいウォレットへ資金を移動してください。"
+  },
+  "qbit_restore_move_funds_after_scan": {
+    "message": "署名のスキャンが完了すると利用できます。それまではこのウォレットで署名できません。"
+  },
+  "qbit_restore_about_later": {
+    "message": "後からでも、ホーム画面のアカウント切り替えにあるこのウォレットのメニューから行えます。"
+  },
+  "qbit_restore_continue_to_wallet": {
+    "message": "ウォレットへ進む"
   },
   "qbit_restore_retry_floor_scan": {
     "message": "カウンターの再構築を再試行"
@@ -286,6 +301,9 @@
   },
   "qbit_receive_restored_floor": {
     "message": "復元された下限"
+  },
+  "qbit_receive_restored_count": {
+    "message": "復元後にチェーン履歴から再構築した署名回数：$1"
   },
   "qbit_receive_retry": {
     "message": "再試行"
@@ -1577,32 +1595,8 @@
   "qbit_known_onchain_usage_none": {
     "message": "既知のオンチェーン使用量：なし"
   },
-  "qbit_recovery_warning_title": {
-    "message": "復元したQbitウォレットに注意が必要です"
-  },
-  "qbit_recovery_warning_body": {
-    "message": "チェーン履歴から分かるPQC署名使用量は下限のみです。メッセージ、オフチェーン、未送信の署名は観測できないため、正確な残り署名枠は不明です。"
-  },
-  "qbit_recovery_warning_recommendation": {
-    "message": "最大限の安全のため、資金を新しいウォレットへ移動し、古いシードの使用をやめることを強くおすすめします。"
-  },
-  "qbit_recovery_or_divider": {
-    "message": "または"
-  },
-  "qbit_recovery_continue_confirmation": {
-    "message": "正確なカウンターは不明であり、署名リクエストごとに明示的な再確認が必要なことを理解しました。"
-  },
-  "qbit_recovery_continue_using": {
-    "message": "復元したウォレットを引き続き使用"
-  },
   "qbit_recovery_move_funds": {
-    "message": "資金を新しいQbitウォレットへ移動"
-  },
-  "qbit_recovery_warning_collapsed_title": {
-    "message": "警告：これは復元されたウォレットです"
-  },
-  "qbit_recovery_dismiss_warning": {
-    "message": "この警告を今後表示しない"
+    "message": "資金を新しいウォレットへ移動"
   },
   "qbit_recovery_signing_warning_title": {
     "message": "復元下限による署名の警告"
@@ -1629,7 +1623,7 @@
     "message": "新しい移動先：$1"
   },
   "qbit_recovery_destination_label": {
-    "message": "新しい移動先："
+    "message": "新しいウォレットのアドレス："
   },
   "qbit_recovery_progress": {
     "message": "承認済み移動：$2 件中 $1 件"
@@ -1665,7 +1659,7 @@
     "message": "ウォレット移動の確認"
   },
   "qbit_recovery_review_intro": {
-    "message": "ウォレットのアカウントと資金は新しいアドレスへ移動されます。移動の概要と新しいウォレットアドレスは以下をご確認ください。"
+    "message": "ウォレットのアカウントと資金は新しいウォレットへ移動されます。移動の概要と新しいウォレットのアドレスは以下をご確認ください。"
   },
   "qbit_recovery_amount_label": {
     "message": "金額："
@@ -1677,10 +1671,10 @@
     "message": "復元資金を新しいウォレットへ移動"
   },
   "qbit_recovery_migration_consequence": {
-    "message": "使用可能な残高を新しい移動先へ送るトランザクションに署名して送信します。標準的な移動の手数料を賄えないダストは保持された移動元に残ります。失敗や中断時も両方のウォレットと復元記録は保持されます。"
+    "message": "使用可能な残高を新しいウォレットへ送るトランザクションに署名して送信します。標準的な移動の手数料を賄えないダストは保持された移動元に残ります。失敗や中断時も両方のウォレットと復元記録は保持されます。"
   },
   "qbit_recovery_migration_confirmation": {
-    "message": "新しい移動先アドレス、金額、手数料を確認しました（必須）"
+    "message": "新しいウォレットのアドレス、金額、手数料を確認しました（必須）"
   },
   "qbit_recovery_pending_title": {
     "message": "移動の承認待ち"
@@ -1733,6 +1727,9 @@
   "qbit_recovery_error_body": {
     "message": "移行を安全に続行できませんでした。両方のウォレットと暗号化された復旧記録は保持されています。ネットワークを確認して再試行してください。"
   },
+  "qbit_recovery_floors_pending": {
+    "message": "署名のスキャンが完了するまでこのウォレットは署名できないため、資金はまだ移動できません。スキャンはウォレットのロック解除時に再試行されます。何も変更されていません。"
+  },
   "qbit_recovery_review_interrupted": {
     "message": "すべての移動に署名する前に確認が中断されました。残りの移動を確認して、もう一度署名してください。"
   },
@@ -1753,6 +1750,9 @@
   },
   "qbit_recovery_archived_signing_blocked": {
     "message": "この復旧済みウォレットはアーカイブされ、読み取り専用です。"
+  },
+  "qbit_recovery_unknown_status_signing_blocked": {
+    "message": "このウォレットの復元記録はこのバージョンの Qbit Wallet では認識できないため、署名できません。Qbit Wallet を更新してから再試行してください。"
   },
   "qbit_recovery_migration_signing_only": {
     "message": "移行中、復旧済みウォレットが署名できるのは確認済みの資金移動だけです。"
@@ -2641,6 +2641,9 @@
   },
   "wallet_menu_backup_seed_phrase": {
     "message": "シードフレーズをバックアップ/表示"
+  },
+  "wallet_menu_move_funds": {
+    "message": "資金を新しいウォレットへ移動"
   },
   "wallet_tag_read_only": {
     "message": "読み取り専用"

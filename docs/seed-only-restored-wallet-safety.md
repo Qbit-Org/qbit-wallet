@@ -38,10 +38,18 @@ separate UTXOs, so each network carries its own discovery completeness,
 migration record, and archive. Each network's record moves through:
 
 - `seed-only-restored`: the restored keyring is usable only after floor
-  reconstruction. Its persistent warning may be compacted after the user
-  explicitly acknowledges continued use, but the custody state remains. The
-  acknowledgement itself stays seed-level: the exposure hazard is the
-  mnemonic, not any one chain.
+  reconstruction. Once it is, it signs as any other keyring does: no
+  home-screen warning and no per-signature confirmation, since SLH-DSA is
+  stateless and the counter only stops a key at `2^30` signatures. The
+  restore flow explains the rebuilt count once, on its "About restored
+  wallets" step, and offers moving the funds to a new wallet; the wallet's
+  menu in the account switcher keeps that offer once the floor scan has
+  completed, since moving funds signs. A concurrent-use notice, when the
+  scan found activity beyond the restored addresses, shows on the restore
+  report and again on that step. The custody state, and the "Recovered" tag,
+  remain. Vaults written before 1.0.14 also hold a
+  seed-level `acknowledgement` and `warningDismissed`; they are still read
+  and kept, and no longer change anything.
 - `migrating`: a fresh destination Qbit seed/keyring exists and the encrypted
   source record retains every prepared, signed, broadcast, or confirmed sweep
   plan for this network.
@@ -53,7 +61,7 @@ migration record, and archive. Each network's record moves through:
 
 Existing restored vaults without this field default to `seed-only-restored`
 with acknowledgement required. Invalid or incomplete migration metadata also
-fails back to that warning state. Single-network version-1 vaults upgrade on
+fails back to that state. Single-network version-1 vaults upgrade on
 load: a recorded migration files the version-1 lifecycle under its network, a
 migration-less vault files under the coin type's network (coin 1 cannot
 distinguish testnet4 from regtest, so discovery completeness is conservatively
@@ -69,20 +77,38 @@ separate keyring created from a fresh seed has local provenance.
 
 ## Signing enforcement
 
-The keyring service, not an individual approval screen, enforces restored-floor
-confirmation for every local P2MR signature. Preflight issues a short-lived
+The keyring service, not an individual approval screen, decides which
+signatures need a restored-floor confirmation, and reads the recovery status
+that decides it again under the signing lock, so an approval taken under one
+status never signs under another.
+
+A `seed-only-restored` key, and a clean key whose counter came from a
+restored floor, need none: their budgets carry no `restoredFloorRisk`, and
+approvals show the ordinary signature budget. The counter still advances once
+per signature, is persisted before the signer runs, refuses at `2^30`, and
+the restore's floor scan keeps signing locked (`PQC_FLOORS_PENDING`) until it
+completes. A budget stored before 1.0.14 with a challenge id that no longer
+exists does not block such a key. A key whose counter metadata cannot be
+read needs a confirmed challenge. The signing gates also refuse a recovery
+status this version does not know, as for an archived key, but that is a
+defensive guard stored data does not reach: loading a vault turns any stored
+network status other than `migrating` or `migrated` into
+`seed-only-restored`.
+
+A migrating key keeps the per-signature confirmation, because it authorises
+the only signing a migrating key may do. Preflight issues a short-lived
 challenge bound to the exact pubkey and deterministic signature-cache keys.
 The signer consumes that challenge once, including for a cache hit. Lock,
 restart, expiry, request changes, or counter changes require a fresh review.
-
-Approvals show:
+An approval preflighted while the key was still seed-only restored carries no
+challenge and is refused once the migration starts, and once it archives.
+Approvals under a challenge show:
 
 - `Recovery status: seed-only restored`;
 - `Counter confidence: chain floor only`; and
 - known on-chain usage as `N+`, never as an exact remaining budget.
 
-Acknowledging the persistent home warning never suppresses per-signature
-confirmation. While migration is active, the recovered keyring may sign only a
+While migration is active, the recovered keyring may sign only a
 PSBT already persisted as a reviewed migration plan or an exact provider PSBT
 whose inputs are all independently verified at preflight as signable by the
 recovered wallet, currently unspent, and protected. That protected-asset escape
@@ -97,7 +123,14 @@ allows, and only while no plan of that source is open. It checks
 the last condition again when it signs. See
 [Explorer UTXO listing limit](explorer-utxo-limit.md). Message signing, mixed
 protected-and-ordinary or collaborative inputs, and unrelated provider PSBTs
-remain blocked.
+remain blocked. Each of these escapes holds only while the key is migrating:
+the same requests made while it is seed-only restored are ordinary signings.
+A migration does not start while the source's floor scan is pending, since
+none of its plans could sign: both ways in (a new destination, or the
+destination a sibling network's migration created) refuse with
+`PQC_FLOORS_PENDING` before anything is written, and the migration screen
+checks the gate before it shows a seed to back up. A migration already under
+way whose gate re-arms later resumes as before; only its signing waits.
 
 The read-only archive applies per network through the effective status of the
 currently derived keys: they refuse to sign only once every network sharing

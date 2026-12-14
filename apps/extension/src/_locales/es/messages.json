@@ -161,12 +161,6 @@
   "qbit_restore_accounts_restored": {
     "message": "Direcciones restauradas"
   },
-  "qbit_restore_concurrent_instance_warning": {
-    "message": "Se encontró actividad más allá de las direcciones restauradas de esta billetera. Es posible que otra copia de esta frase semilla esté en uso. No firme con esta billetera hasta estar seguro de que ninguna otra copia está activa; es preferible mover los fondos a una semilla nueva."
-  },
-  "qbit_restore_counters_minimum_warning": {
-    "message": "Los contadores de firmas se reconstruyeron a partir del historial de la cadena y son mínimos. Las firmas de mensajes y las transacciones nunca difundidas son invisibles para este escaneo.\n\nAsí que si esta frase se usó alguna vez en otra billetera, mueva los fondos a una billetera nueva en lugar de reutilizar direcciones antiguas."
-  },
   "qbit_restore_floors_incomplete_warning": {
     "message": "La reconstrucción de los contadores de firmas no se completó. La firma permanece bloqueada hasta que se complete con éxito; la recepción no se ve afectada. Reintente ahora, o desbloquee la billetera más tarde para reintentar automáticamente."
   },
@@ -175,6 +169,27 @@
   },
   "qbit_restore_report_title": {
     "message": "Billetera restaurada"
+  },
+  "qbit_restore_about_title": {
+    "message": "Acerca de las billeteras restauradas"
+  },
+  "qbit_restore_about_body": {
+    "message": "Esta billetera se restauró a partir de una frase semilla. La billetera cuenta las firmas de cada dirección y, tras una restauración, ese recuento se reconstruye a partir de la cadena de bloques. Puede omitir firmas que nunca llegaron a la cadena, como los mensajes firmados. Para un uso normal, esto no supone ninguna diferencia."
+  },
+  "qbit_restore_about_move_hint": {
+    "message": "Si esta frase se ha usado en otra billetera y quiere empezar de cero, puede mover sus fondos a una billetera nueva con una frase semilla nueva."
+  },
+  "qbit_restore_concurrent_use_notice": {
+    "message": "Se encontró actividad más allá de las direcciones restauradas, por lo que es posible que otra copia de esta frase esté en uso. Si no la reconoce, mueva sus fondos a una billetera nueva."
+  },
+  "qbit_restore_move_funds_after_scan": {
+    "message": "Disponible cuando termine el escaneo de firmas, ya que la billetera no puede firmar antes."
+  },
+  "qbit_restore_about_later": {
+    "message": "Puede hacerlo más tarde desde el menú de esta billetera en el selector de cuentas de la pantalla de inicio."
+  },
+  "qbit_restore_continue_to_wallet": {
+    "message": "Continuar a la billetera"
   },
   "qbit_restore_retry_floor_scan": {
     "message": "Reintentar la reconstrucción de contadores"
@@ -286,6 +301,9 @@
   },
   "qbit_receive_restored_floor": {
     "message": "Mínimo restaurado"
+  },
+  "qbit_receive_restored_count": {
+    "message": "Recuento de firmas reconstruido a partir del historial de la cadena tras la restauración: $1"
   },
   "qbit_receive_retry": {
     "message": "Reintentar"
@@ -1577,32 +1595,8 @@
   "qbit_known_onchain_usage_none": {
     "message": "Uso conocido en cadena: ninguno"
   },
-  "qbit_recovery_warning_title": {
-    "message": "La cartera Qbit recuperada requiere atención"
-  },
-  "qbit_recovery_warning_body": {
-    "message": "El historial de la cadena solo proporciona un límite inferior del uso de firmas PQC. Las firmas de mensajes, fuera de cadena o nunca transmitidas no son observables, por lo que se desconoce el presupuesto restante exacto."
-  },
-  "qbit_recovery_warning_recommendation": {
-    "message": "Se recomienda encarecidamente mover los fondos a una cartera nueva y dejar de usar la semilla antigua para máxima seguridad."
-  },
-  "qbit_recovery_or_divider": {
-    "message": "O"
-  },
-  "qbit_recovery_continue_confirmation": {
-    "message": "Entiendo que el contador exacto es desconocido y que cada solicitud de firma requerirá otra confirmación explícita."
-  },
-  "qbit_recovery_continue_using": {
-    "message": "Seguir usando la cartera recuperada"
-  },
   "qbit_recovery_move_funds": {
-    "message": "Mover fondos a una cartera Qbit nueva"
-  },
-  "qbit_recovery_warning_collapsed_title": {
-    "message": "Advertencia: esta es una cartera recuperada"
-  },
-  "qbit_recovery_dismiss_warning": {
-    "message": "Descartar esta advertencia de forma permanente"
+    "message": "Mover fondos a una billetera nueva"
   },
   "qbit_recovery_signing_warning_title": {
     "message": "Advertencia de firma con límite restaurado"
@@ -1617,31 +1611,31 @@
     "message": "Este contador de firmas es aproximado porque esta billetera se restauró a partir de una frase semilla."
   },
   "qbit_review_each_restored_signing_request": {
-    "message": "Revisa y confirma individualmente cada solicitud de firma de la cartera recuperada."
+    "message": "Revisa y confirma individualmente cada solicitud de firma de la billetera recuperada."
   },
   "qbit_recovery_migrating_title": {
-    "message": "Migración a la cartera nueva en curso"
+    "message": "Migración a la billetera nueva en curso"
   },
   "qbit_recovery_migrating_body": {
-    "message": "La cartera recuperada sigue disponible mientras las transacciones firmadas se transmiten y confirman. Reanuda aquí después de una interrupción."
+    "message": "La billetera recuperada sigue disponible mientras las transacciones firmadas se transmiten y confirman. Reanuda aquí después de una interrupción."
   },
   "qbit_recovery_destination_value": {
     "message": "Destino nuevo: $1"
   },
   "qbit_recovery_destination_label": {
-    "message": "Destino nuevo:"
+    "message": "Dirección de la billetera nueva:"
   },
   "qbit_recovery_progress": {
     "message": "Movimientos confirmados: $1 de $2"
   },
   "qbit_recovery_resume_migration": {
-    "message": "Reanudar migración a cartera nueva"
+    "message": "Reanudar la migración a la billetera nueva"
   },
   "qbit_recovery_archived_title": {
-    "message": "Cartera recuperada archivada"
+    "message": "Billetera recuperada archivada"
   },
   "qbit_recovery_archived_body": {
-    "message": "Esta cartera recuperada es de solo lectura. Sus claves y registro de recuperación siguen disponibles para detectar y mover de forma segura fondos fallidos, reorganizados o recibidos posteriormente."
+    "message": "Esta billetera recuperada es de solo lectura. Sus claves y registro de recuperación siguen disponibles para detectar y mover de forma segura fondos fallidos, reorganizados o recibidos posteriormente."
   },
   "qbit_recovery_check_new_funds": {
     "message": "Comprobar fondos recién recibidos"
@@ -1656,16 +1650,16 @@
     "message": "Cuenta $1 → Cuenta $2 de la nueva billetera:"
   },
   "qbit_recovery_source_unavailable": {
-    "message": "La cartera Qbit recuperada no está disponible."
+    "message": "La billetera Qbit recuperada no está disponible."
   },
   "qbit_recovery_confirmation_unavailable": {
     "message": "La confirmación de firma del contador restaurado no está disponible. Revisa el movimiento de nuevo."
   },
   "qbit_recovery_review_title": {
-    "message": "Confirmar la transferencia de la cartera"
+    "message": "Confirmar la transferencia de la billetera"
   },
   "qbit_recovery_review_intro": {
-    "message": "Las cuentas y los fondos de su cartera se moverán a direcciones nuevas. Consulte abajo el resumen de las transferencias y las nuevas direcciones de la cartera."
+    "message": "Las cuentas y los fondos de su billetera se moverán a la billetera nueva. Consulte abajo el resumen de las transferencias y las direcciones de la billetera nueva."
   },
   "qbit_recovery_amount_label": {
     "message": "Importe:"
@@ -1674,19 +1668,19 @@
     "message": "Comisiones de red:"
   },
   "qbit_recovery_migration_action": {
-    "message": "Mover fondos recuperados a cartera nueva"
+    "message": "Mover los fondos recuperados a la billetera nueva"
   },
   "qbit_recovery_migration_consequence": {
-    "message": "Esto firma y transmite los saldos gastables al destino nuevo. El polvo que no puede financiar un movimiento estándar permanece en el origen conservado. Un fallo o interrupción conserva ambas carteras y el registro de recuperación."
+    "message": "Esto firma y transmite los saldos gastables a la billetera nueva. El polvo que no puede financiar un movimiento estándar permanece en el origen conservado. Un fallo o interrupción conserva ambas billeteras y el registro de recuperación."
   },
   "qbit_recovery_migration_confirmation": {
-    "message": "He verificado las direcciones de destino nuevas, los importes y las comisiones (obligatorio)"
+    "message": "He verificado las direcciones de la billetera nueva, los importes y las comisiones (obligatorio)"
   },
   "qbit_recovery_pending_title": {
     "message": "Movimiento pendiente de confirmación"
   },
   "qbit_recovery_pending_body": {
-    "message": "Los datos firmados del movimiento se guardan en la bóveda cifrada. Conserva ambas carteras; vuelve aquí para retransmitir, comprobar la confirmación o reanudar con seguridad."
+    "message": "Los datos firmados del movimiento se guardan en la bóveda cifrada. Conserva ambas billeteras; vuelve aquí para retransmitir, comprobar la confirmación o reanudar con seguridad."
   },
   "qbit_recovery_deferred_title": {
     "message": "Aún sin mover"
@@ -1695,7 +1689,7 @@
     "message": "El explorador no lista las salidas de esta cuenta, y la cuenta tiene más de $1 transacciones, demasiadas para que la billetera lea sus salidas desde su historial, así que sus fondos no se han movido. Consolidar no cambia eso. Podrán moverse aquí cuando el operador del explorador suba su límite y el explorador vuelva a listar esas salidas."
   },
   "qbit_recovery_deferred_history_incomplete": {
-    "message": "El explorador no lista las salidas de esta cuenta, y la cartera no pudo leer todo su historial desde el explorador para encontrarlas, así que sus fondos aún no se han movido. Esto puede resolverse cuando cambien sus transacciones pendientes, por ejemplo cuando una se confirme. Elige Comprobar estado y reanudar más tarde para volver a intentarlo."
+    "message": "El explorador no lista las salidas de esta cuenta, y la billetera no pudo leer todo su historial desde el explorador para encontrarlas, así que sus fondos aún no se han movido. Esto puede resolverse cuando cambien sus transacciones pendientes, por ejemplo cuando una se confirme. Elige Comprobar estado y reanudar más tarde para volver a intentarlo."
   },
   "qbit_recovery_plan_prepared": {
     "message": "Lista para revisión y firma"
@@ -1710,16 +1704,16 @@
     "message": "Confirmada"
   },
   "qbit_recovery_complete_title": {
-    "message": "Migración a la cartera nueva completada"
+    "message": "Migración a la billetera nueva completada"
   },
   "qbit_recovery_complete_body": {
-    "message": "Todos los fondos recuperados económicamente gastables se confirmaron en el destino nuevo. El polvo que no puede financiar un movimiento estándar permanece en la cartera recuperada de solo lectura. La cartera nueva está activa."
+    "message": "Todos los fondos recuperados económicamente gastables se confirmaron en el destino nuevo. El polvo que no puede financiar un movimiento estándar permanece en la billetera recuperada de solo lectura. La billetera nueva está activa."
   },
   "qbit_recovery_complete_archived_body": {
-    "message": "La cartera recuperada original es de solo lectura. Sus claves y registro de recuperación siguen disponibles para detectar y mover de forma segura fondos fallidos, reorganizados o recibidos posteriormente."
+    "message": "La billetera recuperada original es de solo lectura. Sus claves y registro de recuperación siguen disponibles para detectar y mover de forma segura fondos fallidos, reorganizados o recibidos posteriormente."
   },
   "qbit_recovery_complete_switch_wallet_hint": {
-    "message": "Puede abrir la cartera recuperada original de solo lectura desde el selector de cuentas de la pantalla de inicio."
+    "message": "Puede abrir la billetera recuperada original de solo lectura desde el selector de cuentas de la pantalla de inicio."
   },
   "qbit_recovery_original_address_label": {
     "message": "Dirección recuperada original:"
@@ -1731,7 +1725,10 @@
     "message": "La migración requiere atención"
   },
   "qbit_recovery_error_body": {
-    "message": "La migración no pudo continuar de forma segura. Ambas carteras y el registro de recuperación cifrado siguen disponibles; comprueba la red e inténtalo de nuevo."
+    "message": "La migración no pudo continuar de forma segura. Ambas billeteras y el registro de recuperación cifrado siguen disponibles; comprueba la red e inténtalo de nuevo."
+  },
+  "qbit_recovery_floors_pending": {
+    "message": "Esta billetera no puede firmar hasta que termine su escaneo de firmas, así que sus fondos aún no se pueden mover. El escaneo se vuelve a intentar al desbloquear la billetera. No se ha cambiado nada."
   },
   "qbit_recovery_review_interrupted": {
     "message": "La revisión se interrumpió antes de firmar todos los movimientos. Revisa los movimientos restantes y vuelve a firmar."
@@ -1749,25 +1746,28 @@
     "message": "Copiar detalles"
   },
   "qbit_recovery_protected_assets_error": {
-    "message": "Los activos protegidos deben moverse por separado antes de archivar esta cartera."
+    "message": "Los activos protegidos deben moverse por separado antes de archivar esta billetera."
   },
   "qbit_recovery_archived_signing_blocked": {
-    "message": "Esta cartera recuperada está archivada y es de solo lectura."
+    "message": "Esta billetera recuperada está archivada y es de solo lectura."
+  },
+  "qbit_recovery_unknown_status_signing_blocked": {
+    "message": "El registro de recuperación de esta billetera no es uno que esta versión de Qbit Wallet conozca, así que no puede firmar. Actualice Qbit Wallet e inténtelo de nuevo."
   },
   "qbit_recovery_migration_signing_only": {
-    "message": "Mientras la migración esté activa, la cartera recuperada solo puede firmar sus movimientos de fondos revisados."
+    "message": "Mientras la migración esté activa, la billetera recuperada solo puede firmar sus movimientos de fondos revisados."
   },
   "qbit_recovery_secure_confirmation_unavailable": {
-    "message": "La confirmación segura del contador restaurado no está disponible. Bloquea y vuelve a abrir la cartera y revisa la solicitud de nuevo."
+    "message": "La confirmación segura del contador restaurado no está disponible. Bloquea y vuelve a abrir la billetera y revisa la solicitud de nuevo."
   },
   "qbit_recovery_signing_confirmation_expired": {
     "message": "La confirmación del contador restaurado ha caducado. Revisa de nuevo esta solicitud exacta."
   },
   "qbit_recovery_signing_confirmation_required": {
-    "message": "Revisa y confirma explícitamente esta solicitud exacta de firma de la cartera recuperada."
+    "message": "Revisa y confirma explícitamente esta solicitud exacta de firma de la billetera recuperada."
   },
   "qbit_recovery_wallets_retained": {
-    "message": "Eliminar esta cartera afecta a una migración de recuperación activa y requiere una confirmación adicional."
+    "message": "Eliminar esta billetera afecta a una migración de recuperación activa y requiere una confirmación adicional."
   },
   "qbit_recovery_back_restart_warning": {
     "message": "Al volver atrás, tendrá que reiniciar el proceso de recuperación de nuevo."
@@ -1776,22 +1776,22 @@
     "message": "Se generará una nueva frase semilla distinta de la que se muestra actualmente."
   },
   "qbit_recovery_removal_title": {
-    "message": "Esta cartera forma parte de una migración de recuperación de Qbit"
+    "message": "Esta billetera forma parte de una migración de recuperación de Qbit"
   },
   "qbit_recovery_removal_source_migrating": {
-    "message": "Eliminar esta cartera restaurada borra su registro de recuperación en curso. La migración no podrá reanudarse, los fondos aún no barridos permanecerán en las direcciones antiguas y recuperarlos más adelante exigirá importar de nuevo esta frase semilla y empezar la recuperación desde cero."
+    "message": "Eliminar esta billetera restaurada borra su registro de recuperación en curso. La migración no podrá reanudarse, los fondos aún no barridos permanecerán en las direcciones antiguas y recuperarlos más adelante exigirá importar de nuevo esta frase semilla y empezar la recuperación desde cero."
   },
   "qbit_recovery_removal_source_migrated": {
-    "message": "Eliminar esta cartera restaurada borra su registro de recuperación completado. Otras redes que usan esta frase semilla pueden no haber terminado su propia recuperación, y reanudarlas exigiría importar de nuevo esta frase semilla."
+    "message": "Eliminar esta billetera restaurada borra su registro de recuperación completado. Otras redes que usan esta frase semilla pueden no haber terminado su propia recuperación, y reanudarlas exigiría importar de nuevo esta frase semilla."
   },
   "qbit_recovery_removal_destination": {
-    "message": "Los fondos recuperados se enviaron (o se están enviando) a esta cartera. Si no ha hecho copia de seguridad de su frase semilla, eliminarla hará que esos fondos sean irrecuperables de forma permanente, y una recuperación interrumpida solo podrá reanudarse tras importar esta cartera de nuevo."
+    "message": "Los fondos recuperados se enviaron (o se están enviando) a esta billetera. Si no ha hecho copia de seguridad de su frase semilla, eliminarla hará que esos fondos sean irrecuperables de forma permanente, y una recuperación interrumpida solo podrá reanudarse tras importar esta billetera de nuevo."
   },
   "qbit_recovery_removal_inflight": {
-    "message": "Una transferencia de recuperación sigue en curso. Tras la eliminación dejará de seguirse, y los fondos que entregue pueden no ser visibles hasta que la cartera de destino se restaure y se vuelva a escanear."
+    "message": "Una transferencia de recuperación sigue en curso. Tras la eliminación dejará de seguirse, y los fondos que entregue pueden no ser visibles hasta que la billetera de destino se restaure y se vuelva a escanear."
   },
   "qbit_recovery_removal_unverified": {
-    "message": "No se pudo verificar esta cartera frente a la migración de recuperación activa. Puede ser la cartera que recibe los fondos recuperados; eliminarla sin una copia de seguridad de la frase semilla podría hacer que esos fondos sean irrecuperables de forma permanente."
+    "message": "No se pudo verificar esta billetera frente a la migración de recuperación activa. Puede ser la billetera que recibe los fondos recuperados; eliminarla sin una copia de seguridad de la frase semilla podría hacer que esos fondos sean irrecuperables de forma permanente."
   },
   "qbit_recovery_loading": {
     "message": "Comprobando el registro cifrado de migración y el estado de la cadena…"
@@ -1803,7 +1803,7 @@
     "message": "Comprobar estado y reanudar"
   },
   "qbit_recovery_return_home": {
-    "message": "Volver a la cartera nueva"
+    "message": "Volver a la billetera nueva"
   },
   "qbit_core_recovery_descriptors": {
     "message": "Descriptores de recuperación de qbit Core"
@@ -2641,6 +2641,9 @@
   },
   "wallet_menu_backup_seed_phrase": {
     "message": "Respaldar/Mostrar Frase Semilla"
+  },
+  "wallet_menu_move_funds": {
+    "message": "Mover Fondos a una Billetera Nueva"
   },
   "wallet_tag_read_only": {
     "message": "Solo lectura"
