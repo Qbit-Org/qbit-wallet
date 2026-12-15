@@ -13,7 +13,6 @@ test('G3 receive/fund/rotate: tracks funded addresses and preserves safety state
   const receive = new ReceivePage(setup.page)
   expect(await receive.currentAddress()).toBe(setup.address)
   await receive.expectNoSafetyWarnings()
-  await receive.setPaymentDetails('0.00125', 'G3 deterministic receive')
 
   const rotation = await receive.rotateAddress()
   expect(rotation.previous).toBe(setup.address)

@@ -199,7 +199,7 @@ describe('ReceiveScreen custody flow', () => {
     expect(ensureQbitReceiveIntent).toHaveBeenCalledTimes(1);
   });
 
-  it('reloads for the account New Address selects and clears the amount', async () => {
+  it('reloads the address-only QR for the account New Address selects', async () => {
     const initial = receiveState();
     const next = receiveState({
       current: addressState(4, 'normal', 'local', false),
@@ -221,9 +221,6 @@ describe('ReceiveScreen custody flow', () => {
     );
     const view = render(<ReceiveScreen />);
     await screen.findByTestId('receive-qr');
-    fireEvent.change(screen.getByLabelText('qbit_receive_amount_optional'), {
-      target: { value: '1.25' }
-    });
 
     fireEvent.click(screen.getByTestId('new-address'));
     account = { ...account, key: 'keyring_0#4', pubkey: 'pubkey-4' };
@@ -235,7 +232,6 @@ describe('ReceiveScreen custody flow', () => {
     await waitFor(() =>
       expect(screen.getByTestId('qrcode-value').getAttribute('data-value')).toBe(`qbit:${next.current!.address}`)
     );
-    expect((screen.getByLabelText('qbit_receive_amount_optional') as HTMLInputElement).value).toBe('');
     expect(ensureQbitReceiveIntent).toHaveBeenCalledTimes(2);
     expect(createQbitReceiveIntent).toHaveBeenCalledTimes(1);
   });
@@ -354,19 +350,16 @@ describe('ReceiveScreen custody flow', () => {
     });
   });
 
-  it('keeps the amount when New Address leaves the selected address on screen', async () => {
+  it('keeps the address-only QR when New Address leaves the selected address on screen', async () => {
     createQbitReceiveIntent.mockResolvedValueOnce(receiveState());
     render(<ReceiveScreen />);
     await screen.findByTestId('receive-qr');
-    fireEvent.change(screen.getByLabelText('qbit_receive_amount_optional'), {
-      target: { value: '1.25' }
-    });
 
     fireEvent.click(screen.getByTestId('new-address'));
 
     await waitFor(() => expect(createQbitReceiveIntent).toHaveBeenCalledTimes(1));
     await waitFor(() => expect((screen.getByTestId('new-address') as HTMLButtonElement).disabled).toBe(false));
-    expect((screen.getByLabelText('qbit_receive_amount_optional') as HTMLInputElement).value).toBe('1.25');
+    expect(screen.getByTestId('qrcode-value').getAttribute('data-value')).toBe(`qbit:${receiveState().current?.address}`);
   });
 
   it("hides the previous account's address while loading the newly selected account's", async () => {
@@ -575,7 +568,7 @@ describe('ReceiveScreen custody flow', () => {
     expect(copyToClipboard).not.toHaveBeenCalled();
   });
 
-  it('keeps payment details in the QR while the main action copies only the full address', async () => {
+  it('shows an address-only QR without payment fields and copies only the full address', async () => {
     render(<ReceiveScreen />);
     await screen.findByTestId('receive-qr');
     const currentAddress = receiveState().current?.address;
@@ -585,40 +578,21 @@ describe('ReceiveScreen custody flow', () => {
     expect(document.querySelector('.receive-address-row button')).toBeNull();
     for (const address of receiveState().previous) expect(screen.getByText(address.address)).toBeTruthy();
 
-    fireEvent.change(screen.getByLabelText('qbit_receive_amount_optional'), {
-      target: { value: '1.25000000' }
-    });
-    fireEvent.change(screen.getByLabelText('qbit_receive_label_optional'), {
-      target: { value: 'Coffee & croissant' }
-    });
+    expect(screen.queryByLabelText('qbit_receive_amount_optional')).toBeNull();
+    expect(screen.queryByLabelText('qbit_receive_label_optional')).toBeNull();
 
     const uri = screen.getByTestId('qrcode-value').getAttribute('data-value')!;
     expect(parseQbitUri(uri)).toEqual({
-      address: receiveState().current!.address,
-      amount: '1.25000000',
-      label: 'Coffee & croissant'
+      address: receiveState().current!.address
     });
     expect(parseProtocolQbitUri(uri, 'mainnet')).toMatchObject({
       address: receiveState().current!.address,
-      network: 'mainnet',
-      amount: '1.25000000',
-      label: 'Coffee & croissant'
+      network: 'mainnet'
     });
 
     fireEvent.click(screen.getByTestId('copy-receive-address'));
     await waitFor(() => expect(copyToClipboard).toHaveBeenCalledWith(currentAddress));
     expect(copyToClipboard).not.toHaveBeenCalledWith(uri);
-
-    fireEvent.change(screen.getByLabelText('qbit_receive_amount_optional'), {
-      target: { value: '01.0' }
-    });
-    expect(screen.queryByTestId('qrcode-value')).toBeNull();
-    expect(screen.getByTestId('receive-qr-invalid')).toBeTruthy();
-    const copyButton = screen.getByTestId('copy-receive-address') as HTMLButtonElement;
-    expect(copyButton.disabled).toBe(false);
-    copyToClipboard.mockClear();
-    fireEvent.click(copyButton);
-    await waitFor(() => expect(copyToClipboard).toHaveBeenCalledWith(currentAddress));
   });
 
   it('shows copied only after the clipboard succeeds and resets three seconds after the latest copy', async () => {

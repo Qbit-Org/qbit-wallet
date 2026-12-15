@@ -134,8 +134,6 @@ export default function ReceiveScreen() {
   const previousPanelId = useId();
   const [copiedAddress, setCopiedAddress] = useState<{ address: string; context: string } | null>(null);
   const [error, setError] = useState('');
-  const [amount, setAmount] = useState('');
-  const [label, setLabel] = useState('');
   const isP2mr = Boolean(currentAccount?.p2mr);
   const receiveKeyringScope = currentAccount?.key?.split('#')[0] || currentAccount?.pubkey || '';
   // Receive shows the selected account's own address, so a state loaded for
@@ -149,12 +147,9 @@ export default function ReceiveScreen() {
   tRef.current = t;
   const visibleState = loadedContext === receiveContext ? receiveState : null;
 
-  // The amount and label belong to the address on screen. A copy still
-  // checking the previous address drops its result, so it must not keep the
-  // copy buttons disabled either.
+  // A copy still checking the previous address drops its result, so it
+  // must not keep the copy buttons disabled after switching accounts.
   useEffect(() => {
-    setAmount('');
-    setLabel('');
     setCopying(false);
     setCopiedAddress(null);
     setPreviousExpanded(false);
@@ -195,16 +190,14 @@ export default function ReceiveScreen() {
     try {
       return {
         uri: formatP2mrQbitUri({
-          address: visibleState.current.address,
-          amount: amount || undefined,
-          label: label || undefined
+          address: visibleState.current.address
         }),
         error: ''
       };
     } catch {
       return { uri: '', error: t('qbit_uri_amount_invalid') };
     }
-  }, [amount, label, visibleState?.current, t]);
+  }, [visibleState?.current, t]);
 
   if (!isP2mr) return <BasicReceiveScreen />;
 
@@ -212,17 +205,10 @@ export default function ReceiveScreen() {
     setLoading(true);
     setError('');
     try {
-      const shownAddress = visibleState?.current?.address;
       const state = await wallet.createQbitReceiveIntent();
       if (receiveContextRef.current !== receiveContext) return;
       setReceiveState(state);
       setLoadedContext(receiveContext);
-      // The amount and label belong to the address they were entered for.
-      // Clear them now, not only once the account change reaches this screen.
-      if (state.current && state.current.address !== shownAddress) {
-        setAmount('');
-        setLabel('');
-      }
     } catch (reason) {
       if (receiveContextRef.current !== receiveContext) return;
       const message = walletErrorMessage(reason, t('unknown_error'));
@@ -430,25 +416,6 @@ export default function ReceiveScreen() {
                 </div>
               ) : null}
               <BudgetDetails address={current} t={t} />
-
-              <div className="receive-fields">
-                <label htmlFor="qbit-receive-amount">{t('qbit_receive_amount_optional')}</label>
-                <input
-                  id="qbit-receive-amount"
-                  inputMode="decimal"
-                  placeholder="0.00000000"
-                  value={amount}
-                  onChange={(event) => setAmount(event.target.value)}
-                />
-                <label htmlFor="qbit-receive-label">{t('qbit_receive_label_optional')}</label>
-                <input
-                  id="qbit-receive-label"
-                  maxLength={120}
-                  value={label}
-                  onChange={(event) => setLabel(event.target.value)}
-                />
-                {uriResult.error ? <span className="receive-field-error">{uriResult.error}</span> : null}
-              </div>
 
               <div className="receive-actions">
                 <button

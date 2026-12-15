@@ -16,14 +16,6 @@ export class ReceivePage extends ExtensionPageObject {
     return this.page.locator('.receive-address-button')
   }
 
-  get amountInput(): Locator {
-    return this.page.locator('#qbit-receive-amount')
-  }
-
-  get labelInput(): Locator {
-    return this.page.locator('#qbit-receive-label')
-  }
-
   async waitUntilReady(timeout?: number): Promise<void> {
     await this.waitForHashRoute('/wallet/receive')
     await expect(this.currentAddressButton).toBeVisible(
@@ -39,12 +31,6 @@ export class ReceivePage extends ExtensionPageObject {
       throw new Error(`receive page exposed an invalid Qbit address: ${address}`)
     }
     return address
-  }
-
-  async setPaymentDetails(amount: string, label: string): Promise<void> {
-    await this.amountInput.fill(amount)
-    await this.labelInput.fill(label)
-    await expect(this.byTestId('receive-qr-invalid')).toHaveCount(0)
   }
 
   /**

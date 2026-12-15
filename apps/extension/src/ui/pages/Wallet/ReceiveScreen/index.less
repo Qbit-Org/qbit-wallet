@@ -240,40 +240,6 @@
   text-align: left;
 }
 
-.receive-fields {
-  display: grid;
-  grid-template-columns: minmax(105px, auto) 1fr;
-  align-items: center;
-  gap: 8px 10px;
-
-  label {
-    color: var(--qbit-muted);
-    font: 12px Inter-Regular, sans-serif;
-  }
-
-  input {
-    min-width: 0;
-    padding: 9px 10px;
-    color: var(--qbit-ink);
-    font: 13px Inter-Regular, sans-serif;
-    background: var(--qbit-paper);
-    border: 1px solid var(--qbit-line);
-    border-radius: 12px;
-    outline: none;
-
-    &:focus {
-      border-color: var(--qbit-accent);
-      box-shadow: 0 0 0 2px var(--qbit-accent-wash);
-    }
-  }
-}
-
-.receive-field-error {
-  grid-column: 2;
-  color: var(--receive-error);
-  font: 11px Inter-Regular, sans-serif;
-}
-
 .receive-actions {
   display: grid;
   grid-template-columns: 1fr;
@@ -522,13 +488,8 @@
     padding: 12px;
   }
 
-  .receive-fields,
   .receive-actions {
     grid-template-columns: 1fr;
-  }
-
-  .receive-field-error {
-    grid-column: 1;
   }
 }
 
