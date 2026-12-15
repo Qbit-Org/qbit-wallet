@@ -240,22 +240,19 @@
     "message": "金額（任意）"
   },
   "qbit_receive_budget_available": {
-    "message": "残りの署名操作は$1件と表示されています。受取では消費せず、支出では1件以上消費する場合があります。"
+    "message": "このアドレスの残り署名回数は$1回です。受取では消費せず、このアドレスから送金するたびに1回以上消費します。"
   },
   "qbit_receive_budget_critical": {
-    "message": "重大"
+    "message": "署名ほぼ枯渇"
   },
   "qbit_receive_budget_exhausted": {
     "message": "署名予算が残っていません。このウォレットはこのアドレスから新たな支出を承認できないため、受取には使用しないでください。"
   },
   "qbit_receive_budget_exhausted_badge": {
-    "message": "枯渇"
-  },
-  "qbit_receive_budget_normal": {
-    "message": "正常"
+    "message": "署名残りなし"
   },
   "qbit_receive_budget_warning": {
-    "message": "警告"
+    "message": "署名残りわずか"
   },
   "qbit_receive_concurrent": {
     "message": "このシードの別コピーが使用中の可能性があります。そこでの署名はこのウォレットのローカルカウンター外なので、表示予算を信用しないでください。受取は可能ですが、新しいシードへ資産を移す必要があります。"
@@ -281,11 +278,8 @@
   "qbit_receive_loading": {
     "message": "安全な受取アドレスを準備しています…"
   },
-  "qbit_receive_local_counter": {
-    "message": "ローカルカウンター"
-  },
   "qbit_receive_local_counter_help": {
-    "message": "このウォレット内で正となるカウンターで、署名前に永続的に予約されます。シードの別コピーはこのカウンター外で署名できます。"
+    "message": "この回数はこの端末上のウォレットが記録しています。同じシードを別のウォレットで使うと、そこでの署名はここには数えられません。"
   },
   "qbit_receive_new_address": {
     "message": "新しいアドレス"
@@ -309,7 +303,10 @@
     "message": "再試行"
   },
   "qbit_receive_reuse_warning": {
-    "message": "このアドレスでは既にアクティビティが観測されています。qbit受取アドレスは1回の受取を想定しています。再共有すると支払いが関連付けられ、管理リスクが高まる可能性があります。"
+    "message": "このアドレスは使用済みです。支払い同士が関連付けられないよう、支払いごとに新しいアドレスを使うことをおすすめします。"
+  },
+  "qbit_receive_signing_details": {
+    "message": "署名の詳細"
   },
   "qbit_receive_unused": {
     "message": "未使用"

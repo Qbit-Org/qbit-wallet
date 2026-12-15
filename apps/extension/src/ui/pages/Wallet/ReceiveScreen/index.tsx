@@ -15,8 +15,9 @@ import './index.less';
 
 type Translate = ReturnType<typeof useI18n>['t'];
 
-const budgetKey = {
-  normal: 'qbit_receive_budget_normal',
+// A normal budget is the expected case and gets no badge; only a budget that
+// is running out is named.
+const lowBudgetKey = {
   warning: 'qbit_receive_budget_warning',
   critical: 'qbit_receive_budget_critical',
   exhausted: 'qbit_receive_budget_exhausted_badge'
@@ -32,7 +33,7 @@ function BudgetDetails({ address, t }: { address: QbitReceiveAddressState; t: Tr
     );
   }
   const remaining = counter.remaining.toLocaleString();
-  return (
+  const copy = (
     <div className="receive-budget-copy">
       <span>
         {counter.state === 'exhausted'
@@ -42,36 +43,40 @@ function BudgetDetails({ address, t }: { address: QbitReceiveAddressState; t: Tr
       <span>{t('qbit_receive_local_counter_help')}</span>
     </div>
   );
+  // With a normal budget there is nothing to act on, so the figures stay
+  // folded away. A budget that is running out is shown outright.
+  if (counter.state !== 'normal') return copy;
+  return (
+    // Keyed by address, so one address's open state never carries to another.
+    <details className="receive-details" data-testid="signing-details" key={address.address}>
+      <summary>{t('qbit_receive_signing_details')}</summary>
+      {copy}
+    </details>
+  );
 }
 
 function StatusBadges({ address, t }: { address: QbitReceiveAddressState; t: Translate }) {
+  const { state, provenance } = address.signatureCounter;
   return (
     <div className="receive-badges">
       <span className={`receive-badge ${address.used ? 'used' : 'unused'}`}>
         {t(address.used ? 'qbit_receive_used' : 'qbit_receive_unused')}
       </span>
-      {/* A restored floor cannot substantiate a "Normal" budget claim, but its
-          warning/critical/exhausted states are still actionable safety cues:
-          ensureQbitReceiveIntent only blocks exhausted counters, so a low
-          budget must stay visible before funds are deposited. */}
-      {address.signatureCounter.provenance !== 'restored-floor' || address.signatureCounter.state !== 'normal' ? (
-        <span
-          className={`receive-badge budget-${address.signatureCounter.state}`}
-          data-testid={`budget-state-${address.signatureCounter.state}`}
-        >
-          {t(budgetKey[address.signatureCounter.state])}
+      {/* The warning, critical and exhausted states are actionable safety
+          cues, on a restored floor too: ensureQbitReceiveIntent only blocks
+          exhausted counters, so a low budget must stay visible before funds
+          are deposited. */}
+      {state !== 'normal' ? (
+        <span className={`receive-badge budget-${state}`} data-testid={`budget-state-${state}`}>
+          {t(lowBudgetKey[state])}
         </span>
       ) : null}
-      <span
-        className="receive-badge provenance"
-        data-testid={`counter-provenance-${address.signatureCounter.provenance}`}
-      >
-        {t(
-          address.signatureCounter.provenance === 'restored-floor'
-            ? 'qbit_receive_restored_floor'
-            : 'qbit_receive_local_counter'
-        )}
-      </span>
+      {/* A count kept on this device is the ordinary case and is not named. */}
+      {provenance === 'restored-floor' ? (
+        <span className="receive-badge provenance" data-testid="counter-provenance-restored-floor">
+          {t('qbit_receive_restored_floor')}
+        </span>
+      ) : null}
     </div>
   );
 }
@@ -270,7 +275,9 @@ export default function ReceiveScreen() {
         tools.toastError(t('qbit_receive_exhausted_copy_blocked'));
         return;
       }
-      if (refreshed.used) tools.toastWarning(t('qbit_receive_reuse_warning'));
+      // The card already says when its address is used. Speak up only when
+      // this check is what found the activity.
+      if (refreshed.used && !address.used) tools.toastWarning(t('qbit_receive_reuse_warning'));
       tools.copyToClipboard(address.address);
     } catch (reason) {
       if (receiveContextRef.current !== receiveContext) return;
@@ -303,7 +310,9 @@ export default function ReceiveScreen() {
         tools.toastError(t('qbit_receive_exhausted_copy_blocked'));
         return;
       }
-      if (refreshed?.used) tools.toastWarning(t('qbit_receive_reuse_warning'));
+      // The note under a used address is already on screen. Speak up only
+      // when this check is what found the activity.
+      if (refreshed.used && !selected.used) tools.toastWarning(t('qbit_receive_reuse_warning'));
       tools.copyToClipboard(copyUri ? uriResult.uri : selected.address);
     } catch (reason) {
       if (receiveContextRef.current !== receiveContext) return;
@@ -379,12 +388,12 @@ export default function ReceiveScreen() {
                 <Copy size="1em" />
               </button>
               <StatusBadges address={current} t={t} />
-              <BudgetDetails address={current} t={t} />
               {current.used ? (
-                <div className="receive-notice warning" data-testid="current-address-used-warning">
+                <div className="receive-notice reuse" data-testid="current-address-used-warning">
                   {t('qbit_receive_reuse_warning')}
                 </div>
               ) : null}
+              <BudgetDetails address={current} t={t} />
 
               <div className="receive-fields">
                 <label htmlFor="qbit-receive-amount">{t('qbit_receive_amount_optional')}</label>

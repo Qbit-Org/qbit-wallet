@@ -240,22 +240,19 @@
     "message": "金額（選填）"
   },
   "qbit_receive_budget_available": {
-    "message": "顯示尚餘 $1 次簽章操作。收款不會消耗簽章；一次支出可能消耗一次或多次。"
+    "message": "此地址尚餘 $1 次簽章。收款不會消耗簽章；每次從此地址付款會消耗一次或多次。"
   },
   "qbit_receive_budget_critical": {
-    "message": "嚴重"
+    "message": "簽章次數即將用盡"
   },
   "qbit_receive_budget_exhausted": {
     "message": "簽章額度已用盡。此錢包無法再授權從這個地址支出，因此不得再用於收款。"
   },
   "qbit_receive_budget_exhausted_badge": {
-    "message": "已用盡"
-  },
-  "qbit_receive_budget_normal": {
-    "message": "正常"
+    "message": "簽章次數已用盡"
   },
   "qbit_receive_budget_warning": {
-    "message": "警告"
+    "message": "簽章次數偏低"
   },
   "qbit_receive_concurrent": {
     "message": "這組助記詞可能有另一份副本正在使用。其簽章不在本錢包的本機計數器內，請勿依賴顯示的額度。仍可收款，但應將資產轉移到新的助記詞。"
@@ -281,11 +278,8 @@
   "qbit_receive_loading": {
     "message": "正在準備安全的收款地址…"
   },
-  "qbit_receive_local_counter": {
-    "message": "本機計數器"
-  },
   "qbit_receive_local_counter_help": {
-    "message": "此計數器在本機具權威性，並於簽章前持久保留額度。助記詞的另一份副本可在此計數器之外簽章。"
+    "message": "錢包在本機記錄這個次數。同一組助記詞在其他錢包的簽章不會計入這裡。"
   },
   "qbit_receive_new_address": {
     "message": "新增地址"
@@ -309,7 +303,10 @@
     "message": "重試"
   },
   "qbit_receive_reuse_warning": {
-    "message": "此地址已觀測到活動。qbit 收款地址設計為單次收款；再次分享可能關聯不同付款並增加託管風險。"
+    "message": "此地址已使用過。建議每筆付款使用新地址，以避免您的付款被互相關聯。"
+  },
+  "qbit_receive_signing_details": {
+    "message": "簽章詳情"
   },
   "qbit_receive_unused": {
     "message": "未使用"

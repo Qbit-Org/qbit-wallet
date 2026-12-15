@@ -2,8 +2,10 @@ import { expect, type Locator, type Page } from '@playwright/test'
 
 import { ExtensionPageObject } from './base-page'
 
-export type SignatureBudgetState = 'normal' | 'warning' | 'critical' | 'exhausted'
-export type SignatureCounterProvenance = 'local' | 'restored-floor'
+// The screen badges only a budget that is running out and only a count that
+// was rebuilt after a restore; a normal budget and a local count show nothing.
+export type SignatureBudgetState = 'warning' | 'critical' | 'exhausted'
+export type SignatureCounterProvenance = 'restored-floor'
 
 export class ReceivePage extends ExtensionPageObject {
   constructor(page: Page) {

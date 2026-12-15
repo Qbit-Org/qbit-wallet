@@ -165,14 +165,17 @@
   background: var(--qbit-canvas);
   border: 1px solid var(--qbit-line);
 
-  &.unused,
-  &.budget-normal {
+  &.unused {
     color: var(--qbit-accent-dark);
     background: var(--qbit-accent-wash);
     border-color: var(--qbit-accent);
   }
 
-  &.used,
+  // A used address is an ordinary state, so its badge stays neutral.
+  &.used {
+    color: var(--qbit-muted);
+  }
+
   &.budget-warning {
     color: var(--qbit-warning);
     background: var(--receive-warning-wash);
@@ -194,6 +197,24 @@
   color: var(--qbit-muted);
   font: 12px/1.45 Inter-Regular, sans-serif;
   text-align: left;
+}
+
+.receive-details {
+  color: var(--qbit-muted);
+  font: 12px/1.45 Inter-Regular, sans-serif;
+
+  summary {
+    width: fit-content;
+    cursor: pointer;
+  }
+
+  .receive-budget-copy {
+    margin-top: 6px;
+  }
+}
+
+.receive-hero > .receive-details summary {
+  margin: 0 auto;
 }
 
 .receive-fields {
@@ -267,6 +288,12 @@
   &.warning {
     color: var(--qbit-warning);
     background: var(--receive-warning-wash2);
+    border-color: var(--receive-warning-line);
+  }
+
+  // Advice, not an alarm: the warning's text and line without its fill.
+  &.reuse {
+    color: var(--qbit-warning);
     border-color: var(--receive-warning-line);
   }
 
