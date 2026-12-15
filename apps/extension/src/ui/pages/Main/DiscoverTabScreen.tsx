@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import { Column, Content, Footer, Header, Icon, Layout, Row, Text } from '@/ui/components';
 import { NavTabBar } from '@/ui/components/NavTabBar';
-import { SwitchNetworkBar } from '@/ui/components/SwitchNetworkBar';
 import { colors } from '@/ui/theme/colors';
 import { EcosystemArtwork, EcosystemCatalogEntry, getEcosystemEntriesForChain } from '@qbit/wallet-shared';
 import { useChainType, useI18n } from '@qbit/wallet-state';
@@ -23,6 +22,7 @@ const ECOSYSTEM_ARTWORK: Record<EcosystemArtwork, string> = {
 // (CSS variables cannot reach inside an <img>-loaded SVG).
 function EcosystemArtworkTile({ artwork }: { artwork: EcosystemArtwork }) {
   const glyph = ECOSYSTEM_ARTWORK[artwork];
+  const glyphSize = artwork === 'mine' ? '20px 20px' : 'contain';
   return (
     <div
       data-testid="ecosystem-artwork-tile"
@@ -40,11 +40,11 @@ function EcosystemArtworkTile({ artwork }: { artwork: EcosystemArtwork }) {
           height: '100%',
           backgroundColor: colors.accentDark,
           maskImage: `url(${glyph})`,
-          maskSize: 'contain',
+          maskSize: glyphSize,
           maskRepeat: 'no-repeat',
           maskPosition: 'center',
           WebkitMaskImage: `url(${glyph})`,
-          WebkitMaskSize: 'contain',
+          WebkitMaskSize: glyphSize,
           WebkitMaskRepeat: 'no-repeat',
           WebkitMaskPosition: 'center'
         }}
@@ -103,10 +103,9 @@ export default function DiscoverTabScreen() {
         type="home"
         LeftComponent={
           <Row>
-            <Text preset="title" text={t('dapp_center')} style={{ fontSize: 26 }} />
+            <Text preset="title" text={t('nav_discover')} style={{ fontSize: 26 }} />
           </Row>
         }
-        RightComponent={<SwitchNetworkBar />}
       />
       <Content style={{ paddingTop: 4 }}>
         {/*
