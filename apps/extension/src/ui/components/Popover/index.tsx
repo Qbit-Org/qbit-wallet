@@ -7,13 +7,17 @@ import { Row } from '../Row';
 export const Popover = (props: {
   children: React.ReactNode;
   onClose?: () => void;
+  closeOnOverlayClick?: boolean;
   contentStyle?: React.CSSProperties;
   'data-testid'?: string;
 }) => {
-  const { children, onClose, contentStyle, 'data-testid': dataTestId, ...rest } = props;
+  const { children, onClose, closeOnOverlayClick = false, contentStyle, 'data-testid': dataTestId, ...rest } = props;
   return (
     <div
       className="popover-container"
+      onClick={(event) => {
+        if (closeOnOverlayClick && event.target === event.currentTarget) onClose?.();
+      }}
       style={{
         backgroundColor: colors.overlay
       }}

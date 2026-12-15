@@ -127,4 +127,22 @@ describe('FeeRateIcon', () => {
     expect(headline.textContent).toBe('0.5');
     expect(headline.getAttribute('data-color')).toBe('muted');
   });
+
+  it('closes from the overlay but stays open for clicks inside the fee popup', async () => {
+    await renderSummary(feeSummary(15));
+    const opener = screen.getByTestId('network-fees-button');
+    fireEvent.click(opener);
+    const popup = screen.getByTestId('network-fees-popover');
+
+    fireEvent.click(popup);
+    fireEvent.click(screen.getByText('low_priority'));
+    expect(screen.getByTestId('network-fees-popover')).toBe(popup);
+
+    fireEvent.click(popup.parentElement!);
+    expect(screen.queryByTestId('network-fees-popover')).toBeNull();
+
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByTestId('popover-close'));
+    expect(screen.queryByTestId('network-fees-popover')).toBeNull();
+  });
 });

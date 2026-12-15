@@ -105,7 +105,7 @@ export function FeeRateIcon() {
 function FeeOptionsPopover({ feeOptions, onClose }: { feeOptions: FeeOption[]; onClose: () => void }) {
   const { t } = useI18n();
   return (
-    <Popover onClose={onClose}>
+    <Popover onClose={onClose} closeOnOverlayClick data-testid="network-fees-popover">
       <Column>
         <Row style={{ marginBottom: 10 }}>
           <Text text={t('network_fees')} preset="bold" />
