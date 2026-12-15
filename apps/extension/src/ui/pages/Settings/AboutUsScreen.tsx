@@ -4,7 +4,7 @@ import { Column, Content, Header, Icon, Layout, Row, Text } from '@/ui/component
 import { colors } from '@/ui/theme/colors';
 import { spacing } from '@/ui/theme/spacing';
 import { copyToClipboard, shortAddress } from '@/ui/utils';
-import { PlatformEnv, UPDATE_URL } from '@qbit/wallet-shared';
+import { CHROME_WEB_STORE_LISTING_URL, PlatformEnv } from '@qbit/wallet-shared';
 import {
   useDeveloperMode,
   useI18n,
@@ -128,7 +128,7 @@ export default function AboutUsScreen() {
                   whiteSpace: 'nowrap',
                   gap: 0
                 }}
-                onClick={() => nav.navToUrl(UPDATE_URL)}
+                onClick={() => nav.navToUrl(CHROME_WEB_STORE_LISTING_URL)}
               >
                 <Icon icon="arrowUp" size={14} />
                 <Text

@@ -356,7 +356,10 @@ import regtestAccessService, {
 } from '../services/regtestAccess'
 import type { RegtestFetch } from '../utils/regtest-service-verification'
 import type { RegtestAccessStatus } from '@qbit/wallet-shared'
+import { NO_LATEST_VERSION, type LatestVersionStatus } from '@qbit/wallet-shared'
 import { ContactBookItem } from '../services/contactBook'
+// By module path too, so services mocks are unaffected.
+import { LatestVersionService, type LatestVersionServiceConfig } from '../services/latestVersion'
 import {
   QBIT_PROVIDER_SIGNING,
   QBIT_WALLET_SEND_CLAIM_ORIGIN,
@@ -486,6 +489,11 @@ export interface WalletControllerOptions {
    * global one by default.
    */
   qbitSendPlanTimers?: QbitSendPlanTimers
+  /**
+   * The request, the timers and the jitter of the latest-version check
+   * (startLatestVersionChecks); the global ones by default.
+   */
+  latestVersionCheck?: Pick<LatestVersionServiceConfig, 'fetch' | 'timers' | 'random'>
 }
 
 type QbitReceiveIntentLedger = {
@@ -1605,6 +1613,7 @@ export class WalletController extends BaseController {
   constructor(options: WalletControllerOptions = {}) {
     super()
     this.now = options.now ?? Date.now
+    this.latestVersionCheckOptions = options.latestVersionCheck ?? {}
     this.qbitSendPlanTimers = options.qbitSendPlanTimers ?? {
       setTimeout: (callback, ms): unknown => setTimeout(callback, ms),
       clearTimeout: (handle): void => clearTimeout(handle as ReturnType<typeof setTimeout>),
@@ -1623,6 +1632,13 @@ export class WalletController extends BaseController {
 
   /** The send plans of every account (#188); see `QbitSendPlanEngine`. */
   private readonly qbitSendPlans: QbitSendPlanEngine
+
+  /** See WalletControllerOptions.latestVersionCheck. */
+  private readonly latestVersionCheckOptions: NonNullable<
+    WalletControllerOptions['latestVersionCheck']
+  >
+  /** The latest-version check, once startLatestVersionChecks has started it. */
+  private latestVersionCheck: LatestVersionService | undefined
 
   private backgroundInited = false
   private backgroundStartupFailure: 'stored-settings-unreadable' | 'unknown' | undefined
@@ -14190,8 +14206,60 @@ export class WalletController extends BaseController {
     return preferenceService.getSkippedVersion()
   }
 
-  setSkippedVersion = async (version: string) => {
-    return preferenceService.setSkippedVersion(version)
+  /**
+   * Start the daily check for the latest released extension version
+   * (LatestVersionService), once start-up is over; its first request goes a
+   * short while later, and nothing waits for it. `installedVersion` reads
+   * the version installed now. Its record is kept with the preferences
+   * (`latestVersionCheck`), and each change of the latest version known is
+   * sent to every wallet page (BUS_METHODS.LATEST_VERSION_CHANGED). Starting
+   * it again does nothing.
+   */
+  startLatestVersionChecks = (options: { installedVersion: () => string }): void => {
+    if (this.latestVersionCheck) return
+    const check = new LatestVersionService({
+      store: {
+        get: () => preferenceService.getLatestVersionCheck(),
+        set: async (record): Promise<void> => {
+          preferenceService.setLatestVersionCheck(record)
+          await preferenceService.persist()
+        },
+      },
+      installedVersion: options.installedVersion,
+      now: this.now,
+      logger: log,
+      ...this.latestVersionCheckOptions,
+    })
+    check.on('changed', (status): void => {
+      bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
+        method: BUS_METHODS.LATEST_VERSION_CHANGED,
+        params: status,
+      })
+    })
+    this.latestVersionCheck = check
+    check.start()
+  }
+
+  /**
+   * The latest released extension version known and whether it is newer
+   * than the version installed now (LatestVersionStatus); nothing known
+   * before the checks have started.
+   */
+  getLatestVersionStatus = async (): Promise<LatestVersionStatus> => {
+    return this.latestVersionCheck ? this.latestVersionCheck.getStatus() : { ...NO_LATEST_VERSION }
+  }
+
+  /**
+   * Keep `version` as the one the update banner was closed for, and tell
+   * every wallet page (BUS_METHODS.SKIPPED_VERSION_CHANGED), so the banner
+   * closes in each open window, not only the one it was closed in.
+   */
+  setSkippedVersion = async (version: string): Promise<void> => {
+    preferenceService.setSkippedVersion(version)
+    bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
+      method: BUS_METHODS.SKIPPED_VERSION_CHANGED,
+      params: preferenceService.getSkippedVersion(),
+    })
   }
 
   /**

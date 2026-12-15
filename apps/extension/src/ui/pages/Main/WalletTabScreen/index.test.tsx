@@ -76,7 +76,6 @@ vi.mock('@/ui/components/LoadingPage', () => ({ default: () => null }));
 vi.mock('@/ui/components/NavTabBar', () => ({ NavTabBar: () => null }));
 vi.mock('@/ui/components/SwitchNetworkBar', () => ({ SwitchNetworkBar: () => null }));
 vi.mock('@/ui/components/ThemeToggle', () => ({ ThemeToggle: () => null }));
-vi.mock('@/ui/components/UpgradePopover', () => ({ UpgradePopover: () => null }));
 vi.mock('@/ui/components/VersionNotice', async () => {
   const React = await import('react');
   return {
@@ -99,7 +98,10 @@ vi.mock('./components/BalanceCard', async () => {
   return { BalanceCard: () => React.createElement('div', { 'data-testid': 'balance-card' }) };
 });
 vi.mock('./components/RecentActivity', () => ({ RecentActivity: () => null }));
-vi.mock('./components/HomeTips', () => ({ HomeTips: () => null }));
+vi.mock('./components/HomeTips', async () => {
+  const React = await import('react');
+  return { HomeTips: () => React.createElement('div', { 'data-testid': 'home-tips' }) };
+});
 vi.mock('./components/QbitSendPlanResumeCard', async () => {
   const React = await import('react');
   return { QbitSendPlanResumeCard: () => React.createElement('div', { 'data-testid': 'send-plan-resume-card' }) };
@@ -687,5 +689,76 @@ describe('WalletTabScreen version notice', () => {
     // With no notice to show there is nothing to dismiss, so the version caches right away.
     await waitFor(() => expect(JSON.parse(localStorage.getItem('version_detail') || '{}').version).toBe('1.0.1'));
     expect(screen.queryByTestId('version-notice')).toBeNull();
+  });
+});
+
+describe('WalletTabScreen update banner', () => {
+  let navToUrl: ReturnType<typeof vi.fn>;
+  let skipVersion: ReturnType<typeof vi.fn>;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    localStorage.setItem('version_detail', JSON.stringify({ version: '1.0.13' }));
+    navToUrl = vi.fn();
+    skipVersion = vi.fn();
+    vi.mocked(useChain).mockReturnValue({} as never);
+    vi.mocked(useCurrentAccount).mockReturnValue({ address: 'qbrt1qplain' } as never);
+    vi.mocked(useCurrentKeyring).mockReturnValue({
+      key: 'keyring-1',
+      index: 1,
+      type: KeyringType.HdKeyring,
+      alianName: 'Main wallet',
+      accounts: [{ address: 'qbrt1qplain', pubkey: 'pubkey-1' }]
+    } as never);
+    vi.mocked(useIsUnlocked).mockReturnValue(true);
+    vi.mocked(useNavigation).mockReturnValue({ navToLock: vi.fn(), navToUrl } as never);
+    vi.mocked(useSkipVersionCallback).mockReturnValue(skipVersion);
+    vi.mocked(useTools).mockReturnValue({ toastError: vi.fn() } as never);
+    vi.mocked(useWallet).mockReturnValue({ getCurrentConnectedSite: vi.fn() } as never);
+  });
+
+  afterEach(() => {
+    cleanup();
+    localStorage.clear();
+  });
+
+  const offer = (skipped: boolean) =>
+    vi.mocked(useVersionInfo).mockReturnValue({
+      currentVesion: '1.0.13',
+      newVersion: '1.0.14',
+      latestVersion: '1.0.14',
+      skipped
+    });
+
+  it('shows one line for a newer release right after the home tips, before the balance', () => {
+    offer(false);
+    render(<WalletTabScreen />);
+
+    const banner = screen.getByTestId('update-banner');
+    expect(banner.textContent).toContain('update_banner_available(1.0.14)');
+    expect(screen.getByTestId('home-tips').compareDocumentPosition(banner)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(banner.compareDocumentPosition(screen.getByTestId('balance-card'))).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
+  it('opens the bundled Chrome Web Store listing from Update, and closes the banner for that version', () => {
+    offer(false);
+    render(<WalletTabScreen />);
+
+    fireEvent.click(screen.getByTestId('update-banner-update'));
+    expect(navToUrl).toHaveBeenCalledExactlyOnceWith(
+      'https://chromewebstore.google.com/detail/qbit-wallet/cokokejgpemlpcpgkogdefcifipdpbhm'
+    );
+    expect(skipVersion).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'update_banner_dismiss' }));
+    expect(skipVersion).toHaveBeenCalledExactlyOnceWith('1.0.14');
+  });
+
+  it('shows no banner when there is no update to offer or it was closed', () => {
+    offer(true);
+    render(<WalletTabScreen />);
+
+    expect(screen.getByTestId('balance-card')).toBeTruthy();
+    expect(screen.queryByTestId('update-banner')).toBeNull();
   });
 });

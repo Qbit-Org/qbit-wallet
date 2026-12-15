@@ -67,6 +67,7 @@ const background = vi.hoisted(() => {
       restoreQbitSendPlans: vi.fn(),
       setBackgroundInited: vi.fn(),
       setBackgroundStartupFailed: vi.fn(),
+      startLatestVersionChecks: vi.fn(),
       startQbitSendPlanEngine: vi.fn()
     }
   };
@@ -351,6 +352,42 @@ describe('restoreAppState', () => {
     await expect(asked).rejects.toMatchObject({ reason });
     await expect(restore.whenAppStateRestored()).rejects.toMatchObject({ reason });
     expect(background.walletController.setBackgroundStartupFailed).toHaveBeenCalledWith(reason);
+  });
+
+  describe('latest-version check', () => {
+    const order = (mock: { mock: { invocationCallOrder: number[] } }) => mock.mock.invocationCallOrder[0] ?? -1;
+
+    it('starts last, once start-up is over, reading the installed version from the manifest', async () => {
+      vi.stubGlobal('chrome', { runtime: { getManifest: () => ({ version: '1.0.14' }) } });
+      const { isAppStateRestored } = await startWorker();
+
+      expect(isAppStateRestored()).toBe(true);
+      const start = background.walletController.startLatestVersionChecks;
+      expect(start).toHaveBeenCalledOnce();
+      expect(order(background.walletController.setBackgroundInited)).toBeLessThan(order(start));
+      expect(order(background.walletController.startQbitSendPlanEngine)).toBeLessThan(order(start));
+      const [[{ installedVersion }]] = start.mock.calls as unknown as [[{ installedVersion: () => string }]];
+      expect(installedVersion()).toBe('1.0.14');
+      expect(browserStorage.set).not.toHaveBeenCalled();
+    });
+
+    it('leaves the background started when the check cannot start', async () => {
+      background.walletController.startLatestVersionChecks.mockImplementationOnce(() => {
+        throw new Error('no timers');
+      });
+      const { isAppStateRestored, whenAppStateRestored } = await startWorker();
+
+      expect(isAppStateRestored()).toBe(true);
+      await expect(whenAppStateRestored()).resolves.toBeUndefined();
+      expect(background.walletController.setBackgroundStartupFailed).not.toHaveBeenCalled();
+    });
+
+    it('is not started when start-up stops', async () => {
+      browserStorage.get.mockRejectedValue(unreadable());
+      await startWorker();
+
+      expect(background.walletController.startLatestVersionChecks).not.toHaveBeenCalled();
+    });
   });
 
   describe('send plans', () => {

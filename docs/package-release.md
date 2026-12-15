@@ -271,3 +271,46 @@ Describe it as follows:
 The "Lock when all windows close" setting uses `chrome.windows`, which needs
 no permission. Builds without `chrome.idle` or `chrome.windows` (MV2) hide
 the matching switch.
+
+## 10. After the Chrome Web Store publishes: the latest-version document
+
+From 1.0.15 the extension asks `https://qbit.org/wallet/version.json` once a
+day for the latest released version, and offers the update on the home
+screen when the installed version is lower (see `docs/privacy.md`,
+"Latest-version check"). The document is served by the qbit.org website's
+repository, from the version constant in `app/lib/wallet/release.ts`, and
+names only that version:
+
+```json
+{ "schema": 1, "extension": { "version": "x.y.z" } }
+```
+
+After each release, once the Chrome Web Store shows the new version as
+published (not when it is submitted or in review), raise that constant to
+the new version in the qbit.org website's repository. It reaches qbit.org
+when that repository's staging to main release pull request merges. Raised
+earlier, the banner would offer users a version the store does not serve
+them yet. To take back a mistaken bump, set the constant to the right
+version: the wallet takes the latest answer even when it is lower, at its
+next daily check, within about 25 hours. Closing the banner hides that one
+version only, so users who closed the banner for the mistaken version see it
+again for the corrected one when that is newer than the version they have
+installed, and no banner when it is not; the About and Settings update marks
+follow the corrected version too.
+
+The banner's Update link and the About screen's update link open Qbit
+Wallet's Chrome Web Store listing (`CHROME_WEB_STORE_LISTING_URL` in
+`packages/wallet-shared/src/constants/common.ts`), not a page on qbit.org, so
+that whoever controls qbit.org cannot choose where they lead. Update the
+constant if the listing's id ever changes.
+
+The request needs no permission: the store artifact names
+`https://qbit.org/wallet/version.json` in the extension-page CSP
+`connect-src` only, which `package-artifact-validation.js` pins in
+`EXPECTED_MV3_CSP`. It adds no install warning and no entry to the listing's
+sites, so, unlike sections 7 to 9, no permission justification is needed for
+it. Describe the request in the listing's privacy answers as
+`docs/privacy.md` does: one GET a day of a public document, carrying no
+wallet data and not the installed version. The browser adds its standard headers to it and, when the user has restricted
+the wallet's site access so that it does not cover qbit.org, the extension's
+id as `Origin`, which is the same for every store installation.

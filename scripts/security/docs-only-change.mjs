@@ -49,7 +49,9 @@ export const DOCS_EXCLUDED = new Map([
 // build takes the version from package.json and writes it into the built
 // manifest, over the base manifest's own; the bundle shows it on the About and
 // Settings screens and in a recovery error report. No G3 scenario depends on
-// which version that is, so where DOCS_ONLY_VERSION_BUMP is `true` such a
+// which version that is: the update banner compares it with the latest
+// version qbit.org announces, and every G3 browser has qbit.org unresolvable
+// (docs/ci-docs-only.md). So where DOCS_ONLY_VERSION_BUMP is `true` such a
 // change counts as docs-only. `Typecheck, test, and build` never sets it: its
 // lanes build and package the extension under the new version, and check the
 // built manifest's version against package.json. Nothing checks the base
@@ -60,10 +62,11 @@ export const VERSION_FILES = [
 ]
 // The sources that can make a release act on its own version. The bundled
 // "what's new" notices are keyed by the version that shows them, so a version
-// bump to a version that either file names runs in full. The update prompt compares
-// the running version with the bundled wallet configuration's `version` by
-// order, so a bump can cross it without naming it: unless that file leaves
-// its one `version` empty (`emptyVersion`), which turns the prompt off, every
+// bump to a version that either file names runs in full. Nothing reads the
+// bundled wallet configuration's `version` since the update banner takes the
+// latest version from qbit.org, but code that read it again could compare it
+// with the running version by order, which a bump can cross without naming
+// it: unless that file leaves its one `version` empty (`emptyVersion`), every
 // version bump runs in full.
 export const VERSION_KEYED_SOURCES = [
   { path: 'packages/wallet-background/src/config/local-version-notices.ts', emptyVersion: false },

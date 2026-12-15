@@ -15,6 +15,7 @@ reshapes a stored field then fails a test instead of reaching users.
 They are read by:
 
 - `packages/preference-service/test/release-storage.test.ts`
+- `packages/preference-service/test/latest-version-check.test.ts`
 - `packages/contact-book/test/release-storage.test.ts`
 - `packages/permission-service/test/release-storage.test.ts`
 - `packages/keyring-service/test/release-storage.test.ts`
@@ -148,6 +149,17 @@ QBIT_CAPTURE_PROFILE_DIR="$WORK/profile" \
 xvfb-run -a corepack pnpm exec playwright test \
   -c tests/fixtures/release-storage/capture/playwright.config.ts
 ```
+
+From 1.0.15 a release stores its daily latest-version check
+(`latestVersionCheck` in `preference`). The capture launches the browser
+with qbit.org unresolvable (`tests/e2e/support/qbit-org-unresolvable.ts`,
+on top of its own offline rules), so the check gets no answer and the record
+holds at most an attempt. A record that holds an answered version would mean
+the capture reached qbit.org, and would put a fixed version into the upgrade
+scenario, which a version bump could cross: the capture fails rather than
+write it (`answeredLatestVersionCheck` in `release-storage.ts`), and
+`packages/preference-service/test/latest-version-check.test.ts` fails for a
+fixture that holds one.
 
 The run writes `tests/fixtures/release-storage/<version>/`. Read any `notes` in
 the new `wallet.json`, and say in this README what they mean for the data. It

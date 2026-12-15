@@ -32,6 +32,10 @@ const EXPECTED_NETWORKS = Object.freeze({
   }
 });
 
+// The one request outside the chain matrix: the daily latest-version check
+// (fetchLatestExtensionVersion in @qbit/wallet-background).
+const EXPECTED_LATEST_VERSION_URL = 'https://qbit.org/wallet/version.json';
+
 function loadTypeScriptModule(relativePath, dependencies = {}) {
   const file = path.join(repoRoot, relativePath);
   const source = fs.readFileSync(file, 'utf8');
@@ -184,4 +188,63 @@ test('normal wallet network matrix stays within configured Qbit API and explorer
       `${request.stack} escaped ${expected.api}: ${request.url}`
     );
   }
+});
+
+test('the latest-version check sends one plain GET of the fixed document and nothing of the wallet', async (t) => {
+  const { common } = loadRuntimeModules();
+  const releaseVersion = loadTypeScriptModule('packages/wallet-shared/src/utils/release-version.ts');
+  const latestVersion = loadTypeScriptModule('packages/wallet-background/src/utils/latest-version-fetch.ts', {
+    '@qbit/wallet-shared': {
+      LATEST_VERSION_URL: common.LATEST_VERSION_URL,
+      parseReleaseVersion: releaseVersion.parseReleaseVersion
+    }
+  });
+  const { EXPECTED_MV3_CSP } = require('./package-artifact-validation');
+  const originalFetch = globalThis.fetch;
+  t.after(() => {
+    globalThis.fetch = originalFetch;
+  });
+  globalThis.fetch = async (url) => {
+    assert.fail(`request escaped the injected fetch to global fetch: ${String(url)}`);
+  };
+
+  assert.equal(common.LATEST_VERSION_URL, EXPECTED_LATEST_VERSION_URL, 'review changes to the latest-version URL');
+  const connectSrc = EXPECTED_MV3_CSP.split(';')
+    .map((directive) => directive.trim())
+    .find((directive) => directive.startsWith('connect-src'))
+    .split(/\s+/);
+  assert.ok(connectSrc.includes(EXPECTED_LATEST_VERSION_URL), 'the CSP lets the check reach its document');
+
+  const requests = [];
+  const answer = await latestVersion.fetchLatestExtensionVersion({
+    fetch: async (url, init) => {
+      requests.push({ url: String(url), init });
+      return new Response(JSON.stringify({ schema: 1, extension: { version: '1.0.14' } }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' }
+      });
+    }
+  });
+
+  assert.deepEqual(answer, { ok: true, version: '1.0.14' });
+  assert.equal(requests.length, 1);
+  const [{ url, init }] = requests;
+  assert.equal(url, EXPECTED_LATEST_VERSION_URL);
+  assert.equal(new URL(url).search, '');
+  assert.equal(init.method, 'GET');
+  assert.equal(init.headers, undefined, 'no header of its own, so no CORS preflight and nothing of the wallet');
+  assert.equal(init.body, undefined);
+  assert.equal(init.credentials, 'omit');
+  assert.equal(init.referrerPolicy, 'no-referrer');
+  assert.equal(init.cache, 'no-store');
+  assert.equal(init.redirect, 'manual');
+  assert.deepEqual(Object.keys(init).sort(), [
+    'cache',
+    'credentials',
+    'method',
+    'mode',
+    'redirect',
+    'referrerPolicy',
+    'signal'
+  ]);
 });
