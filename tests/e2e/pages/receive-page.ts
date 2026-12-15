@@ -64,8 +64,14 @@ export class ReceivePage extends ExtensionPageObject {
     return { previous, current }
   }
 
+  private async expandPreviousAddresses(): Promise<void> {
+    const toggle = this.byTestId('previous-addresses-toggle')
+    if (await toggle.isVisible()) await toggle.click()
+  }
+
   async previousAddresses(timeout?: number): Promise<string[]> {
     await this.waitUntilReady(timeout)
+    await this.expandPreviousAddresses()
     const cards = this.page.locator('.receive-address-card[data-qbit-address]')
     const addresses: string[] = []
     for (let index = 0; index < (await cards.count()); index += 1) {
@@ -88,6 +94,7 @@ export class ReceivePage extends ExtensionPageObject {
   }
 
   async expectPreviousAddressUsed(address: string): Promise<void> {
+    await this.expandPreviousAddresses()
     const card = this.page.locator(`.receive-address-card[data-qbit-address="${address}"]`)
     await expect(card.locator('.receive-badge.used')).toBeVisible()
   }
