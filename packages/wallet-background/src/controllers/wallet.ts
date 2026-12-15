@@ -12951,7 +12951,7 @@ export class WalletController extends BaseController {
    * use (see defaultWalletName). A new wallet is always the last one, so its
    * N is the number of wallets once it is added.
    */
-  private defaultKeyringAlianName = (index: number): string => {
+  private defaultKeyringAlianName = (index: number, firstWalletName = 'Wallet 1'): string => {
     let position = 0
     const otherNames: string[] = []
     keyringService.keyrings.forEach((keyring, slot) => {
@@ -12965,7 +12965,7 @@ export class WalletController extends BaseController {
         otherNames.push(preferenceService.getKeyringAlianName('keyring_' + slot))
       }
     })
-    return defaultWalletName(position, otherNames)
+    return defaultWalletName(position, otherNames, firstWalletName)
   }
 
   /**
@@ -13016,7 +13016,7 @@ export class WalletController extends BaseController {
     const key = 'keyring_' + index
     const typedName = typeof alianName === 'string' ? alianName.trim() : ''
     preferenceService.setKeyringColor(key, walletColorForSlot(index))
-    preferenceService.setKeyringAlianName(key, typedName || this.defaultKeyringAlianName(index))
+    preferenceService.setKeyringAlianName(key, typedName || this.defaultKeyringAlianName(index, 'Main Wallet'))
   }
 
   displayedKeyringToWalletKeyring = (

@@ -70,6 +70,12 @@ describe('wallet color palette', () => {
 })
 
 describe('defaultWalletName', () => {
+  it('supports a first-wallet name without changing later names or allowing collisions', () => {
+    expect(defaultWalletName(1, [], 'Main Wallet')).toBe('Main Wallet')
+    expect(defaultWalletName(2, ['Main Wallet'], 'Main Wallet')).toBe('Wallet 2')
+    expect(defaultWalletName(1, ['  MAIN   wallet ', 'Wallet 1'], 'Main Wallet')).toBe('Wallet 2')
+  })
+
   it('names a wallet after its position', () => {
     expect(defaultWalletName(1, [])).toBe('Wallet 1')
     expect(defaultWalletName(4, ['Qbit HD Wallet #1', 'Readonly #2', 'Savings'])).toBe('Wallet 4')
