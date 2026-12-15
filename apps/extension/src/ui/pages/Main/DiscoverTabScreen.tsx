@@ -103,12 +103,12 @@ export default function DiscoverTabScreen() {
         type="home"
         LeftComponent={
           <Row>
-            <Text preset="title-bold" text={t('dapp_center')} />
+            <Text preset="title" text={t('dapp_center')} style={{ fontSize: 26 }} />
           </Row>
         }
         RightComponent={<SwitchNetworkBar />}
       />
-      <Content>
+      <Content style={{ paddingTop: 4 }}>
         {/*
           The listings stay mounted behind the first-visit warning so the screen
           is not blank under the overlay. BottomModal neither traps focus nor

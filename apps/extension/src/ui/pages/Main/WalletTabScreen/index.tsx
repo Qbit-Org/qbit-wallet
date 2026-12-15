@@ -181,7 +181,7 @@ export default function WalletTabScreen() {
         }
       />
 
-      <Content>
+      <Content style={{ paddingTop: 4 }}>
         {/* Only a state read for the wallet on the card: right after a switch, until the
             state of the wallet switched to is set, the card shows that wallet's own snapshot. */}
         <AccountSelect recoveryState={recovery.keyringKey === currentKeyring.key ? recoveryState : undefined} />
