@@ -79,7 +79,7 @@ describe('FeeRateIcon', () => {
     );
 
     expect(headline.textContent).toBe('-');
-    expect(headline.getAttribute('data-color')).toBe('textDim');
+    expect(headline.getAttribute('data-color')).toBe('muted');
 
     fireEvent.click(headline);
 
@@ -103,7 +103,7 @@ describe('FeeRateIcon', () => {
     const headline = await renderSummary(summary);
 
     expect(headline.textContent).toBe('15');
-    expect(headline.getAttribute('data-color')).toBe('green');
+    expect(headline.getAttribute('data-color')).toBe('muted');
 
     fireEvent.click(headline);
 
@@ -125,6 +125,6 @@ describe('FeeRateIcon', () => {
     );
 
     expect(headline.textContent).toBe('0.5');
-    expect(headline.getAttribute('data-color')).toBe('green');
+    expect(headline.getAttribute('data-color')).toBe('muted');
   });
 });

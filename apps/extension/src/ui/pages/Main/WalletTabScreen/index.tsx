@@ -162,12 +162,18 @@ export default function WalletTabScreen() {
       <Header
         type="home"
         LeftComponent={
-          <Row itemsCenter>
-            <FeeRateIcon />
-          </Row>
+          <img
+            src="./images/logo/wallet-logo.png"
+            alt="Qbit"
+            width={24}
+            height={24}
+            style={{ display: 'block' }}
+            data-testid="wallet-home-logo"
+          />
         }
         RightComponent={
           <Row gap="lg" itemsCenter>
+            <FeeRateIcon />
             <ThemeToggle />
             <SidePanelExpand />
             <LockWalletButton />

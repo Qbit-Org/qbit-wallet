@@ -33,6 +33,7 @@ export function FeeRateIcon() {
   const [feeSummary, setFeeSummary] = useState<FeeSummary>();
 
   const [feeOptionVisible, setFeeOptionVisible] = useState(false);
+  const [isHovered, setIsHovered] = useState(false);
 
   const chainType = useChainType();
   useEffect(() => {
@@ -45,14 +46,7 @@ export function FeeRateIcon() {
   const feeEstimateUnavailable = feeSummary?.quote?.availability === 'unavailable';
   const feeRate = !feeEstimateUnavailable && feeOptions[FeeRateType.AVG] ? feeOptions[FeeRateType.AVG].feeRate : 0;
 
-  let color = 'textDim';
-  if (feeRate > 100) {
-    color = 'dangerText';
-  } else if (feeRate > 20) {
-    color = 'warning';
-  } else if (feeRate > 0) {
-    color = 'green';
-  }
+  const highlighted = isHovered && !feeEstimateUnavailable;
   return (
     <>
       <Tooltip
@@ -63,8 +57,13 @@ export function FeeRateIcon() {
         }}
         placement="bottom"
       >
-        <Card
-          preset="style2"
+        <button
+          type="button"
+          aria-label={t('network_fees')}
+          disabled={feeEstimateUnavailable}
+          data-testid="network-fees-button"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
           onClick={
             feeEstimateUnavailable
               ? undefined
@@ -73,22 +72,23 @@ export function FeeRateIcon() {
                 }
           }
           style={{
-            backgroundColor: colors.surface,
-            height: 28,
-            borderRadius: 8,
-            // Padding matches the style2 wallet pill (4px vertical, 12px
-            // horizontal) so the header pills render at the same size.
-            padding: '4px 12px',
-            gap: 2,
+            display: 'inline-flex',
+            alignItems: 'center',
+            background: 'transparent',
+            border: 0,
+            height: 20,
+            padding: 0,
+            gap: 4,
+            opacity: highlighted ? 1 : 0.8,
             cursor: feeEstimateUnavailable ? 'default' : 'pointer'
           }}
         >
-          <Icon icon="gas" />
-          <Text text={feeRate > 0 ? feeRate : '-'} size="xxs" color={color as any} />
-        </Card>
+          <Icon icon="gas" size={20} color={highlighted ? 'accent' : 'muted'} />
+          <Text text={feeRate > 0 ? feeRate : '-'} size="xs" color={highlighted ? 'accent' : 'muted'} />
+        </button>
       </Tooltip>
 
-      {/* Rendered outside the clickable card so clicks inside the popover
+      {/* Rendered outside the clickable button so clicks inside the popover
           (including its close button) cannot bubble into the opener. */}
       {feeOptionVisible && !feeEstimateUnavailable ? (
         <FeeOptionsPopover
