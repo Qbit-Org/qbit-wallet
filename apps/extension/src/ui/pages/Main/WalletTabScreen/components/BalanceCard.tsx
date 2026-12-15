@@ -160,7 +160,7 @@ export function BalanceCard() {
         </Row>
 
         {nothingShown ? null : (
-          <Row itemsCenter justifyCenter style={{ padding: '8px 0 10px' }}>
+          <Row itemsCenter style={{ padding: '8px 0 10px' }}>
             <div
               data-testid="balance-total-line"
               style={{

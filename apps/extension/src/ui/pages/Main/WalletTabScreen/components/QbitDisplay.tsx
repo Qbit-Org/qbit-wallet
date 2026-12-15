@@ -27,11 +27,10 @@ const $viewPresets = {
   main: {
     mainPartSize: 38,
     subPartSize: 22,
-    unitPartSize: 12,
+    unitPartSize: 38,
     mainPartColor: colors.text,
     subPartColor: colors.text,
     unitPartColor: colors.text,
-    subPartMarginBottom: 2,
     room: BALANCE_TOTAL_ROOM,
     // The line's height at the full sizes, kept when they shrink.
     rowHeight: 46
@@ -43,7 +42,6 @@ const $viewPresets = {
     mainPartColor: colors.text,
     subPartColor: colors.text,
     unitPartColor: colors.text,
-    subPartMarginBottom: 0,
     room: BALANCE_SPLIT_ROOM,
     rowHeight: 14
   }
@@ -87,6 +85,9 @@ export function QbitDisplay({
 
   // Five decimals, truncated, with the exact amount on hover and for a screen reader.
   const { totalAmountMainPart, totalAmountSubPart, exactAmount } = useQbitDisplayLogic(balance);
+  const isZero = exactAmount === '0.00000000';
+  const mainPart = isZero ? '0' : totalAmountMainPart;
+  const subPart = isZero ? '' : totalAmountSubPart;
 
   const hiddenComponent = (
     <Column justifyCenter>
@@ -111,8 +112,8 @@ export function QbitDisplay({
         style={{
           fontFamily: typography.mono.regular,
           fontSize,
-          color: $style.unitPartColor,
-          marginBottom: $style.subPartMarginBottom
+          lineHeight: 1,
+          color: $style.unitPartColor
         }}
       />
     </Column>
@@ -129,8 +130,8 @@ export function QbitDisplay({
   const showUnit = preset !== 'sub';
   const textWidth =
     ADVANCE_EM *
-    (totalAmountMainPart.length * $style.mainPartSize +
-      totalAmountSubPart.length * $style.subPartSize +
+    (mainPart.length * $style.mainPartSize +
+      subPart.length * $style.subPartSize +
       (showUnit ? qbitUnit.length * $style.unitPartSize : 0));
   const fit = (size: number) => fittedSize(size, textWidth, room ?? $style.room);
 
@@ -139,24 +140,25 @@ export function QbitDisplay({
       exact={exactAmount && `${exactAmount} ${qbitUnit}`}
       data-testid={dataTestId ?? (preset === 'sub' ? undefined : 'wallet-balance-figure')}
     >
-      <Row itemsEnd gap="zero" style={{ minHeight: $style.rowHeight }}>
+      <Row gap="zero" style={{ alignItems: 'baseline', minHeight: $style.rowHeight }}>
         <Text
-          text={totalAmountMainPart}
+          text={mainPart}
           preset="regular"
           style={{
             fontFamily: typography.mono.regular,
             fontSize: fit($style.mainPartSize),
+            lineHeight: 1,
             color: $style.mainPartColor
           }}
         />
         <Text
-          text={totalAmountSubPart}
+          text={subPart}
           preset="regular"
           style={{
             fontFamily: typography.mono.regular,
             fontSize: fit($style.subPartSize),
-            color: $style.subPartColor,
-            marginBottom: $style.subPartMarginBottom
+            lineHeight: 1,
+            color: $style.subPartColor
           }}
         />
         {showUnit && unitComponent(fit($style.unitPartSize))}
