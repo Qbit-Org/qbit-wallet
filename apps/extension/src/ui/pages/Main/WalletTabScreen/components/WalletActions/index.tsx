@@ -26,6 +26,7 @@ const actionButtonStyle = {
   minWidth: ACTION_BUTTON_SIZE,
   minHeight: ACTION_BUTTON_SIZE,
   flex: 1,
+  rowGap: 4,
   margin: 0
 };
 const actionButtonTextStyle = {
@@ -72,7 +73,7 @@ export const WalletActions = ({ hideReceive }: WalletActionsProps) => {
     actionItems.push({
       key: 'receive',
       label: t('receive'),
-      icon: 'receive',
+      icon: 'arrowDown',
       onClick: onReceiveClick,
       dataTestId: 'receive-button'
     });
@@ -80,7 +81,7 @@ export const WalletActions = ({ hideReceive }: WalletActionsProps) => {
 
   actionItems.push({
     key: 'history',
-    label: t('history'),
+    label: t('wallet_activity'),
     icon: 'history',
     onClick: () => onHistoryClick(),
     dataTestId: 'history-button'
@@ -92,7 +93,7 @@ export const WalletActions = ({ hideReceive }: WalletActionsProps) => {
         <Button
           key={action.key}
           text={action.label}
-          preset={action.key === 'send' ? 'homeGold' : 'home'}
+          preset="home"
           icon={action.icon}
           iconSize={actionButtonIconSize}
           onClick={action.onClick}

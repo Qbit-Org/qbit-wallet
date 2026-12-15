@@ -2678,8 +2678,11 @@
   "wallet_color_indigo": {
     "message": "Indigo"
   },
+  "wallet_activity": {
+    "message": "Activity"
+  },
   "nav_home": {
-    "message": "Home"
+    "message": "Wallet"
   },
   "nav_mine": {
     "message": "Mine"

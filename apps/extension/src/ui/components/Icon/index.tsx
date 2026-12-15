@@ -1,5 +1,6 @@
 import {
   AppWindow,
+  ArrowDown,
   ArrowUp,
   BookUser,
   Check,
@@ -97,6 +98,7 @@ type LucideIconName =
   | 'up'
   | 'link'
   | 'arrowUp'
+  | 'arrowDown'
   | 'history'
   | 'send'
   | 'receive'
@@ -161,6 +163,7 @@ const lucideRegistry: Partial<Record<IconTypes, LucideIcon>> = {
   up: ChevronUp,
   link: ExternalLink,
   arrowUp: ArrowUp,
+  arrowDown: ArrowDown,
   history: History,
 
   // tab

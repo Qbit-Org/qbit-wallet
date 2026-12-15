@@ -2678,8 +2678,11 @@
   "wallet_color_indigo": {
     "message": "Índigo"
   },
+  "wallet_activity": {
+    "message": "Actividad"
+  },
   "nav_home": {
-    "message": "Inicio"
+    "message": "Billetera"
   },
   "nav_mine": {
     "message": "Minar"

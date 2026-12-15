@@ -2678,8 +2678,11 @@
   "wallet_color_indigo": {
     "message": "Индиго"
   },
+  "wallet_activity": {
+    "message": "Активность"
+  },
   "nav_home": {
-    "message": "Главная"
+    "message": "Кошелёк"
   },
   "nav_mine": {
     "message": "Майнинг"
