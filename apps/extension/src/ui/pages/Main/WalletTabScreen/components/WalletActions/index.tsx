@@ -59,6 +59,15 @@ export const WalletActions = ({ hideReceive }: WalletActionsProps) => {
 
   const actionItems: WalletActionItem[] = [];
 
+  actionItems.push({
+    key: 'send',
+    label: t('send'),
+    icon: 'send',
+    onClick: onSendClick,
+    disabled: !canCreateQbitSend,
+    dataTestId: 'send-button'
+  });
+
   if (!hideReceive) {
     actionItems.push({
       key: 'receive',
@@ -68,15 +77,6 @@ export const WalletActions = ({ hideReceive }: WalletActionsProps) => {
       dataTestId: 'receive-button'
     });
   }
-
-  actionItems.push({
-    key: 'send',
-    label: t('send'),
-    icon: 'send',
-    onClick: onSendClick,
-    disabled: !canCreateQbitSend,
-    dataTestId: 'send-button'
-  });
 
   actionItems.push({
     key: 'history',

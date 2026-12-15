@@ -5,7 +5,6 @@ import AccountSelect from '@/ui/components/AccountSelect';
 import { FeeRateIcon } from '@/ui/components/FeeRateIcon';
 import LoadingPage from '@/ui/components/LoadingPage';
 import { NavTabBar } from '@/ui/components/NavTabBar';
-import { SwitchNetworkBar } from '@/ui/components/SwitchNetworkBar';
 import { ThemeToggle } from '@/ui/components/ThemeToggle';
 import { UpgradePopover } from '@/ui/components/UpgradePopover';
 import { VersionNotice } from '@/ui/components/VersionNotice';
@@ -165,7 +164,6 @@ export default function WalletTabScreen() {
         LeftComponent={
           <Row itemsCenter>
             <FeeRateIcon />
-            <SwitchNetworkBar />
           </Row>
         }
         RightComponent={

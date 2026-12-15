@@ -270,8 +270,8 @@ const $hoverViewPresets: Record<Presets, CSSProperties> = {
     borderColor: colors.accent
   },
   homeGold: {
-    backgroundColor: colors.accentWash,
-    borderColor: colors.ink
+    backgroundColor: colors.accentHover,
+    borderColor: colors.accentHover
   },
   minimal: {
     backgroundColor: colors.accentWash

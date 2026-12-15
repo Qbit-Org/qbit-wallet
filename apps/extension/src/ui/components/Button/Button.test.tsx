@@ -31,7 +31,7 @@ describe('Button border hover state', () => {
     ['primary', colors.primary, colors.accentHover],
     ['defaultV2', colors.accent, colors.ink],
     ['primaryV2', colors.primary, colors.accentHover],
-    ['homeGold', colors.accent, colors.ink],
+    ['homeGold', colors.accent, colors.accentHover],
     ['neutral', colors.surface, colors.surface]
   ] as const)(
     'restores the default border colour of a %s button after hover-off',
