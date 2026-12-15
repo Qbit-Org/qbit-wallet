@@ -1,6 +1,7 @@
 import { Column, Row, Text } from '@/ui/components';
 import { BalanceFigure } from '@/ui/components/BalanceFigure';
 import { colors } from '@/ui/theme/colors';
+import { typography } from '@/ui/theme/typography';
 import { useQbitDisplayLogic, useQbitUnit } from '@qbit/wallet-state';
 
 type Presets = keyof typeof $viewPresets;
@@ -24,31 +25,31 @@ export const BALANCE_SPLIT_ROOM = 'calc((100vw - 96px) / 2 - 2px)';
 
 const $viewPresets = {
   main: {
-    mainPartSize: 28,
-    subPartSize: 20,
-    unitPartSize: 20,
-    mainPartColor: colors.onPrimary,
-    subPartColor: colors.onPrimary,
-    unitPartColor: colors.onPrimary,
+    mainPartSize: 38,
+    subPartSize: 22,
+    unitPartSize: 12,
+    mainPartColor: colors.text,
+    subPartColor: colors.text,
+    unitPartColor: colors.text,
     subPartMarginBottom: 2,
     room: BALANCE_TOTAL_ROOM,
     // The line's height at the full sizes, kept when they shrink.
-    rowHeight: 34
+    rowHeight: 46
   },
   sub: {
     mainPartSize: 12,
     subPartSize: 12,
     unitPartSize: 12,
-    mainPartColor: colors.onPrimary,
-    subPartColor: colors.onPrimary,
-    unitPartColor: colors.onPrimary,
+    mainPartColor: colors.text,
+    subPartColor: colors.text,
+    unitPartColor: colors.text,
     subPartMarginBottom: 0,
     room: BALANCE_SPLIT_ROOM,
     rowHeight: 14
   }
 };
 
-// ProtoMono, the figures' typeface, advances every character 0.64 em.
+// Keep the existing conservative 0.64 em fitting allowance for Geist Mono.
 const ADVANCE_EM = 0.64;
 
 /**
@@ -91,7 +92,7 @@ export function QbitDisplay({
     <Column justifyCenter>
       <Text
         text={'****'}
-        preset="title-bold"
+        preset="regular"
         size="xxl"
         style={{
           fontSize: $style.mainPartSize,
@@ -105,9 +106,10 @@ export function QbitDisplay({
     <Column justifyCenter mx="sm">
       <Text
         text={qbitUnit}
-        preset="title-bold"
+        preset="regular"
         textCenter
         style={{
+          fontFamily: typography.mono.regular,
           fontSize,
           color: $style.unitPartColor,
           marginBottom: $style.subPartMarginBottom
@@ -140,16 +142,18 @@ export function QbitDisplay({
       <Row itemsEnd gap="zero" style={{ minHeight: $style.rowHeight }}>
         <Text
           text={totalAmountMainPart}
-          preset="title-bold"
+          preset="regular"
           style={{
+            fontFamily: typography.mono.regular,
             fontSize: fit($style.mainPartSize),
             color: $style.mainPartColor
           }}
         />
         <Text
           text={totalAmountSubPart}
-          preset="title-bold"
+          preset="regular"
           style={{
+            fontFamily: typography.mono.regular,
             fontSize: fit($style.subPartSize),
             color: $style.subPartColor,
             marginBottom: $style.subPartMarginBottom

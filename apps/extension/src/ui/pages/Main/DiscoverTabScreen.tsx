@@ -70,8 +70,8 @@ function EcosystemAppButton({ entry }: { entry: EcosystemCatalogEntry }) {
         color: colors.text,
         backgroundColor: colors.surface,
         border: `1px solid ${colors.border}`,
-        borderRadius: 0,
-        boxShadow: `0 8px 24px ${colors.shadow}`,
+        borderRadius: 12,
+        boxShadow: 'none',
         cursor: 'pointer',
         font: 'inherit',
         textAlign: 'left'

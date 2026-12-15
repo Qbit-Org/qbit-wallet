@@ -9,7 +9,7 @@ const networkFieldStyle = {
   backgroundColor: colors.surface,
   height: 40,
   padding: '4px 12px',
-  borderRadius: 0,
+  borderRadius: 12,
   border: `1px solid ${colors.border}`,
   boxSizing: 'border-box',
   display: 'inline-flex',
@@ -81,7 +81,7 @@ function EditContactScreen() {
               style={{
                 padding: spacing.small,
                 backgroundColor: 'rgba(245, 84, 84, 0.1)',
-                borderRadius: 0
+                borderRadius: 12
               }}
             >
               <Text text={error} preset="regular" color="error" />

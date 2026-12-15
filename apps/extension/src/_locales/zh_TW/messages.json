@@ -2677,5 +2677,14 @@
   },
   "wallet_color_indigo": {
     "message": "靛藍色"
+  },
+  "nav_home": {
+    "message": "錢包"
+  },
+  "nav_mine": {
+    "message": "挖礦"
+  },
+  "nav_discover": {
+    "message": "探索"
   }
 }

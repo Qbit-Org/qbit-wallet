@@ -292,7 +292,7 @@ describe('BalanceCard', () => {
     expect(screen.queryByTestId('balance-split-amount')).toBeNull();
     expect(screen.queryAllByRole('status')).toEqual([]);
     expectQuietBox('balance_load_error');
-    expect(card().style.backgroundColor).toBe(colors.neutralFill);
+    expect(card().style.backgroundColor).toBe(colors.surfaceMuted);
 
     fireEvent.click(screen.getByTestId('balance-error'));
     expect(logic.handleExpandToggle).not.toHaveBeenCalled();
@@ -309,7 +309,7 @@ describe('BalanceCard', () => {
     expect(opacityOf('balance-total-line')).toBe(String(BALANCE_TOTAL_DIMMED_OPACITY));
     expect(opacityOf('balance-available-line')).toBe(String(BALANCE_SPLIT_DIMMED_OPACITY));
     expectQuietBox('balance_refresh_error');
-    expect(card().style.backgroundColor).toBe(colors.accent);
+    expect(card().style.backgroundColor).toBe(colors.surface);
     expect(screen.queryByTestId('balance-outputs-note')).toBeNull();
     // One message: no status line, no loader, no other note.
     expect(screen.queryByTestId('balance-status-text')).toBeNull();
@@ -401,7 +401,7 @@ describe('BalanceCard', () => {
       // No message, no error, on the brand fill, and busy.
       expect(screen.queryByTestId('balance-error')).toBeNull();
       expect(screen.queryByTestId('balance-status-text')).toBeNull();
-      expect(card().style.backgroundColor).toBe(colors.accent);
+      expect(card().style.backgroundColor).toBe(colors.surface);
       expect(card().getAttribute('aria-busy')).toBe('true');
       expect(screen.getByTestId('balance-refresh').dataset.spinning).toBe('true');
       // The chevron keeps its place.

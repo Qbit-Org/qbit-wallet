@@ -49,7 +49,7 @@ export default function SwitchChain({ approvalId, params: { data, session } }: P
             <Card
               style={{
                 backgroundColor: 'var(--qbit-paper)',
-                borderRadius: 0,
+                borderRadius: 12,
                 borderColor: 'var(--qbit-line)'
               }}
               mt="lg"
@@ -66,7 +66,7 @@ export default function SwitchChain({ approvalId, params: { data, session } }: P
             <Card
               style={{
                 backgroundColor: 'var(--qbit-paper)',
-                borderRadius: 0,
+                borderRadius: 12,
                 borderColor: 'var(--qbit-line)'
               }}
               mt="lg"

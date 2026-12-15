@@ -36,7 +36,7 @@ export function SwitchNetworkBar() {
           style={{
             backgroundColor: colors.surface,
             height: 28,
-            borderRadius: 0,
+            borderRadius: 24,
             // Vertical padding matches the style2 wallet pill so all header
             // pills render at the same height.
             padding: '4px 8px',

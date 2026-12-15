@@ -29,7 +29,7 @@ type ToastStyle = CSSProperties & {
 
 const $baseViewStyle = {
   padding: 4,
-  borderRadius: 0,
+  borderRadius: 8,
   paddingLeft: 8,
   paddingRight: 8,
   marginLeft: 16,

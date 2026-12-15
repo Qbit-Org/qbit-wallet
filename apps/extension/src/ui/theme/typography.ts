@@ -3,6 +3,8 @@ const fonts = {
     bold: 'ProtoMono-Bold',
     regular: 'ProtoMono-Regular'
   },
+  Funnel: { bold: 'FunnelSans', regular: 'FunnelSans' },
+  Geist: { bold: 'GeistMono', regular: 'GeistMono' },
   Inter: {
     bold: 'Inter-Bold',
     regular: 'Inter-Regular'
@@ -18,6 +20,6 @@ export const typography = {
    * The primary font. Used in most places.
    */
   primary: fonts.Inter,
-  heading: fonts.ProtoMono,
-  mono: fonts.ProtoMono
+  heading: fonts.Funnel,
+  mono: fonts.Geist
 };

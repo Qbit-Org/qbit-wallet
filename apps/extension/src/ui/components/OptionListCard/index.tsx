@@ -16,7 +16,7 @@ export function OptionListCard({ children, style }: { children: ReactNode; style
       style={Object.assign(
         {
           width: '328px',
-          borderRadius: 0,
+          borderRadius: 12,
           backgroundColor: 'var(--qbit-paper)',
           padding: 0
         },

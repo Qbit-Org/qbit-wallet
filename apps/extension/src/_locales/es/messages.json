@@ -2677,5 +2677,14 @@
   },
   "wallet_color_indigo": {
     "message": "Índigo"
+  },
+  "nav_home": {
+    "message": "Billetera"
+  },
+  "nav_mine": {
+    "message": "Minar"
+  },
+  "nav_discover": {
+    "message": "Explorar"
   }
 }

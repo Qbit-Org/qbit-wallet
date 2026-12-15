@@ -29,6 +29,7 @@ const $cardStyle: CSSProperties = {
   alignItems: 'center',
   gap: spacing.small,
   maxWidth: 280,
+  borderRadius: 14,
   padding: spacing.large,
   boxSizing: 'border-box',
   backgroundColor: colors.surface,

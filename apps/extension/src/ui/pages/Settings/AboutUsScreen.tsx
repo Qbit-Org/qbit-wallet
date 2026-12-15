@@ -72,7 +72,7 @@ export default function AboutUsScreen() {
               style={{
                 border: `1px solid ${colors.border}`,
                 borderRadius: 8,
-                boxShadow: `0 8px 24px ${colors.shadow}`,
+                boxShadow: 'none',
                 boxSizing: 'border-box'
               }}
             />
@@ -118,7 +118,7 @@ export default function AboutUsScreen() {
             {hasUpdate ? (
               <Row
                 style={{
-                  borderRadius: 0,
+                  borderRadius: 12,
                   border: `1px solid ${colors.accent}`,
                   cursor: 'pointer',
                   width: 173,

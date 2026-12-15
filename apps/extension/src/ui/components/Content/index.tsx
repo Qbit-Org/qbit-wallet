@@ -27,7 +27,7 @@ const $contentStyle = {
 const $viewPresets = {
   large: Object.assign({}, $contentStyle, {
     alignItems: 'stretch',
-    padding: spacing.medium
+    padding: '16px 20px'
   }),
   middle: Object.assign({}, $contentStyle, {
     alignItems: 'center',
@@ -45,7 +45,7 @@ export function Content(props: ContentProps) {
     () => ({
       large: Object.assign({}, $contentStyle, {
         alignItems: 'stretch',
-        padding: spacing.medium
+        padding: '16px 20px'
       }),
       middle: Object.assign({}, $contentStyle, {
         alignItems: 'center',

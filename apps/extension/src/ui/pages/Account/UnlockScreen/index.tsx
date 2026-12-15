@@ -379,7 +379,7 @@ export default function UnlockScreen() {
           </Row>
 
           <Column gap="xl" mt="xxl">
-            <Text preset="title-bold" text={t('enter_your_password')} textCenter />
+            <Text preset="title" text={t('enter_your_password')} style={{ fontSize: 25 }} textCenter />
             <Input
               preset="password"
               placeholder={t('password')}

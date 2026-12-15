@@ -4,7 +4,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const navigate = vi.fn();
 
 vi.mock('@qbit/wallet-state', () => ({
-  useNavigation: () => ({ navigate })
+  useNavigation: () => ({ navigate }),
+  useI18n: () => ({ t: (key: string) => key })
 }));
 
 vi.mock('@/ui/components/Icon', () => ({

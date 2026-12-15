@@ -16,9 +16,9 @@ const $baseViewStyle = {
   backgroundColor: colors.surface,
   alignItems: 'center',
   justifyContent: 'center',
-  borderRadius: 0,
+  borderRadius: 14,
   border: `1px solid ${colors.border}`,
-  boxShadow: `0 8px 24px ${colors.shadow}`
+  boxShadow: 'none'
 } as CSSProperties;
 
 const $viewPresets = {

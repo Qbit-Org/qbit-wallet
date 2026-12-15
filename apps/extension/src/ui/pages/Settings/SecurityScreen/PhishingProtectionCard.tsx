@@ -186,7 +186,7 @@ export function PhishingProtectionCard() {
     <Card
       style={{
         flexShrink: 0,
-        borderRadius: 0,
+        borderRadius: 12,
         background: colors.surface,
         borderColor: colors.border,
         padding: '10px 16px 14px',

@@ -27,7 +27,7 @@ export function BalanceLineLoader({
       data-line-height={height}
       style={{ display: 'flex', alignItems: 'center', height, minHeight: height, maxHeight: height }}
     >
-      <Spin size={height >= 20 ? 'default' : 'small'} color={colors.onPrimary} trackColor="rgba(0, 0, 0, 0.12)" />
+      <Spin size={height >= 20 ? 'default' : 'small'} color={colors.accentDark} trackColor={colors.border} />
     </div>
   );
 }

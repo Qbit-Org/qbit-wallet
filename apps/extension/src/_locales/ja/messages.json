@@ -2677,5 +2677,14 @@
   },
   "wallet_color_indigo": {
     "message": "インディゴ"
+  },
+  "nav_home": {
+    "message": "ウォレット"
+  },
+  "nav_mine": {
+    "message": "マイニング"
+  },
+  "nav_discover": {
+    "message": "探索"
   }
 }

@@ -110,7 +110,7 @@ export const BottomModal = ({ children, onClose, bodyStyle, maxWidth }: BottomMo
           width: '100%',
           // Both edges pinned and auto margins: centered once narrower than the window.
           ...(maxWidth === undefined ? {} : { maxWidth, left: 0, right: 0, marginLeft: 'auto', marginRight: 'auto' }),
-          borderRadius: 0,
+          borderRadius: '18px 18px 0 0',
           borderTop: `1px solid ${colors.border}`,
           boxShadow: `0 -8px 24px ${colors.shadow}`,
           position: 'fixed',

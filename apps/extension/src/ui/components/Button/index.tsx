@@ -77,7 +77,7 @@ export interface ButtonProps {
 const $baseViewStyle: CSSProperties = {
   display: 'flex',
   minHeight: 48,
-  borderRadius: 0,
+  borderRadius: 12,
   justifyContent: 'center',
   alignItems: 'center',
   flexDirection: 'row',
@@ -117,7 +117,7 @@ const $viewPresets = {
     borderStyle: 'solid',
     borderColor: '#F55454',
     minHeight: 48,
-    borderRadius: 0
+    borderRadius: 12
   } as CSSProperties),
 
   approval: Object.assign({}, $baseViewStyle, {
@@ -158,22 +158,22 @@ const $viewPresets = {
     minWidth: 64,
     minHeight: 64,
     flexDirection: 'column',
-    borderRadius: 0,
+    borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.border,
-    boxShadow: `0 8px 24px ${colors.shadow}`,
+    boxShadow: 'none',
     padding: 5,
     marginRight: 5,
     marginLeft: 5
   }) as CSSProperties,
 
   homeGold: Object.assign({}, $baseViewStyle, {
-    backgroundColor: colors.accentWash,
+    backgroundColor: colors.accent,
     minWidth: 64,
     minHeight: 64,
     flexDirection: 'column',
-    borderRadius: 0,
+    borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.accent,
@@ -187,7 +187,7 @@ const $viewPresets = {
     minWidth: 60,
     height: 20,
     flexDirection: 'column',
-    borderRadius: 0,
+    borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.accent,
@@ -202,7 +202,7 @@ const $viewPresets = {
     minWidth: 60,
     height: 20,
     flexDirection: 'column',
-    borderRadius: 0,
+    borderRadius: 12,
     borderWidth: 0,
     padding: 2,
     marginRight: 5,
@@ -214,7 +214,7 @@ const $viewPresets = {
     backgroundColor: colors.surfaceMuted,
     minWidth: 60,
     flexDirection: 'column',
-    borderRadius: 0,
+    borderRadius: 12,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.border,
@@ -293,7 +293,7 @@ const $baseTextStyle: CSSProperties = {
   flexGrow: 0,
   zIndex: 2,
   color: colors.text,
-  fontFamily: typography.mono.bold,
+  fontFamily: typography.primary.bold,
   fontSize: 14,
   lineHeight: 1.2,
   paddingLeft: spacing.tiny,
@@ -315,7 +315,7 @@ const $textPresets: Record<Presets, CSSProperties> = {
     fontSize: 12
   }),
   homeGold: Object.assign({}, $baseTextStyle, {
-    color: colors.accentDark,
+    color: colors.onPrimary,
     fontSize: 12
   }),
   minimal: Object.assign({}, $baseTextStyle, {

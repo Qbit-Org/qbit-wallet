@@ -2677,5 +2677,14 @@
   },
   "wallet_color_indigo": {
     "message": "Индиго"
+  },
+  "nav_home": {
+    "message": "Кошелёк"
+  },
+  "nav_mine": {
+    "message": "Майнинг"
+  },
+  "nav_discover": {
+    "message": "Обзор"
   }
 }

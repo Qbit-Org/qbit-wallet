@@ -1,11 +1,12 @@
 import { useState } from 'react';
 
 import { colors } from '@/ui/theme/colors';
-import { TabOption, useNavigation } from '@qbit/wallet-state';
+import { TabOption, useI18n, useNavigation } from '@qbit/wallet-state';
 
 import { Column } from '../Column';
 import { Grid } from '../Grid';
 import { Icon, IconTypes } from '../Icon';
+import { Text } from '../Text';
 import { markMineTabSeen, readMineTabSeen } from './mineTabSeen';
 
 export function NavTabBar({ tab }: { tab: TabOption }) {
@@ -18,9 +19,10 @@ export function NavTabBar({ tab }: { tab: TabOption }) {
       columns={4}
       style={{
         width: '100%',
-        height: '67.5px',
+        height: '66px',
         backgroundColor: colors.surface,
-        borderTop: `1px solid ${colors.border}`
+        padding: '7px 12px',
+        boxSizing: 'border-box'
       }}
     >
       <TabButton tabName="home" icon="qbitWallet" iconSize={26.45} isActive={tab === 'home'} data-testid="tab-home" />
@@ -53,6 +55,7 @@ function TabButton({
   'data-testid'?: string;
 }) {
   const nav = useNavigation();
+  const { t } = useI18n();
 
   return (
     <Column
@@ -71,11 +74,13 @@ function TabButton({
         }
       }}
       data-testid={dataTestId}
+      style={{ borderRadius: 10, backgroundColor: isActive ? colors.accentWash : 'transparent', gap: 4 }}
     >
       <div style={{ position: 'relative', display: 'flex' }}>
         <Icon size={iconSize} icon={icon} color={isActive ? 'accentDark' : 'muted'} />
         {showNewBadge && <NewBadge />}
       </div>
+      <Text text={t(tabName === 'settings' ? 'settings' : `nav_${tabName}`)} size="xxs" color={isActive ? 'accentDark' : 'textDim'} />
     </Column>
   );
 }

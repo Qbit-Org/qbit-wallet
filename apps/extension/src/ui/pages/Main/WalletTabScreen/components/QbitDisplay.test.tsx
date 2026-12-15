@@ -93,13 +93,13 @@ describe('QbitDisplay', () => {
     Array.from(container.querySelectorAll('[data-font-size]')).map((element) => element.getAttribute('data-font-size'));
 
   it('fits every part of the figure to the room the card gives it, by the width of its characters', () => {
-    // 21,000,000.12345 QBT: 11 characters at 28 px, 5 and 3 at 20 px, 0.64 em each.
+    // 21,000,000.12345 QBT: 11 characters at 38 px, 5 at 22 px and 3 at 12 px, 0.64 em each.
     const { container, rerender } = render(<QbitDisplay balance="21000000.12345678" />);
-    const total = 0.64 * (11 * 28 + 5 * 20 + 3 * 20);
+    const total = 0.64 * (11 * 38 + 5 * 22 + 3 * 12);
     expect(fontSizes(container)).toEqual([
-      fittedSize(28, total, BALANCE_TOTAL_ROOM),
-      fittedSize(20, total, BALANCE_TOTAL_ROOM),
-      fittedSize(20, total, BALANCE_TOTAL_ROOM)
+      fittedSize(38, total, BALANCE_TOTAL_ROOM),
+      fittedSize(22, total, BALANCE_TOTAL_ROOM),
+      fittedSize(12, total, BALANCE_TOTAL_ROOM)
     ]);
 
     // Available and Unavailable: no unit, half the room.
@@ -114,11 +114,11 @@ describe('QbitDisplay', () => {
     const lineHeight = (c: HTMLElement) => (c.querySelector('[title] > div') as HTMLElement).style.minHeight;
     expect(lineHeight(container)).toBe('14px');
     rerender(<QbitDisplay balance="21000000.12345678" />);
-    expect(lineHeight(container)).toBe('34px');
+    expect(lineHeight(container)).toBe('46px');
 
     // Hidden, the preset's sizes.
     rerender(<QbitDisplay balance="21000000.12345678" hideBalance />);
-    expect(fontSizes(container)).toEqual(['28', '20']);
+    expect(fontSizes(container)).toEqual(['38', '12']);
   });
 
   it('keeps 2 px of slack in its default rooms, beside what the card takes', () => {
@@ -132,8 +132,8 @@ describe('QbitDisplay', () => {
 
   it('fits into the room the card says, when it says one', () => {
     const { container, rerender } = render(<QbitDisplay balance="21000000.12345678" room="calc(100vw - 140px)" />);
-    const total = 0.64 * (11 * 28 + 5 * 20 + 3 * 20);
-    expect(fontSizes(container)).toEqual([28, 20, 20].map((size) => fittedSize(size, total, 'calc(100vw - 140px)')));
+    const total = 0.64 * (11 * 38 + 5 * 22 + 3 * 12);
+    expect(fontSizes(container)).toEqual([38, 22, 12].map((size) => fittedSize(size, total, 'calc(100vw - 140px)')));
 
     rerender(<QbitDisplay preset="sub" balance="21000000.12345678" room="120px" />);
     const split = 0.64 * (11 * 12 + 5 * 12);

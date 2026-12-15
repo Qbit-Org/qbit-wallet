@@ -79,7 +79,7 @@ export function Checkbox(props: CheckboxProps) {
             boxSizing: 'border-box',
             backgroundColor: checked ? colors.accent : colors.surface,
             border: `1px solid ${checked ? colors.accent : colors.line}`,
-            borderRadius: 0,
+            borderRadius: 4,
             cursor: disabled ? 'not-allowed' : 'pointer',
             position: 'absolute',
             top: 0,

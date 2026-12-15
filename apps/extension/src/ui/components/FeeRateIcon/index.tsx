@@ -75,7 +75,7 @@ export function FeeRateIcon() {
           style={{
             backgroundColor: colors.surface,
             height: 28,
-            borderRadius: 0,
+            borderRadius: 8,
             // Padding matches the style2 wallet pill (4px vertical, 12px
             // horizontal) so the header pills render at the same size.
             padding: '4px 12px',

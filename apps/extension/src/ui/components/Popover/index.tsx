@@ -26,7 +26,7 @@ export const Popover = (props: {
           // when it outgrows the overlay, keeping both edges scrollable.
           margin: 'auto',
           padding: 20,
-          borderRadius: 0,
+          borderRadius: 12,
           border: `1px solid ${colors.border}`,
           boxShadow: `0 24px 54px rgba(7, 17, 11, 0.14)`,
           position: 'relative',

@@ -47,7 +47,7 @@ export default function MultiSignRisksPopover({
           {flagged.map(({ item, index }) => (
             <Column
               key={'flagged_' + index}
-              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 0 }}
+              style={{ borderWidth: 1, borderColor: colors.border, borderRadius: 12 }}
               px="md"
               py="sm"
               gap="zero"

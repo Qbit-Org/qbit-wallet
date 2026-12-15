@@ -28,13 +28,14 @@ export function SettingsItemRow({ item, testId, status, control }: SettingsItemR
       data-testid={testId ?? item.key}
       onClick={item.onClick ? () => item.onClick?.() : undefined}
       style={{
-        // 64px with the padding, the height every one-line row has.
+        // Compact rows keep the complete settings inventory visible in the popup.
         minHeight: '44px',
         flexShrink: 0,
-        borderRadius: 0,
+        borderRadius: 10,
         background: colors.surface,
         borderColor: colors.border,
-        padding: '10px 16px',
+        padding: '8px 12px',
+        boxSizing: 'border-box',
         margin: 0
       }}
     >

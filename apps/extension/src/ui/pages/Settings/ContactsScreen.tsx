@@ -72,7 +72,7 @@ function SortableContactItem({
         mt="md"
         style={{
           backgroundColor: colors.surface,
-          borderRadius: 0,
+          borderRadius: 12,
           padding: '12px 16px',
           userSelect: 'none',
           cursor: isDragging ? 'grabbing' : 'default',
@@ -442,7 +442,7 @@ export default function ContactsScreen() {
           mt="md"
           style={{
             backgroundColor: colors.surface,
-            borderRadius: 0,
+            borderRadius: 12,
             padding: '12px 16px'
           }}
         >
@@ -493,7 +493,7 @@ export default function ContactsScreen() {
             style={{
               backgroundColor: colors.surface,
               height: 28,
-              borderRadius: 0,
+              borderRadius: 12,
               padding: '4px 8px',
               gap: 2,
               cursor: isSortingMode ? 'not-allowed' : 'pointer'
@@ -578,7 +578,7 @@ export default function ContactsScreen() {
               style={{
                 backgroundColor: colors.surface,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 0,
+                borderRadius: 12,
                 padding: 0,
                 display: 'flex',
                 alignItems: 'center',

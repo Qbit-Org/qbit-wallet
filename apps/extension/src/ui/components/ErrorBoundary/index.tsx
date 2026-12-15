@@ -77,7 +77,7 @@ class ErrorBoundaryComponent extends React.Component<ErrorBoundaryProps> {
                     width: '280px',
                     height: '48px',
                     flexShrink: 0,
-                    borderRadius: 0,
+                    borderRadius: 12,
                     marginBottom: '10px'
                   }}
                   onClick={this.back}
@@ -86,7 +86,7 @@ class ErrorBoundaryComponent extends React.Component<ErrorBoundaryProps> {
                   preset="default"
                   text={t('refresh_page')}
                   style={{
-                    borderRadius: 0,
+                    borderRadius: 12,
                     height: '48px',
                     width: '280px'
                   }}

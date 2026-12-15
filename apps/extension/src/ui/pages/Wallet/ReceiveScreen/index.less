@@ -16,7 +16,7 @@
     width: 25rem;
     height: 2.625rem;
 
-    border-radius: 0;
+    border-radius: 12px;
 
     .profile {
       display: flex;
@@ -102,7 +102,7 @@
   padding: 16px;
   background: var(--qbit-paper);
   border: 1px solid var(--qbit-line);
-  box-shadow: 0 8px 24px var(--qbit-shadow);
+  border-radius: 14px;
 }
 
 .receive-qr-frame {
@@ -214,7 +214,7 @@
     font: 13px Inter-Regular, sans-serif;
     background: var(--qbit-paper);
     border: 1px solid var(--qbit-line);
-    border-radius: 0;
+    border-radius: 12px;
     outline: none;
 
     &:focus {
@@ -412,3 +412,7 @@
   --receive-warning-wash2: #33261a;
   --receive-warning-line: #7a5a35;
 }
+
+.receive-qr-frame, .receive-qr-invalid { border-radius: 10px; }
+
+.receive-action, .receive-notice, .receive-empty { border-radius: 10px; }

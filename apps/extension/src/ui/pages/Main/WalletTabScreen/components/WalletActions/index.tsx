@@ -21,14 +21,15 @@ type WalletActionItem = {
   dataTestId: string;
 };
 
-const ACTION_BUTTON_SIZE = 64;
+const ACTION_BUTTON_SIZE = 72;
 const actionButtonStyle = {
   minWidth: ACTION_BUTTON_SIZE,
   minHeight: ACTION_BUTTON_SIZE,
-  width: ACTION_BUTTON_SIZE
+  flex: 1,
+  margin: 0
 };
 const actionButtonTextStyle = {
-  fontSize: 10,
+  fontSize: 12,
   lineHeight: '14px'
 };
 const actionButtonIconSize = { width: 18, height: 18 };
@@ -86,12 +87,12 @@ export const WalletActions = ({ hideReceive }: WalletActionsProps) => {
   });
 
   return (
-    <Row justifyCenter mt="md" style={{ flexWrap: 'wrap' }}>
+    <Row justifyCenter mt="md" style={{ flexWrap: 'wrap', gap: 10 }}>
       {actionItems.map((action) => (
         <Button
           key={action.key}
           text={action.label}
-          preset="home"
+          preset={action.key === 'send' ? 'homeGold' : 'home'}
           icon={action.icon}
           iconSize={actionButtonIconSize}
           onClick={action.onClick}

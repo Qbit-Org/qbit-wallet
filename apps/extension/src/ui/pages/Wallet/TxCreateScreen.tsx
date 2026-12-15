@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 
-import { Button, Card, Column, Content, Header, Icon, Input, Layout, Row, Text, Tooltip } from '@/ui/components';
+import { Button, Card, Column, Content, Footer, Header, Icon, Input, Layout, Row, Text, Tooltip } from '@/ui/components';
 import { FeeRateBar } from '@/ui/components/FeeRateBar';
 import { RBFBar } from '@/ui/components/RBFBar';
 import { BulletedTip } from '@/ui/components/Tooltip/BulletedTip';
@@ -98,8 +98,8 @@ export default function TxCreateScreen() {
         }}
         title={headerTitle}
       />
-      <Content style={{ padding: '0px 16px 24px' }}>
-        <Column>
+      <Content classname="quiet-send" style={{ padding: '4px 20px 24px' }}>
+        <Column style={{ gap: 14 }}>
           <Column>
             {/* The address input keeps its own copy of the address: it starts
                 again when the store clears the form for another account or network. */}
@@ -115,10 +115,11 @@ export default function TxCreateScreen() {
             />
           </Column>
 
-          <Column mt="lg">
+          <Column mt="zero" classname="quiet-send-amount">
             <Text text={t('transfer_amount')} preset="regular" />
             <Input
               preset="amount"
+              style={{ fontFamily: 'GeistMono', fontSize: 26, lineHeight: '34px' }}
               placeholder={t('tx_amount')}
               value={inputAmount}
               onAmountInputChange={onAmountInputChange}
@@ -158,12 +159,12 @@ export default function TxCreateScreen() {
                 fullX
                 itemsCenter
                 style={{
-                  minHeight: 30
+                  minHeight: 26
                 }}
               >
-                <Text text={t('available')} color="gold" />
+                <Text text={t('available')} color="textDim" />
                 <Row>
-                  <Text text={`${availableAmount}`} preset="bold" size="sm" color="gold" />
+                  <Text text={`${availableAmount}`} preset="bold" size="sm" color="textDim" />
                   <Text text={qbitUnit} size="sm" color="textDim" />
                 </Row>
               </Row>
@@ -184,7 +185,7 @@ export default function TxCreateScreen() {
                   fullX
                   itemsCenter
                   style={{
-                    minHeight: 30
+                    minHeight: 26
                   }}
                 >
                   <Tooltip
@@ -251,7 +252,7 @@ export default function TxCreateScreen() {
             ) : null}
           </Column>
 
-          <Column mt="lg">
+          <Column mt="zero">
             <FeeRateBar
               quote={feeQuote}
               headerRight={
@@ -354,11 +355,11 @@ export default function TxCreateScreen() {
               </Column>
             ) : null}
           </Column>
-          <Column mt="lg">
+          <Column mt="zero">
             <RBFBar value={enableRBF} onChange={onRBFChange} />
           </Column>
 
-          <Column mt="lg">
+          <Column mt="zero">
             <Row itemsCenter onClick={toggleAdvanced} data-testid="advanced-toggle">
               <Text text={t('advanced')} preset="regular" color="textDim" />
               <Icon icon={advancedExpanded ? 'up' : 'down'} color="textDim" size={14} />
@@ -403,16 +404,17 @@ export default function TxCreateScreen() {
               />
             </Column>
           ) : null}
-
-          <Button
-            disabled={disabled}
-            preset="primary"
-            text={t('next')}
-            onClick={onClickNext}
-            data-testid="tx-next-button"
-          ></Button>
         </Column>
       </Content>
+      <Footer style={{ padding: '12px 20px 20px' }}>
+        <Button
+          disabled={disabled}
+          preset="primary"
+          text={t('next')}
+          onClick={onClickNext}
+          data-testid="tx-next-button"
+        ></Button>
+      </Footer>
     </Layout>
   );
 }

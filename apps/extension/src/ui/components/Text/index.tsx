@@ -34,10 +34,14 @@ const $presets = {
   large: Object.assign({}, $baseStyle, $sizeStyles.xl),
 
   title: Object.assign({}, $baseStyle, $sizeStyles.lg, {
-    fontFamily: typography.heading.regular
+    fontFamily: typography.heading.regular,
+    fontWeight: 500,
+    letterSpacing: '-0.025em'
   }),
   'title-bold': Object.assign({}, $baseStyle, $sizeStyles.lg, {
-    fontFamily: typography.heading.bold
+    fontFamily: typography.heading.bold,
+    fontWeight: 600,
+    letterSpacing: '-0.025em'
   }),
 
   regular: Object.assign({}, $baseStyle, $sizeStyles.sm),
@@ -63,7 +67,7 @@ const $presets = {
     padding: '1px 6px',
     background: 'rgba(237, 51, 75, 0.12)',
     color: colors.red_dark,
-    borderRadius: 0,
+    borderRadius: 6,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center'

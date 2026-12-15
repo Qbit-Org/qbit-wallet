@@ -33,7 +33,7 @@ function ChainItem(props: { chainType: ChainType; inGroup?: boolean; onClose: ()
       style={Object.assign(
         {},
         {
-          borderRadius: 0,
+          borderRadius: 12,
           borderColor: colors.gold,
           borderWidth: selected ? 1 : 0
         },
@@ -109,7 +109,7 @@ function ChainGroup(props: { group: TypeChainGroup; onClose: () => void; regtest
         <Card
           style={{
             backgroundColor: colors.surface,
-            borderRadius: 0,
+            borderRadius: 12,
             borderColor: colors.gold,
             borderWidth: 0
           }}

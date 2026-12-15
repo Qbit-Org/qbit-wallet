@@ -145,7 +145,7 @@ export function Step1_Import(params: {
         />
       ) : null}
 
-      <FooterButtonContainer>
+      <FooterButtonContainer compact>
         <Button
           disabled={disabled}
           text={t('continue')}

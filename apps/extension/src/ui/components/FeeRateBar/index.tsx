@@ -41,7 +41,7 @@ export function FeeRateBar({
         {headerRight}
       </Row>
 
-      <Row justifyCenter>
+      <Row justifyCenter style={{ gap: 7 }}>
         {feeOptions.map((v) => {
           const index = v.index;
           let selected = index === feeOptionIndex;
@@ -66,11 +66,12 @@ export function FeeRateBar({
                 {
                   border: `1px solid ${colors.border}`,
                   backgroundColor: colors.surface,
-                  height: 75,
-                  width: 75,
+                  minHeight: 68,
+                  flex: 1,
+                  minWidth: 0,
                   textAlign: 'center',
                   padding: 4,
-                  borderRadius: 0,
+                  borderRadius: 10,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'center',
@@ -86,7 +87,7 @@ export function FeeRateBar({
                 textCenter
                 style={{
                   color: selected ? colors.accentDark : colors.text,
-                  fontSize: isSpecialLocale ? (isCustomOption(v) ? '7px' : '12px') : '14px'
+                  fontSize: isSpecialLocale ? (isCustomOption(v) ? '9px' : '11px') : '12px'
                 }}
               />
               {!isCustomOption(v) && (

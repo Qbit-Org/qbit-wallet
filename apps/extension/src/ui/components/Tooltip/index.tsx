@@ -159,7 +159,7 @@ export function Tooltip({
     fontSize: '14px',
     lineHeight: '20px',
     fontFamily: 'Inter-Regular',
-    borderRadius: 0,
+    borderRadius: 8,
     padding: '12px 16px',
     boxShadow: '0px 12px 20px 0px rgba(0, 0, 0, 0.25)',
     boxSizing: 'border-box',

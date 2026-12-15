@@ -12,7 +12,7 @@ export function AddressTypeSettingCard() {
   const { label, value, onClick } = useAddressTypeSettingLogic();
 
   return (
-    <Card style={{ borderRadius: 0, cursor: 'pointer' }} onClick={onClick} data-testid="advanced-address-type-row">
+    <Card style={{ borderRadius: 12, cursor: 'pointer' }} onClick={onClick} data-testid="advanced-address-type-row">
       <Row full justifyBetween itemsCenter>
         <Text text={label} preset="bold" size="sm" style={{ flexShrink: 0 }} />
         <Row itemsCenter gap="xs" style={{ minWidth: 0 }}>

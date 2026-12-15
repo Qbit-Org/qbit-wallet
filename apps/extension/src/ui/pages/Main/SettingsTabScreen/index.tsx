@@ -3,7 +3,6 @@ import { BaseView } from '@/ui/components/BaseView';
 import { NavTabBar } from '@/ui/components/NavTabBar';
 import { SwitchNetworkBar } from '@/ui/components/SwitchNetworkBar';
 import { fontSizes } from '@/ui/theme/font';
-import { spacing } from '@/ui/theme/spacing';
 import { DISCORD_URL, TWITTER_URL } from '@qbit/wallet-shared';
 import {
   SettingsItemType,
@@ -33,7 +32,7 @@ export default function SettingsTabScreen() {
   } = useSettingsTabScreenLogic();
 
   const renderGroup = (items: SettingsItemType[]) => (
-    <Column fullX style={{ gap: spacing.extraSmall }}>
+    <Column fullX classname="quiet-settings-group" style={{ gap: 0 }}>
       {items
         .filter((v) => v)
         .map((item) => (
@@ -48,7 +47,7 @@ export default function SettingsTabScreen() {
         type="home"
         LeftComponent={
           <Row>
-            <Text preset="title-bold" text={t('settings')} />
+            <Text preset="title" text={t('settings')} style={{ fontSize: 26 }} />
           </Row>
         }
         RightComponent={
@@ -68,24 +67,17 @@ export default function SettingsTabScreen() {
           </Row>
         }
       />
-      <Content>
+      <Content style={{ paddingTop: 4 }}>
         <Column>
           <Column style={{ alignItems: 'center' }}>
             <Column fullX>
-              {renderGroup([
-                settings_connectedSites,
-                settings_switchNetwork,
-                settings_addressBook,
-                settings_security,
-                settings_appearance,
-                settings_advanced,
-                settings_lockwallet,
-                settings_aboutus
-              ])}
+              {renderGroup([settings_connectedSites, settings_switchNetwork, settings_addressBook])}
+              {renderGroup([settings_security, settings_appearance, settings_advanced])}
+              {renderGroup([settings_lockwallet, settings_aboutus])}
             </Column>
           </Column>
 
-          <Row justifyCenter gap="xl" mt="lg">
+          <Row justifyCenter gap="xl" mt="sm">
             <Icon
               icon="website"
               size={fontSizes.iconMiddle}

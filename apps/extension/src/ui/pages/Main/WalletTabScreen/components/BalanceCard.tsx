@@ -53,10 +53,10 @@ export function BalanceCard() {
     event.stopPropagation();
   };
 
-  // With no balance to show, the card drops the brand fill for a neutral grey.
+  // Quiet keeps the balance on paper; unavailable data uses the muted surface.
   const nothingShown = status.kind === 'failed-empty';
-  const cardBackground = nothingShown ? colors.neutralFill : colors.accent;
-  const onCard: ColorTypes = nothingShown ? 'onNeutralFill' : 'onPrimary';
+  const cardBackground = nothingShown ? colors.surfaceMuted : colors.surface;
+  const onCard: ColorTypes = nothingShown ? 'textDim' : 'text';
   const failing = status.kind === 'failed' || status.kind === 'failed-empty';
   // A value that is out of date shows dimmed: the total less than the split,
   // each as far as its size and background allow (`balanceCardLayout`).
@@ -106,8 +106,9 @@ export function BalanceCard() {
         flexDirection: 'column',
         gap: spacingGap.md,
         backgroundColor: cardBackground,
-        borderRadius: 0,
-        padding: 8,
+        borderRadius: 14,
+        border: `1px solid ${colors.border}`,
+        padding: 14,
         position: 'relative',
         cursor: 'pointer'
       }}
@@ -115,7 +116,7 @@ export function BalanceCard() {
         handleExpandToggle();
       }}
     >
-      <Column style={{ padding: 8 }} gap={'md'}>
+      <Column style={{ padding: 0 }} gap={'md'}>
         <Row itemsCenter justifyBetween style={{ gap: spacingGap.md }}>
           {/* "Wallet Balance" keeps its room and its one line, whatever is beside the control. */}
           <Row itemsCenter style={{ whiteSpace: 'nowrap', flexShrink: 0 }} data-testid="balance-label">
@@ -159,7 +160,7 @@ export function BalanceCard() {
         </Row>
 
         {nothingShown ? null : (
-          <Row itemsCenter>
+          <Row itemsCenter justifyCenter style={{ padding: '8px 0 10px' }}>
             <div
               data-testid="balance-total-line"
               style={{
@@ -182,7 +183,7 @@ export function BalanceCard() {
                 )}
               </div>
             </div>
-            <Icon color={'onPrimary'} size={16} icon={isDetailExpanded ? 'up' : 'down'} />
+            <Icon color={'textDim'} size={16} icon={isDetailExpanded ? 'up' : 'down'} />
           </Row>
         )}
         {balanceErrorText ? (
@@ -217,7 +218,7 @@ export function BalanceCard() {
             <Text
               size="xs"
               text={outputsUnreadText}
-              style={{ color: colors.onPrimary }}
+              style={{ color: colors.text }}
               data-testid="balance-outputs-note"
             />
           </div>
@@ -226,7 +227,7 @@ export function BalanceCard() {
           <Text
             size="xs"
             text={utxoLimitExceededText}
-            style={{ color: colors.onPrimary }}
+            style={{ color: colors.text }}
             data-testid="balance-utxo-limit-note"
           />
         ) : null}
@@ -238,15 +239,16 @@ export function BalanceCard() {
           style={{
             alignSelf: 'stretch',
             boxSizing: 'border-box',
-            padding: 12,
-            backgroundColor: 'rgba(0, 0, 0, 0.08)',
-            borderRadius: 0
+            padding: '16px 0 4px',
+            backgroundColor: 'transparent',
+            borderTop: `1px solid ${colors.border}`,
+            borderRadius: 12
           }}
         >
           <Row justifyBetween itemsCenter>
-            <Column style={{ flex: 1 }} gap={'zero'}>
+            <Column style={{ flex: 1, alignItems: 'center', minWidth: 0 }} gap={'zero'}>
               <Row>
-                <Text color={'onPrimary'} size="xs" text={t('available')} style={{ fontWeight: 500 }}></Text>
+                <Text color={'textDim'} size="xs" text={t('available')} style={{ fontWeight: 500 }}></Text>
                 <Row style={{ height: 20 }} />
               </Row>
               {splitLine(availableAmount, 'available')}
@@ -257,14 +259,14 @@ export function BalanceCard() {
                 width: 1,
                 borderWidth: 1,
                 height: '100%',
-                borderColor: 'rgba(0, 0, 0, 0.12)',
+                borderColor: colors.border,
                 marginRight: 5
               }}
             />
 
-            <Column style={{ flex: 1 }} gap={'zero'}>
+            <Column style={{ flex: 1, alignItems: 'center', minWidth: 0 }} gap={'zero'}>
               <Row itemsCenter gap="sm" style={{ minHeight: 20 }}>
-                <Text color={'onPrimary'} size="xs" text={t('unavailable')} style={{ fontWeight: 500 }}></Text>
+                <Text color={'textDim'} size="xs" text={t('unavailable')} style={{ fontWeight: 500 }}></Text>
                 {/* The tooltip explains a measured Unavailable; an unknown one has none. */}
                 {split.kind === 'known' ? (
                   <Tooltip
@@ -273,7 +275,7 @@ export function BalanceCard() {
                       fontSize: fontSizes.xs
                     }}
                   >
-                    <Icon icon="circle-question" color={'onPrimary'} size={14} />
+                    <Icon icon="circle-question" color={'textDim'} size={14} />
                   </Tooltip>
                 ) : null}
               </Row>
@@ -284,14 +286,14 @@ export function BalanceCard() {
             <Text
               size="xs"
               text={balanceSplitUnknownText}
-              style={{ color: colors.onPrimary }}
+              style={{ color: colors.text }}
               data-testid="balance-split-unknown-note"
             />
           ) : outputsUnreadDetailText ? (
             <Text
               size="xs"
               text={outputsUnreadDetailText}
-              style={{ color: colors.onPrimary }}
+              style={{ color: colors.text }}
               data-testid="balance-outputs-detail-note"
             />
           ) : null}

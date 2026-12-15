@@ -11,7 +11,7 @@ export function HomeTips() {
         px={'md'}
         gap={'lg'}
         style={{
-          borderRadius: 0,
+          borderRadius: 12,
           border: '1px solid rgba(245, 84, 84, 0.35)',
           background: 'rgba(245, 84, 84, 0.08)'
         }}
