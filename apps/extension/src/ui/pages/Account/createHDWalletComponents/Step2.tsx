@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { Check, Lock } from 'lucide-react';
 
 import { Button, Card, Column, Input, Row, Text } from '@/ui/components';
 import { AddressTypeCard2 } from '@/ui/components/AddressTypeCard';
 import { FooterButtonContainer } from '@/ui/components/FooterButtonContainer';
 import { Spin } from '@/ui/components/Spin';
+import { colors } from '@/ui/theme/colors';
 import { ContextData, UpdateContextDataParams } from '@/ui/pages/Account/createHDWalletComponents/types';
 import { useNavigate } from '@/ui/pages/MainRoute';
 import { satoshisToAmount, walletErrorMessage } from '@/ui/utils';
+import { getPasswordStrengthWord } from '@/ui/utils/password-utils';
 import {
   ADDRESS_TYPES,
   QbitRestoreReport,
@@ -83,6 +86,16 @@ export function Step2({
   // onChange. Never synced back from contextData — a stale parent update must
   // not be able to overwrite what the user typed.
   const passphraseRef = useRef(contextData.passphrase);
+  const [passphrase, setPassphrase] = useState(contextData.passphrase);
+  const [passphraseExpanded, setPassphraseExpanded] = useState(!!contextData.passphrase);
+  const [passphraseConfirmation, setPassphraseConfirmation] = useState('');
+  const confirmationRef = useRef('');
+  const [showPassphraseMismatch, setShowPassphraseMismatch] = useState(false);
+  const passphrasesMatch = contextData.isRestore || passphrase === passphraseConfirmation;
+  const strengthData = passphrase ? getPasswordStrengthWord(passphrase, t) : null;
+  const strength = !strengthData ? 0 : strengthData.text === t('not_long_enough') ? 1
+    : strengthData.text === t('strong') ? 4 : strengthData.text === t('average') ? 3 : 2;
+  const meterColor = strength === 4 ? colors.success : strength === 3 ? colors.warning : colors.dangerText;
   const previewGeneration = useRef(0);
 
   const createAccount = useCreateAccountCallback();
@@ -211,6 +224,10 @@ export function Step2({
   }, [error]);
 
   const onNext = async () => {
+    if (!contextData.isRestore && passphraseRef.current !== confirmationRef.current) {
+      setShowPassphraseMismatch(true);
+      return;
+    }
     try {
       const option = hdPathOptions[contextData.addressTypeIndex];
       if (!option) {
@@ -429,7 +446,7 @@ export function Step2({
           </Column>
         )}
 
-        <FooterButtonContainer>
+        <FooterButtonContainer compact>
           <Button
             text={t('continue')}
             preset="primary"
@@ -477,7 +494,7 @@ export function Step2({
 
         <Text text={t('qbit_restore_about_later')} preset="sub" data-testid="restore-about-later" />
 
-        <FooterButtonContainer>
+        <FooterButtonContainer compact>
           <Button
             text={t('qbit_restore_continue_to_wallet')}
             preset="primary"
@@ -490,10 +507,33 @@ export function Step2({
   }
 
   return (
-    <Column>
-      <Text text={t('address_type')} preset="bold" data-testid="address-type-title" />
+    <Column gap="xl">
+      {!contextData.isRestore && (
+        <Column gap="xl">
+          <Column gap="sm" style={{ paddingBottom: 20, borderBottom: '1px solid var(--qbit-line)' }}>
+            <Text text={t('address_type')} size="xs" color="textDim" data-testid="address-type-title" />
+            <Row itemsCenter gap="sm">
+              <Lock size={16} strokeWidth={1.6} color={colors.textDim} aria-hidden="true" />
+              <Text text={hdPathOptions[0]?.label} preset="bold" size="sm" />
+            </Row>
+          </Column>
+          <Column gap="sm" style={{ paddingBottom: 20, borderBottom: '1px solid var(--qbit-line)' }}>
+            <Text text={t('seed_phrase')} size="xs" color="textDim" />
+            <Row itemsCenter gap="sm">
+              <Check size={16} strokeWidth={1.8} color={colors.green} aria-hidden="true" />
+              <Text
+                text={t(contextData.mnemonics.trim().split(/\s+/).length === 24 ? 'setup_seed_24_words' : 'setup_seed_12_words')}
+                preset="bold"
+                size="sm"
+                data-testid="wallet-details-seed-length"
+              />
+            </Row>
+          </Column>
+        </Column>
+      )}
+      {contextData.isRestore && <Text text={t('address_type')} preset="bold" data-testid="address-type-title" />}
 
-      {hdPathOptions.map((item, index) => {
+      {contextData.isRestore && hdPathOptions.map((item, index) => {
         const address = previewAddresses[index];
         const assets = addressAssets[address] || {
           totalAmount: '--',
@@ -530,27 +570,92 @@ export function Step2({
 
       {error && <Text text={error} color="error" />}
 
-      <Column mt="lg">
-        <Text text={t('phrase_optional')} preset="bold" />
-        <Input
-          placeholder={t('passphrase')}
-          defaultValue={contextData.passphrase}
-          onChange={(e) => {
-            passphraseRef.current = e.target.value;
-            updateContextData({
-              passphrase: e.target.value
-            });
-          }}
-          data-testid="passphrase-input"
-        />
+      <Column gap="md">
+        <Row itemsCenter justifyBetween>
+          <Text text={t('setup_passphrase_optional')} preset="bold" size="sm" />
+          {!contextData.isRestore && !passphraseExpanded && (
+            <button
+              type="button"
+              aria-expanded={false}
+              aria-controls="setup-passphrase-fields"
+              onClick={() => setPassphraseExpanded(true)}
+              data-testid="passphrase-add-button"
+              style={{ padding: '4px 0 4px 12px', border: 0, background: 'transparent', color: colors.green,
+                fontFamily: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+              {t('setup_add_passphrase')}
+            </button>
+          )}
+        </Row>
+        {(contextData.isRestore || passphraseExpanded) && (
+          <div id="setup-passphrase-fields" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div id="setup-passphrase-guidance" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <Text text={t('setup_passphrase_explanation')} size="xs" color="textDim" />
+              <Text text={t('setup_passphrase_unlock_difference')} size="xs" color="textDim" />
+            </div>
+            <Input
+              preset="password"
+              placeholder={t('setup_passphrase_placeholder')}
+              aria-label={t('setup_passphrase_optional')}
+              aria-describedby="setup-passphrase-guidance"
+              autoFocus={!contextData.isRestore && !contextData.passphrase}
+              value={passphrase}
+              onChange={(e) => {
+                passphraseRef.current = e.target.value;
+                setPassphrase(e.target.value);
+                setShowPassphraseMismatch(false);
+                updateContextData({ passphrase: e.target.value });
+              }}
+              data-testid="passphrase-input"
+            />
+            {!contextData.isRestore && (
+              <>
+                <div
+                  role="meter"
+                  aria-label={t('setup_passphrase_strength')}
+                  aria-valuemin={0}
+                  aria-valuemax={4}
+                  aria-valuenow={strength}
+                  aria-valuetext={strength ? t(strength === 4 ? 'strong' : strength === 3 ? 'average' : 'weak') : undefined}
+                  style={{ display: 'flex', gap: 4, padding: '4px 0' }}>
+                  {[1, 2, 3, 4].map(segment => (
+                    <span key={segment} style={{ flex: 1, height: 4, borderRadius: 2,
+                      backgroundColor: segment <= strength ? meterColor : colors.line,
+                      transition: 'background-color 150ms ease' }} />
+                  ))}
+                </div>
+                <Input
+                  preset="password"
+                  placeholder={t('setup_confirm_passphrase')}
+                  aria-label={t('setup_confirm_passphrase')}
+                  aria-invalid={showPassphraseMismatch}
+                  aria-describedby="setup-passphrase-error"
+                  value={passphraseConfirmation}
+                  onChange={(e) => {
+                    confirmationRef.current = e.target.value;
+                    setPassphraseConfirmation(e.target.value);
+                    setShowPassphraseMismatch(false);
+                  }}
+                  onBlur={() => setShowPassphraseMismatch(!passphrasesMatch && !!passphraseConfirmation)}
+                  data-testid="passphrase-confirm-input"
+                />
+                <div id="setup-passphrase-error" aria-live="polite"
+                  style={{ minHeight: 18, fontSize: 12, lineHeight: '18px', color: colors.dangerText }}>
+                  <span style={{ visibility: showPassphraseMismatch ? 'visible' : 'hidden' }}>
+                    {t('setup_passphrases_must_match')}
+                  </span>
+                </div>
+              </>
+            )}
+          </div>
+        )}
       </Column>
 
-      <FooterButtonContainer>
+      <FooterButtonContainer compact>
         <Button
-          text={t('continue')}
+          text={t(contextData.isRestore ? 'continue' : 'setup_create_wallet')}
           preset="primary"
           onClick={onNext}
-          disabled={disabled}
+          disabled={disabled || !passphrasesMatch}
           data-testid="address-type-continue-button"
         />
       </FooterButtonContainer>

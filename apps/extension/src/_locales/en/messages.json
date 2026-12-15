@@ -2717,6 +2717,42 @@
   "exit_wallet_setup": {
     "message": "Exit setup"
   },
+  "confirm_wallet_details": {
+    "message": "Confirm wallet details"
+  },
+  "setup_seed_12_words": {
+    "message": "12-word"
+  },
+  "setup_seed_24_words": {
+    "message": "24-word"
+  },
+  "setup_add_passphrase": {
+    "message": "Add"
+  },
+  "setup_passphrase_placeholder": {
+    "message": "Passphrase (optional)"
+  },
+  "setup_passphrase_unlock_difference": {
+    "message": "This is not the same as your wallet unlock password."
+  },
+  "setup_confirm_passphrase": {
+    "message": "Confirm passphrase"
+  },
+  "setup_passphrase_strength": {
+    "message": "Passphrase strength"
+  },
+  "setup_passphrases_must_match": {
+    "message": "Passphrases must match."
+  },
+  "setup_passphrase_optional": {
+    "message": "Passphrase (Optional)"
+  },
+  "setup_passphrase_explanation": {
+    "message": "An extra secret for your wallet. If you add one, you'll need both it and your seed phrase to recover your wallet."
+  },
+  "setup_create_wallet": {
+    "message": "Create Wallet"
+  },
   "seed_phrase": {
     "message": "Seed Phrase"
   },

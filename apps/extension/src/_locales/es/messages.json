@@ -2717,6 +2717,42 @@
   "exit_wallet_setup": {
     "message": "Salir de la configuración"
   },
+  "confirm_wallet_details": {
+    "message": "Confirma los datos de tu billetera"
+  },
+  "setup_seed_12_words": {
+    "message": "12 palabras"
+  },
+  "setup_seed_24_words": {
+    "message": "24 palabras"
+  },
+  "setup_add_passphrase": {
+    "message": "Añadir"
+  },
+  "setup_passphrase_placeholder": {
+    "message": "Contraseña adicional (opcional)"
+  },
+  "setup_passphrase_unlock_difference": {
+    "message": "No es la misma contraseña que usas para desbloquear tu billetera."
+  },
+  "setup_confirm_passphrase": {
+    "message": "Confirmar contraseña adicional"
+  },
+  "setup_passphrase_strength": {
+    "message": "Seguridad de la contraseña adicional"
+  },
+  "setup_passphrases_must_match": {
+    "message": "Las contraseñas adicionales deben coincidir."
+  },
+  "setup_passphrase_optional": {
+    "message": "Contraseña adicional (opcional)"
+  },
+  "setup_passphrase_explanation": {
+    "message": "Un secreto adicional para tu billetera. Si lo añades, necesitarás tanto ese secreto como tu frase semilla para recuperar tu billetera."
+  },
+  "setup_create_wallet": {
+    "message": "Crear billetera"
+  },
   "seed_phrase": {
     "message": "Frase semilla"
   },

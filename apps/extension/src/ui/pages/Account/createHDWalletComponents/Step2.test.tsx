@@ -1045,4 +1045,43 @@ describe('Step2 restore flow', () => {
     expect(restoreQbitWallet).not.toHaveBeenCalled();
     expect(screen.queryByTestId('restore-report')).toBeNull();
   });
+
+  it('keeps passphrase optional, but requires an exact confirmation when one is entered', async () => {
+    createAccount.mockResolvedValue(undefined);
+    renderStep2(false);
+    expect(screen.queryByTestId('passphrase-input')).toBeNull();
+    fireEvent.click(screen.getByTestId('passphrase-add-button'));
+    const passphrase = screen.getByTestId('passphrase-input');
+    const confirmation = screen.getByTestId('passphrase-confirm-input');
+    const submit = screen.getByTestId('address-type-continue-button') as HTMLButtonElement;
+    expect(submit.disabled).toBe(false);
+    fireEvent.change(passphrase, { target: { value: 'a ' } });
+    expect(submit.disabled).toBe(true);
+    fireEvent.change(confirmation, { target: { value: 'a' } });
+    fireEvent.click(submit);
+    expect(createAccount).not.toHaveBeenCalled();
+    fireEvent.change(confirmation, { target: { value: 'a ' } });
+    expect(submit.disabled).toBe(false);
+    fireEvent.click(submit);
+    await waitFor(() => expect(createAccount).toHaveBeenCalledWith(
+      contextData(false).mnemonics, "m/87'/0'/0'/0", 'a ', P2MR, 1
+    ));
+  });
+
+  it('shows a retained passphrase and requires confirmation again after returning to the step', async () => {
+    render(<Step2 contextData={{ ...contextData(false), passphrase: 'retained phrase' }} updateContextData={() => undefined} />);
+    expect((screen.getByTestId('passphrase-input') as HTMLInputElement).value).toBe('retained phrase');
+    expect(screen.queryByTestId('passphrase-add-button')).toBeNull();
+    expect((screen.getByTestId('address-type-continue-button') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('blocks a mismatched passphrase submitted before the next render', async () => {
+    renderStep2(false);
+    fireEvent.click(screen.getByTestId('passphrase-add-button'));
+    act(() => {
+      fireEvent.change(screen.getByTestId('passphrase-input'), { target: { value: 'new secret' } });
+      fireEvent.click(screen.getByTestId('address-type-continue-button'));
+    });
+    expect(createAccount).not.toHaveBeenCalled();
+  });
 });

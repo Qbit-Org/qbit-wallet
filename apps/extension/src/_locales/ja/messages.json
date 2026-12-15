@@ -2717,6 +2717,42 @@
   "exit_wallet_setup": {
     "message": "設定を終了"
   },
+  "confirm_wallet_details": {
+    "message": "ウォレットの詳細を確認"
+  },
+  "setup_seed_12_words": {
+    "message": "12単語"
+  },
+  "setup_seed_24_words": {
+    "message": "24単語"
+  },
+  "setup_add_passphrase": {
+    "message": "追加"
+  },
+  "setup_passphrase_placeholder": {
+    "message": "パスフレーズ（任意）"
+  },
+  "setup_passphrase_unlock_difference": {
+    "message": "ウォレットのロック解除用パスワードとは別のものです。"
+  },
+  "setup_confirm_passphrase": {
+    "message": "パスフレーズを確認"
+  },
+  "setup_passphrase_strength": {
+    "message": "パスフレーズの強度"
+  },
+  "setup_passphrases_must_match": {
+    "message": "パスフレーズが一致している必要があります。"
+  },
+  "setup_passphrase_optional": {
+    "message": "パスフレーズ（任意）"
+  },
+  "setup_passphrase_explanation": {
+    "message": "ウォレット用の追加の秘密の言葉です。設定すると、復元時にシードフレーズとこの言葉の両方が必要になります。"
+  },
+  "setup_create_wallet": {
+    "message": "ウォレットを作成"
+  },
   "seed_phrase": {
     "message": "シードフレーズ"
   },

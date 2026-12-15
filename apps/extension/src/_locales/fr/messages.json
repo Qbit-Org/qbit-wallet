@@ -2717,6 +2717,42 @@
   "exit_wallet_setup": {
     "message": "Quitter la configuration"
   },
+  "confirm_wallet_details": {
+    "message": "Confirmez votre portefeuille"
+  },
+  "setup_seed_12_words": {
+    "message": "12 mots"
+  },
+  "setup_seed_24_words": {
+    "message": "24 mots"
+  },
+  "setup_add_passphrase": {
+    "message": "Ajouter"
+  },
+  "setup_passphrase_placeholder": {
+    "message": "Phrase secrète (facultatif)"
+  },
+  "setup_passphrase_unlock_difference": {
+    "message": "Ce n’est pas le mot de passe qui déverrouille votre portefeuille."
+  },
+  "setup_confirm_passphrase": {
+    "message": "Confirmer la phrase secrète"
+  },
+  "setup_passphrase_strength": {
+    "message": "Robustesse de la phrase secrète"
+  },
+  "setup_passphrases_must_match": {
+    "message": "Les phrases secrètes doivent correspondre."
+  },
+  "setup_passphrase_optional": {
+    "message": "Phrase secrète (facultatif)"
+  },
+  "setup_passphrase_explanation": {
+    "message": "Un secret supplémentaire pour votre portefeuille. Si vous en ajoutez un, vous aurez besoin de ce secret et de votre phrase de récupération pour retrouver votre portefeuille."
+  },
+  "setup_create_wallet": {
+    "message": "Créer le portefeuille"
+  },
   "seed_phrase": {
     "message": "Phrase de récupération"
   },

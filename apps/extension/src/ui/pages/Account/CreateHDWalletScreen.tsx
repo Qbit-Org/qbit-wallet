@@ -114,7 +114,9 @@ export default function CreateHDWalletScreen() {
             }
           }}
           backDisabled={contextData.restoreScanning || (contextData.restoreFinished && !contextData.restoreBack)}
-          title={contextData.isRestore ? t('restore_from_mnemonics') : t('seed_phrase')}
+          title={contextData.isRestore ? t('restore_from_mnemonics') : t(
+            contextData.tabType === TabType.CHOOSE_ADDRESS_TYPE ? 'confirm_wallet_details' : 'seed_phrase'
+          )}
           centerTitle={!contextData.isRestore}
         />
       </div>

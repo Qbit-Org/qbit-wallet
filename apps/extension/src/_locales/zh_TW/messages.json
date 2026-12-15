@@ -2717,6 +2717,42 @@
   "exit_wallet_setup": {
     "message": "退出設定"
   },
+  "confirm_wallet_details": {
+    "message": "確認錢包詳細資料"
+  },
+  "setup_seed_12_words": {
+    "message": "12 個單詞"
+  },
+  "setup_seed_24_words": {
+    "message": "24 個單詞"
+  },
+  "setup_add_passphrase": {
+    "message": "新增"
+  },
+  "setup_passphrase_placeholder": {
+    "message": "額外密語（選填）"
+  },
+  "setup_passphrase_unlock_difference": {
+    "message": "這與錢包的解鎖密碼不同。"
+  },
+  "setup_confirm_passphrase": {
+    "message": "確認額外密語"
+  },
+  "setup_passphrase_strength": {
+    "message": "密語強度"
+  },
+  "setup_passphrases_must_match": {
+    "message": "兩次輸入的密語必須一致。"
+  },
+  "setup_passphrase_optional": {
+    "message": "額外密語（選填）"
+  },
+  "setup_passphrase_explanation": {
+    "message": "錢包的額外密語。如果設定了密語，恢復錢包時就需要同時提供此密語和助記詞。"
+  },
+  "setup_create_wallet": {
+    "message": "建立錢包"
+  },
   "seed_phrase": {
     "message": "助記詞"
   },

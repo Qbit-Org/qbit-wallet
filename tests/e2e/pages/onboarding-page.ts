@@ -134,10 +134,16 @@ export class OnboardingPage extends ExtensionPageObject {
   }
 
   async submitAddressType(passphrase = ''): Promise<void> {
+    await expect(this.byTestId('address-type-title')).toBeVisible()
     const p2mrCard = this.byTestId('address-type-card-0')
-    await expect(p2mrCard).toBeVisible()
-    await p2mrCard.click()
-    if (passphrase) await this.passphraseInput.fill(passphrase)
+    if (await p2mrCard.isVisible()) await p2mrCard.click()
+    if (passphrase) {
+      const addPassphrase = this.byTestId('passphrase-add-button')
+      if (await addPassphrase.isVisible()) await addPassphrase.click()
+      await this.passphraseInput.fill(passphrase)
+      const confirmation = this.byTestId('passphrase-confirm-input')
+      if (await confirmation.isVisible()) await confirmation.fill(passphrase)
+    }
     await this.clickTestId('address-type-continue-button')
   }
 

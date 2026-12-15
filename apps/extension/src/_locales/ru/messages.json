@@ -2717,6 +2717,42 @@
   "exit_wallet_setup": {
     "message": "Выйти из настройки"
   },
+  "confirm_wallet_details": {
+    "message": "Подтвердите данные кошелька"
+  },
+  "setup_seed_12_words": {
+    "message": "12 слов"
+  },
+  "setup_seed_24_words": {
+    "message": "24 слова"
+  },
+  "setup_add_passphrase": {
+    "message": "Добавить"
+  },
+  "setup_passphrase_placeholder": {
+    "message": "Парольная фраза (необязательно)"
+  },
+  "setup_passphrase_unlock_difference": {
+    "message": "Это не пароль для разблокировки кошелька."
+  },
+  "setup_confirm_passphrase": {
+    "message": "Подтвердите парольную фразу"
+  },
+  "setup_passphrase_strength": {
+    "message": "Надёжность парольной фразы"
+  },
+  "setup_passphrases_must_match": {
+    "message": "Парольные фразы должны совпадать."
+  },
+  "setup_passphrase_optional": {
+    "message": "Парольная фраза (необязательно)"
+  },
+  "setup_passphrase_explanation": {
+    "message": "Дополнительный секрет для вашего кошелька. Если вы его добавите, для восстановления понадобятся и этот секрет, и сид-фраза."
+  },
+  "setup_create_wallet": {
+    "message": "Создать кошелёк"
+  },
   "seed_phrase": {
     "message": "Сид-фраза"
   },
