@@ -33,6 +33,8 @@ import { WalletActions } from './components/WalletActions';
 import { QbitRecoveryWarning } from './components/QbitRecoveryWarning';
 import { QbitSendPlanResumeCard } from './components/QbitSendPlanResumeCard';
 
+import './index.less';
+
 const STORAGE_VERSION_KEY = 'version_detail';
 
 export default function WalletTabScreen() {
@@ -181,7 +183,7 @@ export default function WalletTabScreen() {
         }
       />
 
-      <Content style={{ paddingTop: 4 }}>
+      <Content classname="wallet-home-content" style={{ paddingTop: 12 }}>
         {/* Only a state read for the wallet on the card: right after a switch, until the
             state of the wallet switched to is set, the card shows that wallet's own snapshot. */}
         <AccountSelect recoveryState={recovery.keyringKey === currentKeyring.key ? recoveryState : undefined} />

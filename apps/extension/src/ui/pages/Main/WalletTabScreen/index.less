@@ -1,0 +1,24 @@
+// qbit.org's homepage CTA: 18px dot grid and green halo, softened for the wallet.
+.wallet-home-content {
+  --wallet-home-dot: rgba(16, 20, 18, 0.13);
+  --wallet-home-glow: rgba(26, 181, 83, 0.14);
+
+  position: relative;
+  isolation: isolate;
+  background-image: radial-gradient(ellipse 100% 85% at 85% 38%, var(--wallet-home-glow), transparent 72%);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background-image: radial-gradient(var(--wallet-home-dot) 1px, transparent 1.2px);
+    background-size: 18px 18px;
+  }
+}
+
+[data-theme='dark'] .wallet-home-content {
+  --wallet-home-dot: rgba(233, 239, 235, 0.13);
+  --wallet-home-glow: rgba(26, 181, 83, 0.23);
+}
