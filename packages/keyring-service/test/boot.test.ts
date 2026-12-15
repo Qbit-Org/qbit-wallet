@@ -79,6 +79,85 @@ async function flushMicrotasks(): Promise<void> {
 }
 
 describe('KeyringService.boot', () => {
+  it('keeps a chosen password and generated phrase off disk until the first wallet is saved', async () => {
+    const { service, storage } = await createService()
+    await service.boot(password)
+    await service.generatePreMnemonic(128)
+    await flushMicrotasks()
+    expect(service.isBooted()).toBe(true)
+    expect(service.hasVault()).toBe(false)
+    expect(storage.keyringStateWrites).toEqual([])
+    const restarted = (await createService(storage)).service
+    expect(restarted.isBooted()).toBe(false)
+    expect(restarted.password).toBeNull()
+    expect(restarted.memStore.getState().preMnemonics).toBe('')
+  })
+
+  it('saves the password verifier together with the first seed and unlocks after restart', async () => {
+    const { service, storage } = await createWallet()
+    await flushMicrotasks()
+    expect(storage.keyringStateWrites.length).toBeGreaterThan(0)
+    expect(storage.keyringStateWrites.every(state => state.booted && state.vault)).toBe(true)
+    const restarted = (await createService(storage)).service
+    await expect(restarted.submitPassword(password)).resolves.toMatchObject({ isUnlocked: true })
+    expect(restarted.hasVault()).toBe(true)
+    await expect(restarted.keyrings[0]!.serialize()).resolves.toMatchObject({ mnemonic: sampleMnemonic })
+    expect(service.isBooted()).toBe(true)
+  })
+
+  it('does not turn a failed first wallet save or its empty rollback into a saved password', async () => {
+    class FailingStorage extends RecordingStorage {
+      fail = true
+      async set(key: string, value: any) {
+        if (key === 'keyringState' && this.fail) throw new Error('disk full')
+        return super.set(key, value)
+      }
+    }
+    const storage = new FailingStorage()
+    const { service } = await createService(storage)
+    await service.boot(password)
+    const save = () => service.createKeyringWithMnemonics(sampleMnemonic, "m/84'/0'/0'/0", '', AddressType.P2WPKH, 1)
+    await expect(save()).rejects.toThrow('disk full')
+    expect(service.hasVault()).toBe(false)
+    expect(service.keyrings).toHaveLength(0)
+    expect(storage.keyringStateWrites).toEqual([])
+    storage.fail = false
+    await save()
+    expect(service.hasVault()).toBe(true)
+    const restarted = (await createService(storage)).service
+    await expect(restarted.submitPassword(password)).resolves.toMatchObject({ isUnlocked: true })
+  })
+
+  it('ignores a legacy password-only record and lets a fresh password protect the first wallet', async () => {
+    const storage = new RecordingStorage()
+    storage.values.set('keyringState', {
+      booted: await new JsonEncryptor().encrypt(password, 'old-boost'), boostValue: 'old-boost', vault: null,
+    })
+    const { service } = await createService(storage)
+    expect(service.isBooted()).toBe(false)
+    await service.boot(otherPassword)
+    await service.createKeyringWithMnemonics(sampleMnemonic, "m/84'/0'/0'/0", '', AddressType.P2WPKH, 1)
+    const restarted = (await createService(storage)).service
+    await expect(restarted.verifyPassword(password)).resolves.toBe(false)
+    await expect(restarted.submitPassword(otherPassword)).resolves.toMatchObject({ isUnlocked: true })
+  })
+
+  it('discards an abandoned session but never discards a completed wallet', async () => {
+    const { service, storage } = await createService()
+    await service.boot(password)
+    await service.generatePreMnemonic(128)
+    await service.discardPendingBoot()
+    expect(service.password).toBeNull()
+    expect(service.isBooted()).toBe(false)
+    expect(service.memStore.getState().preMnemonics).toBe('')
+    expect(storage.keyringStateWrites).toEqual([])
+    await service.boot(otherPassword)
+    await service.createKeyringWithMnemonics(sampleMnemonic, "m/84'/0'/0'/0", '', AddressType.P2WPKH, 1)
+    await service.discardPendingBoot()
+    expect(service.hasVault()).toBe(true)
+    await expect(service.verifyPassword(otherPassword)).resolves.toBe(true)
+  })
+
   it('refuses to boot over an existing vault and leaves all state untouched', async () => {
     const { service, storage } = await createWallet()
     await flushMicrotasks()

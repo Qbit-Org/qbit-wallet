@@ -2196,6 +2196,19 @@ export class WalletController extends BaseController {
    * UI port (tests, internal callers), which then own nothing.
    */
   private callingUiPort: QbitSendClaimOwner | undefined
+  private onboardingPort: QbitSendClaimOwner | undefined
+  private revokedOnboardingPorts = new Set<QbitSendClaimOwner>()
+
+  private assertOnboardingPort = (port: QbitSendClaimOwner, method: string): void => {
+    if (![
+      'generatePreMnemonic', 'createTmpKeyringWithMnemonics', 'createKeyringWithMnemonics',
+      'restoreQbitKeyringWithFloors', 'saveBiometricUnlockRecord',
+    ].includes(method)) return
+    if (this.revokedOnboardingPorts.has(port) ||
+        (this.onboardingPort !== undefined && !keyringService.hasVault() && this.onboardingPort !== port)) {
+      throw new WalletError(ErrorCodes.WALLET_PAGE_OUT_OF_DATE)
+    }
+  }
 
   /**
    * The request of the wallet page whose call is now executing, when it was
@@ -2244,6 +2257,7 @@ export class WalletController extends BaseController {
     method: string,
     shownWalletId?: unknown
   ): T | Promise<Awaited<T>> => {
+    this.assertOnboardingPort(uiPort, method)
     const judged =
       shownWalletId !== undefined || method === ('resetWallet' satisfies keyof WalletController)
     if (judged) this.assertPageShowsWalletSetUp(shownWalletId, method)
@@ -2349,9 +2363,13 @@ export class WalletController extends BaseController {
    */
   private judgedWhenItStarts = <T>(job: () => Promise<T>): (() => Promise<T>) => {
     const page = this.callingPageRequest
-    if (!page) return job
+    const port = this.callingUiPort
+    if (!page && !port) return job
     return () => {
-      this.assertPageShowsWalletSetUp(page.walletId, page.method)
+      if (port && this.revokedOnboardingPorts.has(port)) {
+        throw new WalletError(ErrorCodes.WALLET_PAGE_OUT_OF_DATE)
+      }
+      if (page) this.assertPageShowsWalletSetUp(page.walletId, page.method)
       return job()
     }
   }
@@ -2376,6 +2394,19 @@ export class WalletController extends BaseController {
         summarizeError(error)
       )
     }
+    if (this.onboardingPort !== uiPort || keyringService.hasVault()) return released
+    this.revokedOnboardingPorts.add(uiPort)
+    // Disconnect must not wait on the chain queue: its current operation may
+    // itself be waiting for this page to release a signing or approval.
+    void this.enqueueChainStateChange(async () => {
+      if (this.onboardingPort !== uiPort) return
+      await this.walletAdditionsSettled()
+      if (this.onboardingPort !== uiPort || keyringService.hasVault()) return
+      this.revokedOnboardingPorts.add(uiPort)
+      await keyringService.discardPendingBoot()
+      this.onboardingPort = undefined
+    })
+    .catch(error => log.error('[WalletController] Discarding unfinished setup failed', summarizeError(error)))
     return released
   }
 
@@ -2418,9 +2449,11 @@ export class WalletController extends BaseController {
    * While a reset's outcome is unknown it is refused with
    * WALLET_RESET_OUTCOME_UNKNOWN (walletResetOutcomeUnknown).
    */
-  boot = (password: string): Promise<void> =>
-    this.enqueueChainStateChange(async () => {
-      // It writes the keyring's stored state when memory holds no vault.
+  boot = (password: string): Promise<void> => {
+    const port = this.callingUiPort
+    return this.enqueueChainStateChange(async () => {
+      if (port && this.closedUiPorts.has(port)) throw new Error(CLOSED_PAGE_CALL_REFUSED)
+      // Finish any incomplete reset before starting a temporary setup session.
       this.assertWalletResetOutcomeKnown()
       // A page's wallet addition still under way, as a stale page can submit
       // while nothing is booted, would resume inside the keyring once the new
@@ -2430,8 +2463,23 @@ export class WalletController extends BaseController {
       await this.walletAdditionsSettled()
       // Announced to nobody: the page asking is the first-run screen.
       await this.performFinishPendingWalletReset({ announce: false })
+      await this.walletAdditionsSettled()
+      if (keyringService.hasVault()) throw new Error(t('wallet_already_initialized'))
+      if (this.onboardingPort && this.onboardingPort !== port) {
+        this.revokedOnboardingPorts.add(this.onboardingPort)
+      }
+      this.onboardingPort = port
+      if (port) this.revokedOnboardingPorts.delete(port)
+      // If encryption fails, the new page must not inherit the previous
+      // page's pending password or Touch ID record.
+      await keyringService.discardPendingBoot()
       await keyringService.boot(password)
+      if (port && this.closedUiPorts.has(port)) {
+        await keyringService.discardPendingBoot()
+        throw new Error(CLOSED_PAGE_CALL_REFUSED)
+      }
     })
+  }
   isBooted = async () => keyringService.isBooted()
 
   /**

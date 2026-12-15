@@ -21,8 +21,8 @@ export default function WelcomeScreen() {
               preset="primary"
               data-testid="create-new-wallet-button"
               onClick={async () => {
-                const isBooted = await wallet.isBooted();
-                if (isBooted) {
+                const hasVault = await wallet.hasVault();
+                if (hasVault) {
                   navigate('CreateHDWalletScreen', { isImport: false });
                 } else {
                   navigate('CreatePasswordScreen', { isNewAccount: true });
@@ -34,8 +34,8 @@ export default function WelcomeScreen() {
               preset="default"
               data-testid="import-wallet-button"
               onClick={async () => {
-                const isBooted = await wallet.isBooted();
-                if (isBooted) {
+                const hasVault = await wallet.hasVault();
+                if (hasVault) {
                   navigate('CreateHDWalletScreen', { isImport: true });
                 } else {
                   navigate('CreatePasswordScreen', { isNewAccount: false });

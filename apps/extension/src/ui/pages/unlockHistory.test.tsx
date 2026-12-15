@@ -916,9 +916,17 @@ describe('the history of a wallet tab around an unlock', () => {
   });
 
   describe('for a wallet without a vault', () => {
-    it('puts Welcome in the unlock screen’s place for an unlock in another window: one entry, and Back leaves the wallet', async () => {
+    it('opens unfinished setup at Welcome without asking for the abandoned password', async () => {
       page.hasVault = async () => false;
       openTab();
+      await expectRoute('/welcome');
+      expect(walletEntries()).toBe(1);
+      expect(page.shown).not.toContain('unlock');
+    });
+
+    it('puts Welcome in the unlock screen’s place for an unlock in another window: one entry, and Back leaves the wallet', async () => {
+      page.hasVault = async () => false;
+      openTab('/index.html#/account/unlock');
       await expectRoute('/account/unlock');
       expect(walletEntries()).toBe(1);
       const answerHasVault = holdHasVault();

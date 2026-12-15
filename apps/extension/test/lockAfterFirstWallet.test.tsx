@@ -113,6 +113,7 @@ function createBackground() {
         })
     ),
     isBooted: vi.fn(async () => true),
+    boot: vi.fn(async () => undefined),
     // The id of the wallet set up, which the page reads as it starts: none
     // before a wallet is saved.
     getWalletId: vi.fn(async (): Promise<string | null> => (state.vault ? 'wallet-1' : null)),
@@ -390,6 +391,10 @@ describe('the page a first wallet is restored in', () => {
     await loadPageAt('/welcome');
     await announce(BUS_METHODS.UNLOCKED);
     fireEvent.click(await screen.findByTestId('import-wallet-button'));
+    fireEvent.change(await screen.findByTestId('create-password-input'), { target: { value: 'Test-password42' } });
+    fireEvent.click(screen.getByTestId('create-password-continue-button'));
+    fireEvent.change(await screen.findByTestId('create-password-confirm-input'), { target: { value: 'Test-password42' } });
+    fireEvent.click(screen.getByTestId('create-password-continue-button'));
     fireEvent.paste(await screen.findByTestId('mnemonic-import-word-0'), {
       clipboardData: { getData: () => MNEMONIC }
     });
