@@ -570,7 +570,7 @@ export default function HistoryScreen() {
           onBack={() => {
             window.history.go(-1);
           }}
-          title={t('history')}
+          title={t('wallet_activity')}
         />
 
         {isLaterPageLoading ? (
@@ -592,7 +592,7 @@ export default function HistoryScreen() {
             <Column gap="lg">
               <Row justifyCenter>
                 <Icon color="textDim">
-                  <Clock size="1em" />
+                  <Clock size={32} />
                 </Icon>
               </Row>
               <Text text={t('this_account_has_no_transactions')} color="textDim" textCenter />

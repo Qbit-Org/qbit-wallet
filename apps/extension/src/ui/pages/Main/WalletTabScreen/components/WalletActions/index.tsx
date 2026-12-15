@@ -63,7 +63,7 @@ export const WalletActions = ({ hideReceive }: WalletActionsProps) => {
   actionItems.push({
     key: 'send',
     label: t('send'),
-    icon: 'send',
+    icon: 'arrowUp',
     onClick: onSendClick,
     disabled: !canCreateQbitSend,
     dataTestId: 'send-button'

@@ -1185,7 +1185,7 @@
     "message": "Think this is a false positive? Click here to report an issue →"
   },
   "this_account_has_no_transactions": {
-    "message": "This account has no transactions"
+    "message": "This wallet has no transactions"
   },
   "this_action_is_not_reversible": {
     "message": "This action is not reversible."
