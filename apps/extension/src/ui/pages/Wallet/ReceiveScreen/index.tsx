@@ -201,35 +201,6 @@ export default function ReceiveScreen() {
 
   if (!isP2mr) return <BasicReceiveScreen />;
 
-  const createNewAddress = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const state = await wallet.createQbitReceiveIntent();
-      if (receiveContextRef.current !== receiveContext) return;
-      setReceiveState(state);
-      setLoadedContext(receiveContext);
-    } catch (reason) {
-      if (receiveContextRef.current !== receiveContext) return;
-      const message = walletErrorMessage(reason, t('unknown_error'));
-      setError(message);
-      tools.toastError(message);
-      // A refused New Address can still change what is on screen, for example
-      // by finding activity on the selected address. Reload it and keep the
-      // error.
-      try {
-        const state = await wallet.ensureQbitReceiveIntent();
-        if (receiveContextRef.current !== receiveContext) return;
-        setReceiveState(state);
-        setLoadedContext(receiveContext);
-      } catch {
-        // The error and its Retry stay on screen.
-      }
-    } finally {
-      if (receiveContextRef.current === receiveContext) setLoading(false);
-    }
-  };
-
   const retry = async () => {
     setLoading(true);
     setError('');
@@ -433,35 +404,13 @@ export default function ReceiveScreen() {
                     t={t}
                   />
                 </button>
-                <button
-                  className="receive-action"
-                  data-testid="new-address"
-                  disabled={loading || !visibleState?.gap.canCreate}
-                  onClick={() => void createNewAddress()}
-                >
-                  {t('qbit_receive_new_address')}
-                </button>
               </div>
             </section>
           ) : visibleState ? (
             <div className="receive-empty" data-testid="no-safe-receive-address">
-              {/* The selected account's address cannot be offered, for example
-                  because it has no signing budget left. While the gap has
-                  room, New Address issues one and selects its account, so
-                  the notice points there rather than at a full gap. */}
               <span>
                 {t(visibleState.gap.canCreate ? 'qbit_receive_no_safe_new_address' : 'qbit_receive_no_safe')}
               </span>
-              {visibleState.gap.canCreate ? (
-                <button
-                  className="receive-action primary"
-                  data-testid="new-address"
-                  disabled={loading}
-                  onClick={() => void createNewAddress()}
-                >
-                  {t('qbit_receive_new_address')}
-                </button>
-              ) : null}
             </div>
           ) : null}
 

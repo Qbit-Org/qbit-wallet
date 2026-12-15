@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
 import { ExtensionPageObject } from './base-page'
+import { WalletHomePage } from './wallet-home-page'
 
 // The screen badges only a budget that is running out and only a count that
 // was rebuilt after a restore; a normal budget and a local count show nothing.
@@ -33,20 +34,28 @@ export class ReceivePage extends ExtensionPageObject {
     return address
   }
 
-  /**
-   * Press New Address and wait for the address it selects. `timeout` covers
-   * the wait for the new address, which on a mnemonic-restored wallet
-   * includes an on-chain floor scan.
-   */
+  /** Create and select an account through the account selector, then open Receive. */
   async rotateAddress(timeout?: number): Promise<{ previous: string; current: string }> {
     const previous = await this.currentAddress()
-    await this.clickTestId('new-address')
-    await expect(this.currentAddressButton).not.toHaveAttribute(
-      'data-qbit-address',
-      previous,
+    await expect(this.byTestId('new-address')).toHaveCount(0)
+    await this.page.goto(this.page.url().replace(/#.*$/, '#/main'))
+    const home = new WalletHomePage(this.page)
+    await home.waitUntilReady()
+    const sheet = await home.openAccountSwitcher()
+    const group = sheet.root.locator('[data-testid^="wallet-group-"]').filter({
+      has: sheet.accountRow(previous),
+    })
+    const groupId = await this.requiredAttribute(group, 'data-testid')
+    await sheet.addAccount(groupId.slice('wallet-group-'.length))
+    await sheet.newAccountCreateButton.click()
+    await expect(sheet.newAccountDialog).toHaveCount(
+      0,
       timeout === undefined ? undefined : { timeout }
     )
+    await sheet.waitUntilClosed()
+    await home.openReceive()
     const current = await this.currentAddress(timeout)
+    expect(current).not.toBe(previous)
     return { previous, current }
   }
 

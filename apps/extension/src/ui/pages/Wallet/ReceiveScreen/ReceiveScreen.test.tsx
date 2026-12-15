@@ -178,28 +178,10 @@ describe('ReceiveScreen custody flow', () => {
     await screen.findByTestId('receive-qr');
     expect(ensureQbitReceiveIntent).toHaveBeenCalledTimes(2);
     expect(createQbitReceiveIntent).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('new-address')).toBeNull();
   });
 
-  it('creates exactly one intent only from New Address', async () => {
-    const initial = receiveState();
-    const next = receiveState({
-      current: addressState(4, 'normal', 'local', false),
-      previous: [initial.current!, ...initial.previous]
-    });
-    createQbitReceiveIntent.mockResolvedValue(next);
-    render(<ReceiveScreen />);
-
-    await screen.findByTestId('receive-qr');
-    fireEvent.click(await screen.findByTestId('new-address'));
-
-    await waitFor(() =>
-      expect(screen.getByTestId('qrcode-value').getAttribute('data-value')).toBe(`qbit:${next.current!.address}`)
-    );
-    expect(createQbitReceiveIntent).toHaveBeenCalledTimes(1);
-    expect(ensureQbitReceiveIntent).toHaveBeenCalledTimes(1);
-  });
-
-  it('reloads the address-only QR for the account New Address selects', async () => {
+  it('reloads the address-only QR when the selected account changes', async () => {
     const initial = receiveState();
     const next = receiveState({
       current: addressState(4, 'normal', 'local', false),
@@ -211,46 +193,19 @@ describe('ReceiveScreen custody flow', () => {
       p2mr: true,
       alianName: 'Primary'
     };
-    let resolveCreate!: (state: QbitReceiveState) => void;
     vi.mocked(useCurrentAccount).mockImplementation(() => account as any);
     ensureQbitReceiveIntent.mockResolvedValueOnce(initial).mockResolvedValueOnce(next);
-    createQbitReceiveIntent.mockReturnValueOnce(
-      new Promise((resolve) => {
-        resolveCreate = resolve;
-      })
-    );
     const view = render(<ReceiveScreen />);
     await screen.findByTestId('receive-qr');
 
-    fireEvent.click(screen.getByTestId('new-address'));
     account = { ...account, key: 'keyring_0#4', pubkey: 'pubkey-4' };
     view.rerender(<ReceiveScreen />);
-    await act(async () => {
-      resolveCreate(next);
-    });
 
     await waitFor(() =>
       expect(screen.getByTestId('qrcode-value').getAttribute('data-value')).toBe(`qbit:${next.current!.address}`)
     );
     expect(ensureQbitReceiveIntent).toHaveBeenCalledTimes(2);
-    expect(createQbitReceiveIntent).toHaveBeenCalledTimes(1);
-  });
-
-  it('reloads the receive state after a refused New Address and keeps the error', async () => {
-    ensureQbitReceiveIntent
-      .mockResolvedValueOnce(receiveState())
-      .mockResolvedValueOnce(receiveState({ current: addressState(0, 'normal', 'local', true) }));
-    createQbitReceiveIntent.mockRejectedValueOnce(new Error('The new receive address already has activity'));
-    render(<ReceiveScreen />);
-    await screen.findByTestId('receive-qr');
-    expect(screen.queryByTestId('current-address-used-warning')).toBeNull();
-
-    fireEvent.click(screen.getByTestId('new-address'));
-
-    expect(await screen.findByTestId('current-address-used-warning')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('already has activity');
-    expect(toastError).toHaveBeenCalledWith('The new receive address already has activity');
-    expect(ensureQbitReceiveIntent).toHaveBeenCalledTimes(2);
+    expect(createQbitReceiveIntent).not.toHaveBeenCalled();
   });
 
   // Rejections reach the page as plain objects, not Errors: the toast and the
@@ -294,36 +249,6 @@ describe('ReceiveScreen custody flow', () => {
       expect(toastError).not.toHaveBeenCalled();
     });
 
-    it('shows it under the address when Retry after a refused New Address is refused', async () => {
-      createQbitReceiveIntent.mockRejectedValueOnce(rejection);
-      render(<ReceiveScreen />);
-      await screen.findByTestId('receive-qr');
-      fireEvent.click(screen.getByTestId('new-address'));
-      await waitFor(() => expect(ensureQbitReceiveIntent).toHaveBeenCalledTimes(2));
-      await waitFor(() => expect(alertText()).toBe(shown));
-      ensureQbitReceiveIntent.mockRejectedValueOnce(rejection);
-
-      retry();
-
-      await waitFor(() => expect(ensureQbitReceiveIntent).toHaveBeenCalledTimes(3));
-      await waitFor(() => expect(alertText()).toBe(shown));
-      expect(screen.getByRole('alert').textContent).not.toContain('[object Object]');
-      // The one toast is New Address's own.
-      shownOnly();
-    });
-
-    it('shows it for New Address, as a toast and under the address', async () => {
-      createQbitReceiveIntent.mockRejectedValueOnce(rejection);
-      render(<ReceiveScreen />);
-      await screen.findByTestId('receive-qr');
-
-      fireEvent.click(screen.getByTestId('new-address'));
-
-      await waitFor(() => expect(toastError).toHaveBeenCalled());
-      shownOnly();
-      expect(screen.getByRole('alert').textContent).toContain(shown);
-    });
-
     it('shows it when the refresh before copying a previous address is refused', async () => {
       ensureQbitReceiveIntent.mockResolvedValueOnce(receiveState()).mockRejectedValueOnce(rejection);
       render(<ReceiveScreen />);
@@ -348,18 +273,6 @@ describe('ReceiveScreen custody flow', () => {
       shownOnly();
       expect(copyToClipboard).not.toHaveBeenCalled();
     });
-  });
-
-  it('keeps the address-only QR when New Address leaves the selected address on screen', async () => {
-    createQbitReceiveIntent.mockResolvedValueOnce(receiveState());
-    render(<ReceiveScreen />);
-    await screen.findByTestId('receive-qr');
-
-    fireEvent.click(screen.getByTestId('new-address'));
-
-    await waitFor(() => expect(createQbitReceiveIntent).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect((screen.getByTestId('new-address') as HTMLButtonElement).disabled).toBe(false));
-    expect(screen.getByTestId('qrcode-value').getAttribute('data-value')).toBe(`qbit:${receiveState().current?.address}`);
   });
 
   it("hides the previous account's address while loading the newly selected account's", async () => {
@@ -447,11 +360,11 @@ describe('ReceiveScreen custody flow', () => {
     await waitFor(() => expect(copyToClipboard).toHaveBeenCalledTimes(1));
     expect(toastWarning).not.toHaveBeenCalled();
     expect(screen.getByTestId('receive-qr')).toBeTruthy();
-    expect((screen.getByTestId('new-address') as HTMLButtonElement).disabled).toBe(false);
+    expect(screen.queryByTestId('new-address')).toBeNull();
     expect(createQbitReceiveIntent).not.toHaveBeenCalled();
   });
 
-  it('offers New Address when the selected address cannot be offered', async () => {
+  it('does not offer account creation when the selected address cannot be received to', async () => {
     const initial = receiveState();
     ensureQbitReceiveIntent.mockResolvedValue(
       receiveState({
@@ -463,12 +376,11 @@ describe('ReceiveScreen custody flow', () => {
 
     expect(await screen.findByTestId('no-safe-receive-address')).toBeTruthy();
     expect(screen.queryByTestId('receive-qr')).toBeNull();
-    fireEvent.click(screen.getByTestId('new-address'));
-
-    await waitFor(() => expect(createQbitReceiveIntent).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('new-address')).toBeNull();
+    expect(createQbitReceiveIntent).not.toHaveBeenCalled();
   });
 
-  it('points to New Address, not a full gap, when New Address is offered', async () => {
+  it('shows account guidance without an account-creation action when the gap has room', async () => {
     const initial = receiveState();
     ensureQbitReceiveIntent.mockResolvedValue(
       receiveState({
@@ -482,10 +394,10 @@ describe('ReceiveScreen custody flow', () => {
     expect(notice.textContent).toContain('qbit_receive_no_safe_new_address');
     expect(screen.queryByText('qbit_receive_no_safe')).toBeNull();
     expect(screen.queryByTestId('gap-limit-warning')).toBeNull();
-    expect(screen.getByTestId('new-address')).toBeTruthy();
+    expect(screen.queryByTestId('new-address')).toBeNull();
   });
 
-  it('keeps the gap-full notice when New Address is not offered', async () => {
+  it('keeps the gap-full notice without an account-creation action', async () => {
     ensureQbitReceiveIntent.mockResolvedValue(
       receiveState({
         current: null,
@@ -850,7 +762,7 @@ describe('ReceiveScreen custody flow', () => {
     expect(screen.getByTestId('no-safe-receive-address').textContent).toContain(message);
   });
 
-  it('blocks a current address that became exhausted and offers New Address instead', async () => {
+  it('blocks a current address that became exhausted without offering account creation', async () => {
     const initialState = receiveState();
     const exhaustedCurrent = addressState(0, 'exhausted', 'local', false);
     ensureQbitReceiveIntent.mockResolvedValueOnce(initialState).mockResolvedValueOnce(
@@ -868,7 +780,7 @@ describe('ReceiveScreen custody flow', () => {
     expect(copyToClipboard).not.toHaveBeenCalled();
     expect(screen.queryByTestId('receive-qr')).toBeNull();
     expect(screen.getByTestId('no-safe-receive-address')).toBeTruthy();
-    expect(screen.getByTestId('new-address')).toBeTruthy();
+    expect(screen.queryByTestId('new-address')).toBeNull();
   });
 
   it('offers no receive address until restored counter reconstruction completes', async () => {
