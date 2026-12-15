@@ -268,9 +268,22 @@ Residual risk:
   history). A stale backup or maliciously incomplete indexer can therefore
   understate the restored usage floor. This is a bounded-signing budget and
   stale-backup risk, not evidence that the current SLH-DSA primitive reuses a
-  stateful one-time key. Release UX must retain restored-floor and
-  concurrent-instance warnings; a stronger multi-source/authenticated restore
-  design requires protocol/product work.
+  stateful one-time key. SLH-DSA is stateless: a signature's leaf comes from
+  the message and the secret key, never from the counter, which only stops a
+  key at `2^30` signatures (about 20 years of continuous signing at 0.6 s
+  each). An understated floor therefore matters only near that limit, and
+  the release UX treats it so: the restore flow explains once that the count
+  is rebuilt from chain history, and offers moving the funds to a new wallet
+  (also reachable later from the wallet's menu in the account switcher, once
+  the wallet can sign); a seed-only restored wallet gets no home-screen
+  warning and no per-signature confirmation. The concurrent-use notice
+  (activity found beyond the restored addresses, possibly another copy of the
+  phrase) stays: on the restore report and again beside the offer to move
+  the funds, and, for a hint a later scan latches, in the Receive screen's
+  notice for that wallet. A migrating wallet keeps its confirmed challenge on every
+  signature, since it authorises only reviewed migration plans, and an
+  archived wallet signs nothing. A stronger multi-source/authenticated
+  restore design requires protocol/product work.
 - a lying or buggy indexer can also overstate the floor of an address whose
   history is too long to enumerate, since that floor is read from the
   address statistics. No path lowers a floor, so one near the 2^30 budget
@@ -965,6 +978,60 @@ Residual risk:
 - network endpoints learn queried wallet addresses. This review does not claim
   network-level privacy.
 
+### Latest-version document
+
+Once a day the background fetches `https://qbit.org/wallet/version.json`
+(`LatestVersionService` in `@qbit/wallet-background`) to offer an update on
+the home screen.
+
+Trust: whoever controls that answer, a compromised qbit.org included, can
+show or hide the update banner and the About and Settings update marks, and
+choose the version number they name. Nothing else: the page those marks open
+is the Chrome Web Store listing, a bundled URL on an origin qbit.org does not
+control, not a page qbit.org serves.
+
+Controls and evidence:
+
+- the request is a plain GET with no query, no header of the wallet's own,
+  no credentials and no referrer, and carries nothing of the wallet. The
+  browser adds its standard headers; when the user has restricted the
+  wallet's site access so that it does not cover qbit.org, these include
+  `Origin: chrome-extension://<extension id>`, which names Qbit Wallet (the
+  same id for every Chrome Web Store installation) and, for a build loaded
+  unpacked or from a ZIP, an id derived from its folder (see
+  `docs/privacy.md`, "Latest-version check");
+- the answer selects a version string only: the document must be JSON with
+  `schema` 1 and an `x.y.z` version whose parts are at most 65535, and is
+  otherwise no answer; the banner's words and its link are bundled, and no
+  text or URL from the document is shown or opened. The link
+  (`CHROME_WEB_STORE_LISTING_URL`) opens Qbit Wallet's Chrome Web Store
+  listing, on chromewebstore.google.com;
+- redirects are refused, the body is read up to 4 KB, and one 10-second
+  deadline covers the headers and the body;
+- nothing else depends on it: keys, signing, approvals, network selection
+  and stored wallet data never read it; it writes only its own record in the
+  preferences; and
+- unit tests cover every refused answer, the deadline and the body cap, and
+  the package policy pins the CSP entry.
+
+Residual risk:
+
+- a hostile answer can announce a version that does not exist, and can
+  hide a real release. Closing the banner hides one version only, so
+  whoever controls the document can name a different version each day and
+  bring the banner back every day, and a sequence such as A, then B, then A
+  shows again a version the user already closed. The About screen's update
+  link and the Settings mark cannot be closed at all; they stay while the
+  announced version is newer than the installed one. What bounds this: the
+  banner is one neutral line with a bundled text, Update and the About link
+  open the bundled Chrome Web Store listing, where the browser's store
+  decides what is installed, and nothing else in the wallet follows from
+  the answer.
+- qbit.org's operator learns the IP address, the browser's standard headers
+  and the daily timing of each installation that runs, and, where the
+  wallet's site access does not cover qbit.org, the extension's id: a
+  per-installation one for a build loaded unpacked or from a ZIP.
+
 ## Dependencies and build infrastructure
 
 Threats:
@@ -1014,7 +1081,7 @@ Reviewed Chrome MV3 boundary:
 | Content scripts | all-origin provider bridge in every frame (`all_frames: true`), each frame bound to its own origin |
 | Web-accessible resources | packaged `pageProvider.js`; `phishing-warning.html` under a per-session dynamic URL only |
 | External connection | absent |
-| CSP | self scripts plus `wasm-unsafe-eval`; `object-src 'none'`; exact connect allowlist |
+| CSP | self scripts plus `wasm-unsafe-eval`; `object-src 'none'`; exact connect allowlist: the two qbit indexers, `https://qbit.org` for the latest-version document, and the loopback regtest origin |
 | Remote/dynamic code | no remote JavaScript; packaged page-provider injection and bundled WASM only |
 | Production source maps | disabled and package-forbidden |
 | Package policy | sorted safe paths, no duplicates, required bundles/WASM, no secrets/tests/sources/maps, per-entry and whole-ZIP hashes |

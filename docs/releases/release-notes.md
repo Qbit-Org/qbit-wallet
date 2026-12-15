@@ -7,6 +7,26 @@ repository.
 
 ## 1.0.14
 
+### Updates
+
+- When a newer release of Qbit Wallet is out, the home screen says so in one
+  line, "Qbit Wallet x.y.z is available", with an Update link to Qbit
+  Wallet's Chrome Web Store listing and a close button. Closed in one
+  wallet window, it closes in every open one, stays hidden for that version
+  and shows again for any other version announced;
+  the About screen's "New Update Available" link, which also opens the store
+  listing, and the Settings tab's "New version!" mark stay until the update
+  is installed, and all three go once the browser has updated the
+  extension. To learn the latest release, the wallet fetches one public
+  document from qbit.org once a day, which names a version number and
+  nothing else; the request sends nothing about the wallet, its accounts or
+  its installed version, and the browser adds only its standard headers,
+  with the extension's id when the wallet's site access does not cover
+  qbit.org (see `docs/privacy.md`). The extension pages' content security
+  policy now allows `https://qbit.org` for this request; no permission is
+  added. Until qbit.org publishes the document, nothing is shown. The modal
+  update dialog, which never appeared, is removed.
+
 ### Locking and unlocking
 
 - In a window where an unlock put Home in the unlock screen's place, Back
@@ -17,6 +37,42 @@ repository.
   in a new entry after it; the screens it shows are the same. After an
   unlock that returns to the send form or to a send plan's screen, Back is
   unchanged.
+
+### Restoring a wallet and recovery
+
+- A wallet restored from a seed phrase is no longer treated as one that
+  needs attention (#271). Qbit signatures do not depend on the wallet's
+  signature count, which only stops a key at 2^30 signatures, so a count
+  rebuilt from the blockchain after a restore makes no difference in normal
+  use. The restore report now states what was restored, and a new page
+  after it, "About restored wallets", explains the rebuilt count once and
+  offers "Move funds to a new wallet". The home screen's warning card, with
+  its checkbox and its dismiss button, is removed, and so is the extra
+  confirmation on each send, send plan, consolidation and website approval
+  from a restored wallet.
+- After a restore, the header's Back is unavailable on the restore report
+  and the step tabs stay locked, since the wallet already exists and the
+  seed form would run the restore again. On "About restored wallets", Back
+  returns to the report.
+- When a restore finds activity beyond the restored addresses, a notice on
+  the report and on the new page says that another copy of the phrase may
+  be in use. It is shown for the wallet just restored only; before, a
+  wallet restored later could show an earlier wallet's warning.
+- "Move Funds to a New Wallet" is in the wallet's menu in the account
+  switcher once the restore's signature scan has completed. Until then
+  moving funds is unavailable, and the migration screen says why before it
+  shows a new seed phrase.
+- A wallet that is moving its funds confirms its fund movements once, on
+  the migration's review screen, as before. Where one of its signing
+  requests has an approval screen of its own, as a consolidation does, the
+  confirmation there now reads "Recovery status: moving funds to the new
+  wallet" in its status line, and "I reviewed this exact request." beside
+  its checkbox (#272).
+- The "Recovered" tag beside a wallet's name, on the home screen and in the
+  account switcher, is removed (#271). The other tags are unchanged.
+- The Receive screen shows one line about the rebuilt count in place of
+  three, and the migration flow says "new wallet" where it said "fresh
+  wallet".
 
 ### Repository and release
 

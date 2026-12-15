@@ -89,8 +89,29 @@ export interface BasePreferenceStore {
    * existed.
    */
   walletId?: string
+  /**
+   * The daily check for the latest released extension version
+   * (LatestVersionService in @qbit/wallet-background), so that a restarted
+   * background does not ask again early: when it last sent its request, the
+   * requests that failed since its last answer, and that answer. Absent in a
+   * new store, in one saved before it existed, and after a reset;
+   * validateAndFixStore drops a value this version cannot read.
+   */
+  latestVersionCheck?: LatestVersionCheckRecord
 
   enableRBF: boolean
+}
+
+/** What the latest-version check keeps (`latestVersionCheck`). */
+export interface LatestVersionCheckRecord {
+  /** When the last request was sent, in milliseconds since the epoch. */
+  attemptedAt: number
+  /** The requests that failed since the last answer, or since the first request. */
+  failures: number
+  /** The latest release (`x.y.z`) named by the last answer, absent before any answer. */
+  version?: string
+  /** When that answer arrived, in milliseconds since the epoch; present with `version` only. */
+  answeredAt?: number
 }
 
 /** An account whose send plans a wallet removal ends: a Qbit network and the address on it. */

@@ -95,14 +95,14 @@ describe('AccountSelect', () => {
 
   // Which element holds what; where the lines fall is layout, which the e2e scenario checks.
   it('shows the tags after the wallet name on the first line, and the account name alone on the next', () => {
-    vi.mocked(useCurrentKeyring).mockReturnValue(keyring({ qbitRecovery: recovery('seed-only-restored') }));
+    vi.mocked(useCurrentKeyring).mockReturnValue(keyring({ qbitRecovery: recovery('migrated') }));
     render(<AccountSelect />);
 
     const walletName = screen.getByTestId('account-select-wallet-name');
     const walletLine = walletName.parentElement;
     expect(Array.from(walletLine?.children ?? [])).toEqual([
       walletName,
-      screen.getByTestId('account-select-tag-recovered')
+      screen.getByTestId('account-select-tag-archived')
     ]);
     const accountName = screen.getByTestId('account-select-account-name');
     expect(walletLine?.nextElementSibling).toBe(accountName);
@@ -183,20 +183,29 @@ describe('AccountSelect', () => {
     const { rerender } = render(<AccountSelect recoveryState={recovery('migrated')} />);
 
     expect(screen.getByTestId('account-select-tag-archived').textContent).toBe('wallet_tag_archived');
-    expect(screen.queryByTestId('account-select-tag-recovered')).toBeNull();
+    expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(1);
 
-    rerender(<AccountSelect recoveryState={recovery('migrating')} />);
-    expect(screen.getByTestId('account-select-tag-recovered').textContent).toBe('wallet_tag_recovered');
-
+    // And the other way: a snapshot that says archived does not outlive a fresher state.
+    vi.mocked(useCurrentKeyring).mockReturnValue(keyring({ qbitRecovery: recovery('migrated') }));
     rerender(<AccountSelect recoveryState={recovery('clean')} />);
     expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(0);
   });
 
   it('falls back to the snapshot when no fresh state was given', () => {
-    vi.mocked(useCurrentKeyring).mockReturnValue(keyring({ qbitRecovery: recovery('seed-only-restored') }));
+    vi.mocked(useCurrentKeyring).mockReturnValue(keyring({ qbitRecovery: recovery('migrated') }));
     render(<AccountSelect />);
 
-    expect(screen.getByTestId('account-select-tag-recovered')).toBeTruthy();
+    expect(screen.getByTestId('account-select-tag-archived')).toBeTruthy();
+  });
+
+  it.each(['seed-only-restored', 'migrating'] as const)('gives a %s wallet no tag', (status) => {
+    vi.mocked(useCurrentKeyring).mockReturnValue(keyring({ qbitRecovery: recovery(status) }));
+    const { rerender } = render(<AccountSelect />);
+    expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(0);
+
+    vi.mocked(useCurrentKeyring).mockReturnValue(keyring({ qbitRecovery: recovery('clean') }));
+    rerender(<AccountSelect recoveryState={recovery(status)} />);
+    expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(0);
   });
 
   it.each([

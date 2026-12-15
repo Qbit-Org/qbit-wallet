@@ -1,4 +1,3 @@
-import compareVersions from 'compare-versions'
 import { useCallback } from 'react'
 
 import { CHAINS_MAP, PlatformEnv, ThemeMode, getExplorerUrl } from '@qbit/wallet-shared'
@@ -59,55 +58,51 @@ export function useWalletConfig() {
   return accountsState.walletConfig
 }
 
+/**
+ * The update the wallet can offer. `newVersion` (and `latestVersion`, the
+ * same) is the latest release qbit.org announced when the background found
+ * it newer than the version installed now, and '' otherwise: no answer yet,
+ * the same or an older version, or an installed version that is not
+ * `x.y.z`. `skipped` hides the home screen's update banner: there is no
+ * update, or the user closed the banner for exactly that version
+ * (`skippedVersion`). Any other version newer than the installed one shows it
+ * again, a lower one too, so closing a version announced by mistake does not
+ * hide the corrected one. The About screen's pill and the Settings tab's
+ * badge go by `latestVersion` alone.
+ */
 export function useVersionInfo() {
-  const accountsState = useSettingsState()
-  const walletConfig = accountsState.walletConfig
-  const newVersion = walletConfig.version
-  const skippedVersion = accountsState.skippedVersion
+  const settings = useSettingsState()
+  const status = settings.latestVersionStatus
   const currentVesion = PlatformEnv.VERSION
-  let skipped = false
-  let latestVersion = ''
-  // skip if new version is empty
-  if (!newVersion) {
-    skipped = true
-  }
-
-  // skip if skipped
-  if (newVersion == skippedVersion) {
-    skipped = true
-  }
-
-  // skip if current version is greater or equal to new version
-  if (currentVesion && newVersion) {
-    if (compareVersions(currentVesion, newVersion) >= 0) {
-      skipped = true
-    } else {
-      latestVersion = newVersion
-    }
-  }
-
-  // skip if current version is 0.0.0
-  if (currentVesion === '0.0.0') {
-    skipped = true
-  }
+  const newVersion =
+    status?.updateAvailable === true && typeof status.latestVersion === 'string'
+      ? status.latestVersion
+      : ''
+  const dismissed = newVersion !== '' && settings.skippedVersion === newVersion
   return {
     currentVesion,
     newVersion,
-    latestVersion,
-    skipped,
-    downloadUrl: '',
-    isNewest: false,
+    latestVersion: newVersion,
+    skipped: newVersion === '' || dismissed,
   }
 }
 
+/**
+ * Close the update banner for `version`: the page hides it at once, and the
+ * background keeps the version (`skippedVersion`) for the next pages.
+ */
 export function useSkipVersionCallback() {
   const wallet = useWallet()
   const dispatch = useAppDispatch()
-  return useCallback((version: string) => {
-    wallet.setSkippedVersion(version).then(v => {
+  return useCallback(
+    (version: string) => {
       dispatch((settingsActions as any).updateSettings({ skippedVersion: version }))
-    })
-  }, [])
+      wallet.setSkippedVersion(version).catch((error: unknown) => {
+        console.warn('[Settings] the closed update banner could not be saved', error)
+      })
+    },
+    [dispatch, wallet]
+  )
 }
 
 export function useAutoLockTimeId() {

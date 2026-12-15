@@ -20,6 +20,7 @@ import {
   DeriveAccountResult,
   DummyTxType,
   FeeSummary,
+  LatestVersionStatus,
   LocalPsbtBatchReview,
   LocalPsbtSummary,
   QbitFeeBumpEligibility,
@@ -32,6 +33,7 @@ import {
   QbitRestoreFloorScanSummary,
   QbitReceiveState,
   QbitRestoreReport,
+  QbitRestoredKeyringIdentity,
   QbitSendBroadcastClaim,
   QbitSendPlanPrepareParams,
   QbitSendPlanPrepareResult,
@@ -271,11 +273,13 @@ export interface WalletController {
 
   getQbitRestoreFloorsPending(): Promise<boolean>
 
-  getQbitConcurrentInstanceHint(): Promise<boolean>
+  /**
+   * The persisted two-live-wallet hint: with a restored wallet's identity,
+   * that wallet's own; without, whether any Qbit wallet latched one.
+   */
+  getQbitConcurrentInstanceHint(restored?: QbitRestoredKeyringIdentity): Promise<boolean>
 
   getQbitRecoveryState(keyringIndex?: number, anchorPubkey?: string): Promise<QbitRecoveryState>
-  acknowledgeQbitRecoveryRisk(keyringIndex: number, anchorPubkey?: string): Promise<QbitRecoveryState>
-  dismissQbitRecoveryWarning(keyringIndex: number, anchorPubkey?: string): Promise<QbitRecoveryState>
   confirmQbitRestoredFloorSigning(challengeId: string): Promise<void>
   releaseQbitRestoredFloorSigningChallenges(challengeIds: string[]): Promise<void>
   createQbitRecoveryMigrationWallet(data: {
@@ -478,6 +482,7 @@ export interface WalletController {
 
   getSkippedVersion(): Promise<string>
   setSkippedVersion(version: string): Promise<void>
+  getLatestVersionStatus(): Promise<LatestVersionStatus>
 
   checkWebsite(website: string): Promise<WebsiteSafetyResult>
 

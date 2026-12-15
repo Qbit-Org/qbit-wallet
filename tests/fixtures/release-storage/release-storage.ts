@@ -207,6 +207,24 @@ export interface ReleaseStorage {
   wallet: ReleaseWallet
 }
 
+/**
+ * The version a release's chrome.storage.local (`storage`) holds as the
+ * answer of its latest-version check (the `latestVersionCheck` preference,
+ * from 1.0.14), if any. A fixture never holds one: a capture runs with
+ * qbit.org unresolvable, so the check gets no answer, and an answer would be
+ * a fixed version that a later build's version could cross in the upgrade
+ * scenario. The capture refuses to write one, and the preference service's
+ * tests fail for a fixture that holds one.
+ */
+export function answeredLatestVersionCheck(storage: Record<string, unknown>): string | undefined {
+  const preference = storage['preference']
+  if (typeof preference !== 'object' || preference === null) return undefined
+  const check = (preference as Record<string, unknown>)['latestVersionCheck']
+  if (typeof check !== 'object' || check === null) return undefined
+  const version = (check as Record<string, unknown>)['version']
+  return version === undefined ? undefined : String(version)
+}
+
 const readJson = (release: Release, name: string) =>
   JSON.parse(readFileSync(join(__dirname, release, name), 'utf8'))
 

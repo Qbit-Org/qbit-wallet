@@ -6,11 +6,13 @@ import type {
   ConsoleMessage,
   Page,
   Request,
+  Response,
   TestInfo,
   Worker,
 } from '@playwright/test'
 
 import type { ExtensionSession } from './extension-session'
+import { LATEST_VERSION_URL } from './qbit-org-unresolvable'
 import { repositoryRoot } from './paths'
 import type { RegtestController } from './regtest'
 
@@ -45,7 +47,9 @@ interface NetworkLogEntry {
 }
 
 interface AllowedEndpoint {
-  kind: 'chain' | 'fixture'
+  // An unresolvable endpoint is one exact URL the browser asks for and
+  // cannot reach; the others allow everything under their prefix.
+  kind: 'chain' | 'fixture' | 'unresolvable'
   prefix: string
   source: string
   url: URL
@@ -55,6 +59,8 @@ export interface NetworkAuditViolation {
   method: string
   resourceType: string
   url: string
+  /** Why an allowed request still counts: it was answered where nothing may answer. */
+  reason?: string
 }
 
 export interface PqcSignMetric {
@@ -80,6 +86,13 @@ export class NetworkAudit {
       .map(value => value.trim())
       .filter(Boolean)
       .forEach(endpoint => this.allowEndpoint(endpoint, 'chain', 'environment'))
+    // The wallet's latest-version check: every ExtensionSession makes qbit.org
+    // unresolvable, so the attempt fails in the browser and reaches nothing.
+    this.allowEndpoint(
+      LATEST_VERSION_URL,
+      'unresolvable',
+      'latest-version check, qbit.org unresolvable'
+    )
   }
 
   get violations(): readonly NetworkAuditViolation[] {
@@ -105,13 +118,40 @@ export class NetworkAudit {
     if (url.protocol !== 'http:' && url.protocol !== 'https:') return
     if (
       !UNSUPPORTED_WALLET_API_PATH_SEGMENT.test(url.pathname) &&
-      this.allowedEndpoints.some(endpoint => this.matches(endpoint.url, url))
+      this.allowedEndpoints.some(endpoint =>
+        endpoint.kind === 'unresolvable'
+          ? url.href === endpoint.url.href
+          : this.matches(endpoint.url, url)
+      )
     )
       return
     this.violationsValue.push({
       method: request.method(),
       resourceType: request.resourceType(),
       url: url.href,
+    })
+  }
+
+  /**
+   * An unresolvable endpoint is allowed only as an attempt that fails: a
+   * response for it, of any status, means its host resolved, and so a
+   * scenario could have read the live latest-version document, which no G3
+   * scenario may see (docs/ci-docs-only.md).
+   */
+  inspectResponse(response: Response): void {
+    const request = response.request()
+    const url = new URL(request.url())
+    if (
+      !this.allowedEndpoints.some(
+        endpoint => endpoint.kind === 'unresolvable' && url.href === endpoint.url.href
+      )
+    )
+      return
+    this.violationsValue.push({
+      method: request.method(),
+      resourceType: request.resourceType(),
+      url: url.href,
+      reason: `answered with HTTP ${response.status()}, so its host resolved`,
     })
   }
 
@@ -189,6 +229,7 @@ export class E2eDiagnostics {
     context.on('request', request => this.recordRequest(request))
     context.on('requestfinished', request => void this.finishRequest(request))
     context.on('requestfailed', request => this.failRequest(request))
+    context.on('response', response => this.networkAudit.inspectResponse(response))
     context.pages().forEach(page => this.observePage(page))
     context.serviceWorkers().forEach(worker => this.observeWorker(worker))
   }
@@ -240,7 +281,10 @@ export class E2eDiagnostics {
 
     if (auditFailed) {
       const summary = this.networkAudit.violations
-        .map(violation => `${violation.method} ${violation.url}`)
+        .map(
+          violation =>
+            `${violation.method} ${violation.url}${violation.reason ? ` (${violation.reason})` : ''}`
+        )
         .join('\n')
       throw new Error(`network audit rejected unconfigured browser request(s):\n${summary}`)
     }

@@ -125,6 +125,7 @@ import {
   type QbitBroadcastStatusCheck,
   type QbitRestoreFloorSource,
   type QbitRestoreFloorSourceRecord,
+  type QbitRestoredKeyringIdentity,
   type QbitSendPlanPrepareParams,
   type QbitSendPlanPrepareResult,
   type QbitSendPlanStartResult,
@@ -354,7 +355,10 @@ import regtestAccessService, {
 } from '../services/regtestAccess'
 import type { RegtestFetch } from '../utils/regtest-service-verification'
 import type { RegtestAccessStatus } from '@qbit/wallet-shared'
+import { NO_LATEST_VERSION, type LatestVersionStatus } from '@qbit/wallet-shared'
 import { ContactBookItem } from '../services/contactBook'
+// By module path too, so services mocks are unaffected.
+import { LatestVersionService, type LatestVersionServiceConfig } from '../services/latestVersion'
 import {
   QBIT_PROVIDER_SIGNING,
   QBIT_WALLET_SEND_CLAIM_ORIGIN,
@@ -484,6 +488,11 @@ export interface WalletControllerOptions {
    * global one by default.
    */
   qbitSendPlanTimers?: QbitSendPlanTimers
+  /**
+   * The request, the timers and the jitter of the latest-version check
+   * (startLatestVersionChecks); the global ones by default.
+   */
+  latestVersionCheck?: Pick<LatestVersionServiceConfig, 'fetch' | 'timers' | 'random'>
 }
 
 type QbitReceiveIntentLedger = {
@@ -1594,6 +1603,7 @@ export class WalletController extends BaseController {
   constructor(options: WalletControllerOptions = {}) {
     super()
     this.now = options.now ?? Date.now
+    this.latestVersionCheckOptions = options.latestVersionCheck ?? {}
     this.qbitSendPlanTimers = options.qbitSendPlanTimers ?? {
       setTimeout: (callback, ms): unknown => setTimeout(callback, ms),
       clearTimeout: (handle): void => clearTimeout(handle as ReturnType<typeof setTimeout>),
@@ -1612,6 +1622,13 @@ export class WalletController extends BaseController {
 
   /** The send plans of every account (#188); see `QbitSendPlanEngine`. */
   private readonly qbitSendPlans: QbitSendPlanEngine
+
+  /** See WalletControllerOptions.latestVersionCheck. */
+  private readonly latestVersionCheckOptions: NonNullable<
+    WalletControllerOptions['latestVersionCheck']
+  >
+  /** The latest-version check, once startLatestVersionChecks has started it. */
+  private latestVersionCheck: LatestVersionService | undefined
 
   private backgroundInited = false
   private backgroundStartupFailure: 'stored-settings-unreadable' | 'unknown' | undefined
@@ -4629,7 +4646,18 @@ export class WalletController extends BaseController {
       : candidates.filter(candidate => candidate !== ChainType.QBIT_REGTEST)
   }
 
-  private performQbitRestoreFloorScan = async (options?: { lookahead?: number }) => {
+  /**
+   * Scans every keyring still waiting for its floors. `ownScanOf`, a
+   * wallet's anchor pubkey, makes the summary's concurrent-use fields that
+   * wallet's alone (a restore reports on the wallet it added, not on other
+   * wallets still pending); the counts and floor sources stay those of every
+   * scanned keyring. By anchor, not by object: a lock and unlock during the
+   * restore replaces the keyring objects.
+   */
+  private performQbitRestoreFloorScan = async (
+    options?: { lookahead?: number },
+    ownScanOf?: string
+  ) => {
     const chainType = this.getChainType()
     const qbitNetwork = chainTypeToQbitNetworkName(chainType)
     const networks = (await this.resolveQbitRestoreFloorScanChainTypes(chainType)).map(
@@ -4654,6 +4682,7 @@ export class WalletController extends BaseController {
       gapIndexesWithActivity: number[]
       possibleConcurrentInstance: boolean
     }[] = []
+    const scannedAnchors: string[] = []
     const failures: unknown[] = []
     for (const keyring of pendingKeyrings) {
       const [firstAccount] = await keyring.getAccounts()
@@ -4666,6 +4695,7 @@ export class WalletController extends BaseController {
             options?.lookahead === undefined ? undefined : { lookahead: options.lookahead }
           )
         )
+        scannedAnchors.push(firstAccount.toLowerCase())
       } catch (error) {
         // Isolate per-keyring failures so one unreachable history cannot keep
         // every other pending keyring sign-locked; the failed keyring's gate
@@ -4681,6 +4711,11 @@ export class WalletController extends BaseController {
     }
 
     const floors = scans.flatMap(scan => scan.floors)
+    const ownAnchor = ownScanOf?.toLowerCase()
+    const concurrencyScans =
+      ownAnchor !== undefined
+        ? scans.filter((_scan, index) => scannedAnchors[index] === ownAnchor)
+        : scans
     return {
       network: qbitNetwork,
       keyringsScanned: scans.length,
@@ -4689,8 +4724,10 @@ export class WalletController extends BaseController {
       restoredFloorCount: floors.filter(floor => floor.counterProvenance === 'restored-floor')
         .length,
       floorSources: scans.flatMap(scan => scan.floorSources),
-      gapIndexesWithActivity: [...new Set(scans.flatMap(scan => scan.gapIndexesWithActivity))],
-      possibleConcurrentInstance: scans.some(scan => scan.possibleConcurrentInstance),
+      gapIndexesWithActivity: [
+        ...new Set(concurrencyScans.flatMap(scan => scan.gapIndexesWithActivity)),
+      ],
+      possibleConcurrentInstance: concurrencyScans.some(scan => scan.possibleConcurrentInstance),
     }
   }
 
@@ -4707,7 +4744,23 @@ export class WalletController extends BaseController {
    * latched even when the scan completed on a deferred (unlock/chain-switch)
    * path with no restore report open.
    */
-  getQbitConcurrentInstanceHint = async (): Promise<boolean> => {
+  getQbitConcurrentInstanceHint = async (
+    restored?: QbitRestoredKeyringIdentity
+  ): Promise<boolean> => {
+    if (restored) {
+      // That wallet's own hint: another wallet's says nothing about this
+      // phrase. A wallet no longer listed has none.
+      let index: number
+      try {
+        index = await this.resolveQbitRecoverySourceIndex(restored.index, restored.anchorPubkey)
+      } catch {
+        return false
+      }
+      const keyring = keyringService.keyrings[index]
+      return (
+        keyring?.type === KeyringType.QbitHdKeyring && keyring.pqcConcurrentInstanceHint === true
+      )
+    }
     return keyringService.keyrings.some(
       keyring =>
         keyring.type === KeyringType.QbitHdKeyring && keyring.pqcConcurrentInstanceHint === true
@@ -4772,42 +4825,6 @@ export class WalletController extends BaseController {
       anchor.address,
       chainTypeToQbitNetworkName(this.getChainType())
     )
-  }
-
-  acknowledgeQbitRecoveryRisk = async (
-    keyringIndex: number,
-    anchorPubkey?: string
-  ): Promise<QbitRecoveryState> => {
-    const keyring = await this.getQbitKeyringByIndex(
-      await this.resolveQbitRecoverySourceIndex(keyringIndex, anchorPubkey)
-    )
-    const state = await keyringService.acknowledgeQbitRecoveryRisk(
-      keyring.accounts[0]!.address,
-      chainTypeToQbitNetworkName(this.getChainType())
-    )
-    bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
-      method: BUS_METHODS.ACCOUNTS_CHANGED,
-      params: await this.getCurrentAccount(),
-    })
-    return state
-  }
-
-  dismissQbitRecoveryWarning = async (
-    keyringIndex: number,
-    anchorPubkey?: string
-  ): Promise<QbitRecoveryState> => {
-    const keyring = await this.getQbitKeyringByIndex(
-      await this.resolveQbitRecoverySourceIndex(keyringIndex, anchorPubkey)
-    )
-    const state = await keyringService.dismissQbitRecoveryWarning(
-      keyring.accounts[0]!.address,
-      chainTypeToQbitNetworkName(this.getChainType())
-    )
-    bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
-      method: BUS_METHODS.ACCOUNTS_CHANGED,
-      params: await this.getCurrentAccount(),
-    })
-    return state
   }
 
   confirmQbitRestoredFloorSigning = (challengeId: string): Promise<void> =>
@@ -6643,6 +6660,12 @@ export class WalletController extends BaseController {
     )
     const walletKeyring = this.displayedKeyringToWalletKeyring(displayedKeyring, keyringIndex)
     await this.selectKeyring(walletKeyring)
+    // The report names this wallet: the selection can change in another
+    // window while the floor scan below runs.
+    const restoredAnchorPubkey = walletKeyring.accounts[0]?.pubkey
+    const restoredKeyring = restoredAnchorPubkey
+      ? { restoredKeyring: { index: keyringIndex, anchorPubkey: restoredAnchorPubkey } }
+      : {}
 
     if (discovery.activeIndexes.length > 0) {
       // The keyring this restore added, not the last slot: another wallet
@@ -6659,7 +6682,10 @@ export class WalletController extends BaseController {
     }
 
     try {
-      const floorScan = await this.performQbitRestoreFloorScan()
+      // Its own concurrent-use fields, by the anchor the scan reads too. With
+      // no anchor (no account), none: never another wallet's.
+      const [originAnchor] = (await originKeyring.getAccounts()) || []
+      const floorScan = await this.performQbitRestoreFloorScan(undefined, originAnchor ?? '')
       if (await this.getQbitRestoreFloorsPending()) {
         // The scan resolved without lifting the gate (e.g. nothing was
         // scannable); report the restore as incomplete so the UI keeps the
@@ -6669,6 +6695,7 @@ export class WalletController extends BaseController {
           network: qbitNetwork,
           accountsRestored: accountCount,
           discovery,
+          ...restoredKeyring,
           floorsCompleted: false as const,
           floorError: 'restore floor scan did not lift the signing gate',
         }
@@ -6677,6 +6704,7 @@ export class WalletController extends BaseController {
         network: qbitNetwork,
         accountsRestored: accountCount,
         discovery,
+        ...restoredKeyring,
         floorsCompleted: true as const,
         floorScan,
       }
@@ -6686,6 +6714,7 @@ export class WalletController extends BaseController {
         network: qbitNetwork,
         accountsRestored: accountCount,
         discovery,
+        ...restoredKeyring,
         floorsCompleted: false as const,
         floorError: error instanceof Error ? error.message : String(error),
       }
@@ -13055,6 +13084,9 @@ export class WalletController extends BaseController {
       ...(type === KeyringType.QbitHdKeyring && displayedKeyring.keyring.qbitRecovery
         ? { qbitRecovery: displayedKeyring.keyring.qbitRecovery }
         : {}),
+      ...(type === KeyringType.QbitHdKeyring && displayedKeyring.keyring.qbitFloorsPending === true
+        ? { qbitFloorsPending: true as const }
+        : {}),
     }
     return keyring
   }
@@ -13998,8 +14030,60 @@ export class WalletController extends BaseController {
     return preferenceService.getSkippedVersion()
   }
 
-  setSkippedVersion = async (version: string) => {
-    return preferenceService.setSkippedVersion(version)
+  /**
+   * Start the daily check for the latest released extension version
+   * (LatestVersionService), once start-up is over; its first request goes a
+   * short while later, and nothing waits for it. `installedVersion` reads
+   * the version installed now. Its record is kept with the preferences
+   * (`latestVersionCheck`), and each change of the latest version known is
+   * sent to every wallet page (BUS_METHODS.LATEST_VERSION_CHANGED). Starting
+   * it again does nothing.
+   */
+  startLatestVersionChecks = (options: { installedVersion: () => string }): void => {
+    if (this.latestVersionCheck) return
+    const check = new LatestVersionService({
+      store: {
+        get: () => preferenceService.getLatestVersionCheck(),
+        set: async (record): Promise<void> => {
+          preferenceService.setLatestVersionCheck(record)
+          await preferenceService.persist()
+        },
+      },
+      installedVersion: options.installedVersion,
+      now: this.now,
+      logger: log,
+      ...this.latestVersionCheckOptions,
+    })
+    check.on('changed', (status): void => {
+      bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
+        method: BUS_METHODS.LATEST_VERSION_CHANGED,
+        params: status,
+      })
+    })
+    this.latestVersionCheck = check
+    check.start()
+  }
+
+  /**
+   * The latest released extension version known and whether it is newer
+   * than the version installed now (LatestVersionStatus); nothing known
+   * before the checks have started.
+   */
+  getLatestVersionStatus = async (): Promise<LatestVersionStatus> => {
+    return this.latestVersionCheck ? this.latestVersionCheck.getStatus() : { ...NO_LATEST_VERSION }
+  }
+
+  /**
+   * Keep `version` as the one the update banner was closed for, and tell
+   * every wallet page (BUS_METHODS.SKIPPED_VERSION_CHANGED), so the banner
+   * closes in each open window, not only the one it was closed in.
+   */
+  setSkippedVersion = async (version: string): Promise<void> => {
+    preferenceService.setSkippedVersion(version)
+    bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
+      method: BUS_METHODS.SKIPPED_VERSION_CHANGED,
+      params: preferenceService.getSkippedVersion(),
+    })
   }
 
   /**

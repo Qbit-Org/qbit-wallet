@@ -72,6 +72,7 @@ const READS = [
   'getChainType',
   'getLocale',
   'getSkippedVersion',
+  'getLatestVersionStatus',
   'getAutoLockTimeId',
   'getDeveloperMode',
   'hasVault',
@@ -87,6 +88,7 @@ function background() {
     getChainType: vi.fn(async () => ChainType.QBIT_REGTEST),
     getLocale: vi.fn(async () => 'fr'),
     getSkippedVersion: vi.fn(async () => '1.0.8'),
+    getLatestVersionStatus: vi.fn(async () => ({ latestVersion: '1.0.9', updateAvailable: true })),
     getAutoLockTimeId: vi.fn(async () => 3),
     getDeveloperMode: vi.fn(async () => true),
     hasVault: vi.fn(async () => true),
@@ -187,6 +189,7 @@ describe('a page starting', () => {
       chainType: ChainType.QBIT_REGTEST,
       locale: 'fr',
       skippedVersion: '1.0.8',
+      latestVersionStatus: { latestVersion: '1.0.9', updateAvailable: true },
       autoLockTimeId: 3,
       developerMode: true
     });

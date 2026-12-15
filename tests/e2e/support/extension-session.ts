@@ -11,6 +11,7 @@ import {
 } from '@playwright/test'
 
 import { extensionDist } from './paths'
+import { withQbitOrgUnresolvable } from './qbit-org-unresolvable'
 
 interface ExtensionContextObserver {
   observeContext(context: BrowserContext): void
@@ -68,13 +69,15 @@ export class ExtensionSession {
       locale: 'en-US',
       timezoneId: 'America/New_York',
       viewport: { width: 420, height: 860 },
-      args: [
+      // qbit.org never resolves, whatever rules the launcher adds: the
+      // wallet's latest-version check gets no answer.
+      args: withQbitOrgUnresolvable([
         `--disable-extensions-except=${extensionDist}`,
         `--load-extension=${extensionDist}`,
         '--no-default-browser-check',
         '--no-first-run',
         ...(this.options.browserArgs ?? []),
-      ],
+      ]),
     })
     this.contextValue = context
     try {

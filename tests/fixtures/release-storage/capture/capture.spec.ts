@@ -7,8 +7,14 @@ import { chromium, expect, test, type BrowserContext, type Page } from '@playwri
 
 import { ApprovalsPage, OnboardingPage, SendPage, WalletHomePage } from '../../../e2e/pages'
 import { DappServer } from '../../../e2e/support/dapp-server'
+import { withQbitOrgUnresolvable } from '../../../e2e/support/qbit-org-unresolvable'
 import { FIXED_MNEMONIC } from '../../../e2e/support/wallet-setup'
-import { CAPTURE_SEND_AMOUNT, releaseSavedUi, savedDetailField } from '../release-storage'
+import {
+  CAPTURE_SEND_AMOUNT,
+  answeredLatestVersionCheck,
+  releaseSavedUi,
+  savedDetailField,
+} from '../release-storage'
 
 /**
  * Drives one released build through the setup the README describes and
@@ -114,15 +120,16 @@ async function launch(): Promise<{ context: BrowserContext; extensionId: string 
     locale: 'en-US',
     timezoneId: 'America/New_York',
     viewport: { width: 420, height: 860 },
-    args: [
+    args: withQbitOrgUnresolvable([
       `--disable-extensions-except=${EXTENSION_DIR}`,
       `--load-extension=${EXTENSION_DIR}`,
       '--no-default-browser-check',
       '--no-first-run',
       // Offline but for the loopback dApp: no explorer learns these wallets,
-      // and nothing in the run depends on a public service.
+      // and nothing in the run depends on a public service. qbit.org is
+      // unresolvable in every case (withQbitOrgUnresolvable).
       '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1',
-    ],
+    ]),
   })
   const worker =
     context.serviceWorkers().find(candidate => EXTENSION_WORKER_URL.test(candidate.url())) ??
@@ -408,6 +415,15 @@ test('captures the storage a released build writes', async () => {
       return entries
     })
     const storageDump = await page.evaluate(() => chrome.storage.local.get(null))
+    // A release from 1.0.14 on stores its latest-version check. One that got
+    // an answer reached qbit.org, and its version would be a fixed one in a
+    // fixture the upgrade scenario seeds, which a version bump could cross:
+    // refused, rather than stripped, so that the fixture stays what the
+    // release stored and the leak shows.
+    expect(
+      answeredLatestVersionCheck(storageDump),
+      'the capture reached qbit.org: its latest-version check holds an answer'
+    ).toBeUndefined()
     const userAgent = await page.evaluate(() => navigator.userAgent)
 
     // What this build saved of its ui state: the whole state with the send
