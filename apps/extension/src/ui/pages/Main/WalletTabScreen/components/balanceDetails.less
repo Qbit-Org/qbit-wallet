@@ -1,0 +1,27 @@
+.balance-details-slide {
+  display: grid;
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows 240ms ease, visibility 0s 240ms;
+
+  &[data-expanded='true'] {
+    grid-template-rows: 1fr;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  &[data-expanded='false'] {
+    pointer-events: none;
+  }
+}
+
+.balance-details-slide-content {
+  min-height: 0;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balance-details-slide {
+    transition: none;
+  }
+}

@@ -204,6 +204,30 @@ describe('BalanceCard', () => {
     expect(screen.queryByTestId('balance-split-unknown-note')).toBeNull();
   });
 
+  it('keeps details during the closing slide and cancels removal when reopened', () => {
+    vi.useFakeTimers();
+    try {
+      const logic = renderCard({ isDetailExpanded: true });
+      const setExpanded = (isDetailExpanded: boolean) => {
+        vi.mocked(useBalanceCardLogic).mockReturnValue({ ...logic, isDetailExpanded });
+        lastView!.rerender(<BalanceCard />);
+      };
+      setExpanded(false);
+      expect(screen.getByTestId('balance-available-line')).toBeTruthy();
+      expect(card().querySelector('.balance-details-slide')?.getAttribute('aria-hidden')).toBe('true');
+      act(() => vi.advanceTimersByTime(120));
+      setExpanded(true);
+      act(() => vi.advanceTimersByTime(240));
+      expect(screen.getByTestId('balance-available-line')).toBeTruthy();
+      setExpanded(false);
+      act(() => vi.advanceTimersByTime(240));
+      expect(screen.queryByTestId('balance-available-line')).toBeNull();
+    } finally {
+      cleanup();
+      vi.useRealTimers();
+    }
+  });
+
   it('labels the balance visibility toggle and the refresh control', () => {
     renderCard({ isBalanceHidden: false });
     expect(screen.getByTestId('tooltip:hide_balance').contains(screen.getByTestId('balance-visibility-toggle'))).toBe(

@@ -1,3 +1,5 @@
+import { useEffect, useState } from 'react';
+
 import { Column, Icon, Row, Text, Tooltip } from '@/ui/components';
 import { BulletedTip } from '@/ui/components/Tooltip/BulletedTip';
 import { ColorTypes, colors } from '@/ui/theme/colors';
@@ -16,6 +18,7 @@ import { BalanceLineLoader } from './BalanceLineLoader';
 import { BalanceRefreshControl } from './BalanceRefreshControl';
 import { BalanceStatusText } from './BalanceStatusText';
 import { QbitDisplay } from './QbitDisplay';
+import './balanceDetails.less';
 
 export function BalanceCard() {
   const {
@@ -55,6 +58,22 @@ export function BalanceCard() {
 
   // Quiet keeps the balance on paper; unavailable data uses the muted surface.
   const nothingShown = status.kind === 'failed-empty';
+  const detailsExpanded = isDetailExpanded && !nothingShown;
+  const [detailsMounted, setDetailsMounted] = useState(detailsExpanded);
+  useEffect(() => {
+    if (detailsExpanded) {
+      setDetailsMounted(true);
+      return;
+    }
+    if (!detailsMounted) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+      setDetailsMounted(false);
+      return;
+    }
+    // Keep the content through the closing slide; cancel removal if reopened.
+    const timeout = window.setTimeout(() => setDetailsMounted(false), 240);
+    return () => window.clearTimeout(timeout);
+  }, [detailsExpanded, detailsMounted]);
   const cardBackground = nothingShown ? colors.surfaceMuted : colors.surface;
   const onCard: ColorTypes = nothingShown ? 'textDim' : 'text';
   const failing = status.kind === 'failed' || status.kind === 'failed-empty';
@@ -104,7 +123,7 @@ export function BalanceCard() {
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: spacingGap.md,
+        gap: 0,
         backgroundColor: cardBackground,
         borderRadius: 14,
         border: `1px solid ${colors.border}`,
@@ -233,72 +252,81 @@ export function BalanceCard() {
         ) : null}
       </Column>
 
-      {isDetailExpanded && !nothingShown && (
-        <Column
-          gap={'sm'}
-          style={{
-            alignSelf: 'stretch',
-            boxSizing: 'border-box',
-            padding: '16px 0 4px',
-            backgroundColor: 'transparent',
-            borderTop: `1px solid ${colors.border}`,
-            borderRadius: 12
-          }}
-        >
-          <Row justifyBetween itemsCenter>
-            <Column style={{ flex: 1, alignItems: 'center', minWidth: 0 }} gap={'zero'}>
-              <Row>
-                <Text color={'textDim'} size="xs" text={t('available')} style={{ fontWeight: 500 }}></Text>
-                <Row style={{ height: 20 }} />
-              </Row>
-              {splitLine(availableAmount, 'available')}
-            </Column>
-
-            <div
+      <div
+        className="balance-details-slide"
+        data-expanded={detailsExpanded ? 'true' : 'false'}
+        aria-hidden={!detailsExpanded}
+      >
+        <div className="balance-details-slide-content">
+          {(detailsExpanded || detailsMounted) && (
+            <Column
+              gap={'sm'}
               style={{
-                width: 1,
-                borderWidth: 1,
-                height: '100%',
-                borderColor: colors.border,
-                marginRight: 5
+                alignSelf: 'stretch',
+                boxSizing: 'border-box',
+                marginTop: spacingGap.md,
+                padding: '16px 0 4px',
+                backgroundColor: 'transparent',
+                borderTop: `1px solid ${colors.border}`,
+                borderRadius: 12
               }}
-            />
+            >
+              <Row justifyBetween itemsCenter>
+                <Column style={{ flex: 1, alignItems: 'center', minWidth: 0 }} gap={'zero'}>
+                  <Row>
+                    <Text color={'textDim'} size="xs" text={t('available')} style={{ fontWeight: 500 }}></Text>
+                    <Row style={{ height: 20 }} />
+                  </Row>
+                  {splitLine(availableAmount, 'available')}
+                </Column>
 
-            <Column style={{ flex: 1, alignItems: 'center', minWidth: 0 }} gap={'zero'}>
-              <Row itemsCenter gap="sm" style={{ minHeight: 20 }}>
-                <Text color={'textDim'} size="xs" text={t('unavailable')} style={{ fontWeight: 500 }}></Text>
-                {/* The tooltip explains a measured Unavailable; an unknown one has none. */}
-                {split.kind === 'known' ? (
-                  <Tooltip
-                    title={<BulletedTip text={unavailableTipText} />}
-                    overlayStyle={{
-                      fontSize: fontSizes.xs
-                    }}
-                  >
-                    <Icon icon="circle-question" color={'textDim'} size={14} />
-                  </Tooltip>
-                ) : null}
+                <div
+                  style={{
+                    width: 1,
+                    borderWidth: 1,
+                    height: '100%',
+                    borderColor: colors.border,
+                    marginRight: 5
+                  }}
+                />
+
+                <Column style={{ flex: 1, alignItems: 'center', minWidth: 0 }} gap={'zero'}>
+                  <Row itemsCenter gap="sm" style={{ minHeight: 20 }}>
+                    <Text color={'textDim'} size="xs" text={t('unavailable')} style={{ fontWeight: 500 }}></Text>
+                    {/* The tooltip explains a measured Unavailable; an unknown one has none. */}
+                    {split.kind === 'known' ? (
+                      <Tooltip
+                        title={<BulletedTip text={unavailableTipText} />}
+                        overlayStyle={{
+                          fontSize: fontSizes.xs
+                        }}
+                      >
+                        <Icon icon="circle-question" color={'textDim'} size={14} />
+                      </Tooltip>
+                    ) : null}
+                  </Row>
+                  {splitLine(unavailableAmount, 'unavailable')}
+                </Column>
               </Row>
-              {splitLine(unavailableAmount, 'unavailable')}
+              {balanceSplitUnknown ? (
+                <Text
+                  size="xs"
+                  text={balanceSplitUnknownText}
+                  style={{ color: colors.text }}
+                  data-testid="balance-split-unknown-note"
+                />
+              ) : outputsUnreadDetailText ? (
+                <Text
+                  size="xs"
+                  text={outputsUnreadDetailText}
+                  style={{ color: colors.text }}
+                  data-testid="balance-outputs-detail-note"
+                />
+              ) : null}
             </Column>
-          </Row>
-          {balanceSplitUnknown ? (
-            <Text
-              size="xs"
-              text={balanceSplitUnknownText}
-              style={{ color: colors.text }}
-              data-testid="balance-split-unknown-note"
-            />
-          ) : outputsUnreadDetailText ? (
-            <Text
-              size="xs"
-              text={outputsUnreadDetailText}
-              style={{ color: colors.text }}
-              data-testid="balance-outputs-detail-note"
-            />
-          ) : null}
-        </Column>
-      )}
+          )}
+        </div>
+      </div>
     </div>
   );
 }
