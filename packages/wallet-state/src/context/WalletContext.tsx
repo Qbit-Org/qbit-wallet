@@ -20,6 +20,7 @@ import {
   DeriveAccountResult,
   DummyTxType,
   FeeSummary,
+  LatestVersionStatus,
   LocalPsbtBatchReview,
   LocalPsbtSummary,
   QbitFeeBumpEligibility,
@@ -481,6 +482,7 @@ export interface WalletController {
 
   getSkippedVersion(): Promise<string>
   setSkippedVersion(version: string): Promise<void>
+  getLatestVersionStatus(): Promise<LatestVersionStatus>
 
   checkWebsite(website: string): Promise<WebsiteSafetyResult>
 

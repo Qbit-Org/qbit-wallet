@@ -73,6 +73,7 @@ const wallet = vi.hoisted(() => ({
   getChainType: () => page.chainType(),
   getLocale: async () => 'en',
   getSkippedVersion: async () => '',
+  getLatestVersionStatus: async () => ({ latestVersion: null, updateAvailable: false }),
   getAutoLockTimeId: async () => 3,
   getDeveloperMode: async () => false,
   lockWallet: () => page.lockWallet(),

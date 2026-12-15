@@ -2677,5 +2677,14 @@
   },
   "wallet_color_indigo": {
     "message": "Indigo"
+  },
+  "update_banner_available": {
+    "message": "Qbit Wallet $1 is available"
+  },
+  "update_banner_update": {
+    "message": "Update"
+  },
+  "update_banner_dismiss": {
+    "message": "Dismiss update notice"
   }
 }

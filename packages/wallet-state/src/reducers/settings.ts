@@ -1,4 +1,11 @@
-import { DEFAULT_LOCKTIME_ID, DEFAULT_THEME_MODE, ThemeMode, WalletConfig } from '@qbit/wallet-shared'
+import {
+  DEFAULT_LOCKTIME_ID,
+  DEFAULT_THEME_MODE,
+  LatestVersionStatus,
+  NO_LATEST_VERSION,
+  ThemeMode,
+  WalletConfig,
+} from '@qbit/wallet-shared'
 import { ChainType } from '@qbit/wallet-types'
 import { createSlice, Slice } from '@reduxjs/toolkit'
 
@@ -9,6 +16,8 @@ export interface SettingsState {
   chainType: ChainType
   walletConfig: WalletConfig
   skippedVersion: string
+  /** What the background knows of the latest release (getLatestVersionStatus). */
+  latestVersionStatus: LatestVersionStatus
   autoLockTimeId: number
   developerMode: boolean
   themeMode: ThemeMode
@@ -23,6 +32,7 @@ export const initialState: SettingsState = {
     chainTip: '',
   },
   skippedVersion: '',
+  latestVersionStatus: { ...NO_LATEST_VERSION },
   autoLockTimeId: DEFAULT_LOCKTIME_ID,
   developerMode: false,
   themeMode: DEFAULT_THEME_MODE,
@@ -42,6 +52,7 @@ const slice: Slice<SettingsState> = createSlice({
           locale?: string
           walletConfig?: WalletConfig
           skippedVersion?: string
+          latestVersionStatus?: LatestVersionStatus
           chainType?: ChainType
           autoLockTimeId?: number
           developerMode?: boolean

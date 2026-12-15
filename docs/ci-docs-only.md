@@ -230,13 +230,15 @@ version. The gates' summaries in this workflow say "only documentation that no
 skipped step reads, or only that and the extension version". The label
 `ci:full-run` runs everything, as for a docs-only change.
 
-**What reads the version.** At `2821d9ee` on 2026-11-19:
+**What reads the version.** At `2821d9ee` on 2026-11-19, with the update
+banner's two rows as of 2026-12-14:
 
 | Reader                                                   | What it does with the version                                                                                                                                               |
 | -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `apps/extension/gulpfile.js`                             | takes it from `package.json`, names the package after it, and writes it into the built manifest over the base manifest's own                                                |
 | `apps/extension/build/webpack.common.config.js`          | defines it as text in the bundle, which the About and Settings screens and a recovery error report show                                                                     |
-| `useVersionInfo` in `@qbit/wallet-state`                 | compares it with the bundled wallet configuration's `version`, which is empty, so no update prompt shows                                                                    |
+| `LatestVersionService` in `@qbit/wallet-background`      | compares it, from the manifest, with the latest version qbit.org names; G3 makes qbit.org unresolvable in every session, so no scenario offers an update                    |
+| `useVersionInfo` in `@qbit/wallet-state`                 | shows the version the background offers on the update banner and the About and Settings marks; no longer reads the configuration's `version`                                |
 | the home screen's "what's new" notice                    | after an update, shows the bundled notice whose key is the running version; there is none                                                                                   |
 | `scripts/reproducible-extension-build.mjs`, package test | name the package after it, and check the built manifest's version against `package.json`; they run in `Build and reproduce the extension`, which a version bump never skips |
 | the G3 scenarios                                         | one page object finds the About screen's label by its "Version: " prefix; none names a version                                                                              |
@@ -250,12 +252,29 @@ version, both in `packages/wallet-background/src/config/`:
   the first whose build shows it. Rule 5 runs G3 in full for it: a version
   bump to a version that appears anywhere in the file, in a comment or as
   part of a longer one, runs in full.
-- `local-wallet-config.ts` holds the `version` that the update prompt compares
-  with the running one, by order. A version bump can cross that version
-  without naming it, so a version bump counts only while the file leaves it
-  empty, which turns the prompt off: its text must hold the word `version`
-  once, as `version: ''`. Anything else there runs every version bump in
-  full.
+- `local-wallet-config.ts` holds a `version` that nothing reads since the
+  update banner takes the latest version from qbit.org (1.0.14). Before that,
+  the update prompt compared it with the running one by order, and a version
+  bump could cross it without naming it. A version bump still counts only
+  while the file leaves it empty, so that code that reads it again cannot
+  make one cross it unseen: its text must hold the word `version` once, as
+  `version: ''`. Anything else there runs every version bump in full.
+
+**The latest-version check.** The installed version now decides whether the
+home screen offers an update, against the version qbit.org's
+latest-version document names. That document is not in the repository, and
+G3 never sees it: `tests/e2e/support/qbit-org-unresolvable.ts` makes qbit.org
+unresolvable in every browser the gate and the release-storage capture start,
+so the check fails, no scenario gets a latest version and none shows an
+update, before or after a version bump; the gate's network audit fails a
+scenario in which the document gets any answer. Its unit tests run in `Typecheck,
+test, and build`, which a version bump never skips. No scenario may answer
+the document with a version: a version bump could then cross it, as it could
+the wallet configuration's `version`, and change what a scenario shows. For
+the same reason no release-storage fixture may hold an answered check: the
+capture refuses to write one, and the preference service's tests fail for
+one (`answeredLatestVersionCheck`). A scenario that needs an update offered
+must give a version derived from the installed one, never a fixed one.
 
 **Why only G3.** The lanes of `Typecheck, test, and build` build and package
 the extension under its version, and check the built manifest's version

@@ -414,6 +414,14 @@ export const BUS_METHODS = {
   // wallet's send plans: `{ plans, unreadable, storeUnavailable }`, two
   // counts and a flag, sent to every wallet page once for that removal.
   QBIT_SEND_PLANS_NOT_ENDED: 'qbitSendPlansNotEnded',
+  // What the background knows of the latest release changed: the new
+  // LatestVersionStatus, sent to every wallet page. It holds a version and a
+  // flag, nothing of any wallet.
+  LATEST_VERSION_CHANGED: 'latestVersionChanged',
+  // The update banner was closed for a version (`skippedVersion`): that
+  // version, sent to every wallet page, so that one closed in the popup is
+  // closed in an open tab or side panel too.
+  SKIPPED_VERSION_CHANGED: 'skippedVersionChanged',
 
   USER_UI_INTERACT: 'USER_UI_INTERACT', // used to notify background script that user has interacted with the UI
 }
@@ -522,7 +530,17 @@ export const WEBSITE_URL = 'https://qbit.org'
 export const FEEDBACK_URL = 'https://qbit.org'
 export const EMAIL_URL = 'contact@qbit.org'
 export const DOCS_URL = 'https://qbit.org'
-export const UPDATE_URL = 'https://qbit.org'
+// Qbit Wallet's Chrome Web Store listing: where the update banner and the
+// About screen's update link go. It is bundled, and on an origin qbit.org does
+// not control, so whoever controls qbit.org, which names the latest version
+// (LATEST_VERSION_URL), cannot also choose the page those links open.
+export const CHROME_WEB_STORE_LISTING_URL =
+  'https://chromewebstore.google.com/detail/qbit-wallet/cokokejgpemlpcpgkogdefcifipdpbhm'
+// The one document the wallet fetches from qbit.org, once a day, to learn
+// the latest released extension version (LatestVersionService in
+// @qbit/wallet-background): a plain GET that sends nothing of the wallet. Its
+// origin is the extension pages' CSP connect-src entry for qbit.org.
+export const LATEST_VERSION_URL = 'https://qbit.org/wallet/version.json'
 export const TERMS_OF_SERVICE_URL = 'https://qbit.org'
 export const PRIVACY_POLICY_URL = 'https://qbit.org'
 export const UNCONFIRMED_HEIGHT = 4194303

@@ -16,6 +16,7 @@ import {
   WalletError,
   isWalletColorKey,
   normalizeAvailableChainType,
+  parseReleaseVersion,
   repairStoredAutoLockTimeId,
   resolveAutoLockTimeId,
 } from '@qbit/wallet-shared'
@@ -25,6 +26,7 @@ import { EventEmitter } from 'eventemitter3'
 import cloneDeep from 'lodash/cloneDeep.js'
 import {
   BasePreferenceStore,
+  LatestVersionCheckRecord,
   PreferenceServiceConfig,
   PreferenceServiceEvents,
   QbitSendPlanRemovalAccount,
@@ -53,6 +55,31 @@ export const QBIT_SEND_PLAN_CHAINS: ReadonlySet<unknown> = new Set([
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value)
+}
+
+/** Whether `value` is a time this version writes: a finite, non-negative number of milliseconds. */
+function isStoredTime(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+}
+
+/**
+ * `value` as a latest-version check record, copied, or nothing when its
+ * attempt cannot be read: a time and a failure count this version would
+ * write. An answer is kept only with a release version and the time it
+ * arrived; one without either is left out, the attempt staying. Fields it
+ * does not know are left out of the copy.
+ */
+export function readLatestVersionCheck(value: unknown): LatestVersionCheckRecord | undefined {
+  if (!isPlainRecord(value)) return undefined
+  const { attemptedAt, failures, version, answeredAt } = value
+  if (!isStoredTime(attemptedAt)) return undefined
+  if (!Number.isSafeInteger(failures) || (failures as number) < 0) return undefined
+  const record: LatestVersionCheckRecord = { attemptedAt, failures: failures as number }
+  if (parseReleaseVersion(version) && isStoredTime(answeredAt)) {
+    record.version = version as string
+    record.answeredAt = answeredAt
+  }
+  return record
 }
 
 /** `value` as an account a removal record names, or nothing when it is not one. */
@@ -428,6 +455,14 @@ export class PreferenceService extends EventEmitter<PreferenceServiceEvents> {
     }
     if ('walletId' in this.store && !isWalletId(this.store.walletId)) {
       delete this.store.walletId
+    }
+    if ('latestVersionCheck' in this.store) {
+      const check = readLatestVersionCheck(this.store.latestVersionCheck)
+      if (check) {
+        this.store.latestVersionCheck = check
+      } else {
+        delete this.store.latestVersionCheck
+      }
     }
 
     if (typeof this.store.externalLinkAck !== 'boolean') {
@@ -819,6 +854,21 @@ export class PreferenceService extends EventEmitter<PreferenceServiceEvents> {
 
   setDeveloperMode(developerMode: boolean): void {
     this.store.developerMode = developerMode
+  }
+
+  /** The latest-version check's record (`latestVersionCheck`), copied, if one can be read. */
+  getLatestVersionCheck(): LatestVersionCheckRecord | undefined {
+    return readLatestVersionCheck(this.store.latestVersionCheck)
+  }
+
+  /** Keep `record` as the latest-version check's record; a record that cannot be read removes it. */
+  setLatestVersionCheck(record: LatestVersionCheckRecord | undefined): void {
+    const check = readLatestVersionCheck(record)
+    if (check) {
+      this.store.latestVersionCheck = check
+    } else {
+      delete this.store.latestVersionCheck
+    }
   }
 
   /**

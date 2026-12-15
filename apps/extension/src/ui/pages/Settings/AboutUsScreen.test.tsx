@@ -46,7 +46,7 @@ vi.mock('@/ui/utils', () => ({
 }));
 
 vi.mock('@qbit/wallet-shared', () => ({
-  UPDATE_URL: 'https://example.test/update',
+  CHROME_WEB_STORE_LISTING_URL: 'https://example.test/update',
   PlatformEnv: {
     VERSION: '0.1.0',
     CORE_RELEASE_TAG: 'v1.0.0',

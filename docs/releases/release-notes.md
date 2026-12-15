@@ -7,6 +7,26 @@ repository.
 
 ## 1.0.14
 
+### Updates
+
+- When a newer release of Qbit Wallet is out, the home screen says so in one
+  line, "Qbit Wallet x.y.z is available", with an Update link to Qbit
+  Wallet's Chrome Web Store listing and a close button. Closed in one
+  wallet window, it closes in every open one, stays hidden for that version
+  and shows again for any other version announced;
+  the About screen's "New Update Available" link, which also opens the store
+  listing, and the Settings tab's "New version!" mark stay until the update
+  is installed, and all three go once the browser has updated the
+  extension. To learn the latest release, the wallet fetches one public
+  document from qbit.org once a day, which names a version number and
+  nothing else; the request sends nothing about the wallet, its accounts or
+  its installed version, and the browser adds only its standard headers,
+  with the extension's id when the wallet's site access does not cover
+  qbit.org (see `docs/privacy.md`). The extension pages' content security
+  policy now allows `https://qbit.org` for this request; no permission is
+  added. Until qbit.org publishes the document, nothing is shown. The modal
+  update dialog, which never appeared, is removed.
+
 ### Locking and unlocking
 
 - In a window where an unlock put Home in the unlock screen's place, Back

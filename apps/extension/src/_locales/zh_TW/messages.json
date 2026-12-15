@@ -2677,5 +2677,14 @@
   },
   "wallet_color_indigo": {
     "message": "靛藍色"
+  },
+  "update_banner_available": {
+    "message": "Qbit Wallet $1 已推出"
+  },
+  "update_banner_update": {
+    "message": "更新"
+  },
+  "update_banner_dismiss": {
+    "message": "關閉更新通知"
   }
 }

@@ -58,6 +58,14 @@ export {
   type WalletColorKey,
 } from './wallet-identity'
 export { isQbitAccountOutput } from './qbit-account-outputs'
+export {
+  NO_LATEST_VERSION,
+  compareReleaseVersions,
+  isNewerReleaseVersion,
+  parseReleaseVersion,
+  readLatestVersionStatus,
+  type ReleaseVersionParts,
+} from './release-version'
 export { statedPsbtRecipients } from './psbt-stated-recipients'
 export { isWebsiteSuppliedPsbt, psbtReviewOptions } from './psbt-review-options'
 export {

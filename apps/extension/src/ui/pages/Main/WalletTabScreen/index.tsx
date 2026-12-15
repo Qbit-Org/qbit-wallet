@@ -7,11 +7,10 @@ import LoadingPage from '@/ui/components/LoadingPage';
 import { NavTabBar } from '@/ui/components/NavTabBar';
 import { SwitchNetworkBar } from '@/ui/components/SwitchNetworkBar';
 import { ThemeToggle } from '@/ui/components/ThemeToggle';
-import { UpgradePopover } from '@/ui/components/UpgradePopover';
 import { VersionNotice } from '@/ui/components/VersionNotice';
 import { getCurrentTab } from '@/ui/web/tabs';
 import { KeyringType } from '@qbit/keyring-service/types';
-import { BUS_METHODS, QbitRecoveryState, VersionDetail } from '@qbit/wallet-shared';
+import { BUS_METHODS, CHROME_WEB_STORE_LISTING_URL, QbitRecoveryState, VersionDetail } from '@qbit/wallet-shared';
 import '@qbit/wallet-state';
 import {
   uiEventBus,
@@ -33,6 +32,7 @@ import { HomeTips } from './components/HomeTips';
 import { WalletActions } from './components/WalletActions';
 import { QbitRecoveryWarning } from './components/QbitRecoveryWarning';
 import { QbitSendPlanResumeCard } from './components/QbitSendPlanResumeCard';
+import { UpdateBanner } from './components/UpdateBanner';
 
 const STORAGE_VERSION_KEY = 'version_detail';
 
@@ -185,6 +185,14 @@ export default function WalletTabScreen() {
         <Column gap="lg2" mt="md">
           <HomeTips />
 
+          {!versionInfo.skipped ? (
+            <UpdateBanner
+              version={versionInfo.newVersion}
+              onUpdate={() => nav.navToUrl(CHROME_WEB_STORE_LISTING_URL)}
+              onDismiss={() => skipVersion(versionInfo.newVersion)}
+            />
+          ) : null}
+
           {/* Only a wallet whose funds are moving or have moved gets a card; a
               seed-only restored wallet was told about its rebuilt signature
               count once, when it was restored. */}
@@ -206,14 +214,6 @@ export default function WalletTabScreen() {
           <BalanceCard />
           <WalletActions hideReceive={recoveryState?.status === 'migrated'} />
         </Column>
-        {!versionInfo.skipped && (
-          <UpgradePopover
-            onClose={() => {
-              skipVersion(versionInfo.newVersion);
-            }}
-          />
-        )}
-
         {switchChainModalVisible && (
           <SwitchChainModal
             onClose={() => {

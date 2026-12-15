@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react'
 import { useStore } from 'react-redux'
 
-import { Account, BUS_METHODS } from '@qbit/wallet-shared'
+import { Account, BUS_METHODS, readLatestVersionStatus } from '@qbit/wallet-shared'
 import type { AppState } from '..'
 import { uiEventBus } from '../utils/eventBus'
 
@@ -162,6 +162,27 @@ export function AccountUpdater() {
     uiEventBus.addEventListener(BUS_METHODS.UNLOCKED, unlockHandler)
     return () => {
       uiEventBus.removeEventListener(BUS_METHODS.UNLOCKED, unlockHandler)
+    }
+  }, [dispatch])
+
+  // What the background learns of the latest release while the page is
+  // open, which the page reads once as it starts (PageStartup), and the
+  // update banner closed in another window: closed here too.
+  useEffect(() => {
+    const updateSettings = (settings: Partial<AppState['settings']>): void => {
+      dispatch((settingsActions as any).updateSettings(settings))
+    }
+    const latestVersionHandler = (status: unknown): void => {
+      updateSettings({ latestVersionStatus: readLatestVersionStatus(status) })
+    }
+    const skippedVersionHandler = (version: unknown): void => {
+      if (typeof version === 'string') updateSettings({ skippedVersion: version })
+    }
+    uiEventBus.addEventListener(BUS_METHODS.LATEST_VERSION_CHANGED, latestVersionHandler)
+    uiEventBus.addEventListener(BUS_METHODS.SKIPPED_VERSION_CHANGED, skippedVersionHandler)
+    return (): void => {
+      uiEventBus.removeEventListener(BUS_METHODS.LATEST_VERSION_CHANGED, latestVersionHandler)
+      uiEventBus.removeEventListener(BUS_METHODS.SKIPPED_VERSION_CHANGED, skippedVersionHandler)
     }
   }, [dispatch])
 

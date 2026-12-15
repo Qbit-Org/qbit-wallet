@@ -2677,5 +2677,14 @@
   },
   "wallet_color_indigo": {
     "message": "インディゴ"
+  },
+  "update_banner_available": {
+    "message": "Qbit Wallet $1 が利用可能です"
+  },
+  "update_banner_update": {
+    "message": "アップデート"
+  },
+  "update_banner_dismiss": {
+    "message": "アップデートのお知らせを閉じる"
   }
 }
