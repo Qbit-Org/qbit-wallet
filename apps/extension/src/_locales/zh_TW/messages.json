@@ -1881,7 +1881,7 @@
     "message": "Touch ID 解鎖已停用,您可以在設定中重新啟用。"
   },
   "touch_id_onboarding_desc": {
-    "message": "您可以使用 Touch ID 解鎖錢包,無需輸入密碼。您也可以之後在設定中啟用。"
+    "message": "您可以使用 Touch ID 解鎖錢包,無需輸入密碼。"
   },
   "send_all_leaves_outputs_behind": {
     "message": "「最大值」會傳送您最大的 $1 個輸出，這是一筆交易可容納的上限。其餘 $4 個較小輸出中的 $2 $3 會留在此帳戶。"
@@ -2686,5 +2686,23 @@
   },
   "nav_discover": {
     "message": "探索"
+  },
+  "secure_your_wallet": {
+    "message": "保護您的錢包"
+  },
+  "create_password_subtitle": {
+    "message": "輸入用於解鎖錢包的密碼"
+  },
+  "confirm_your_password": {
+    "message": "確認您的密碼"
+  },
+  "confirm_passwords_match": {
+    "message": "請確認兩次輸入的密碼相符"
+  },
+  "welcome_create_wallet": {
+    "message": "建立新錢包"
+  },
+  "welcome_restore_wallet": {
+    "message": "還原現有錢包"
   }
 }

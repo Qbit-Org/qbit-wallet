@@ -1881,7 +1881,7 @@
     "message": "Touch IDロック解除は無効になりました。設定から再度有効にできます。"
   },
   "touch_id_onboarding_desc": {
-    "message": "パスワードの代わりにTouch IDでウォレットのロックを解除できます。後で設定から有効にすることもできます。"
+    "message": "パスワードの代わりにTouch IDでウォレットのロックを解除できます。"
   },
   "send_all_leaves_outputs_behind": {
     "message": "「最大」では、1 つのトランザクションに収まる上限である大きい順の $1 個のアウトプットを送ります。より小さい $4 個のアウトプットにある $2 $3 はこのアカウントに残ります。"
@@ -2686,5 +2686,23 @@
   },
   "nav_discover": {
     "message": "探索"
+  },
+  "secure_your_wallet": {
+    "message": "ウォレットを保護"
+  },
+  "create_password_subtitle": {
+    "message": "ウォレットのロック解除に使うパスワードを入力してください"
+  },
+  "confirm_your_password": {
+    "message": "パスワードを確認"
+  },
+  "confirm_passwords_match": {
+    "message": "パスワードが一致することを確認してください"
+  },
+  "welcome_create_wallet": {
+    "message": "新しいウォレットを作成"
+  },
+  "welcome_restore_wallet": {
+    "message": "既存のウォレットを復元"
   }
 }

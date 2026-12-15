@@ -363,7 +363,7 @@
     "message": "Confirmer"
   },
   "confirm_password": {
-    "message": "Confirmer le Mot de passe"
+    "message": "Confirmer le mot de passe"
   },
   "confirmations_count": {
     "message": "Confirmations"
@@ -1881,7 +1881,7 @@
     "message": "Le déverrouillage par Touch ID a été désactivé. Vous pouvez le réactiver dans les Réglages."
   },
   "touch_id_onboarding_desc": {
-    "message": "Vous pouvez déverrouiller votre portefeuille avec Touch ID au lieu de votre mot de passe. Vous pourrez aussi l'activer plus tard dans les Réglages."
+    "message": "Vous pouvez déverrouiller votre portefeuille avec Touch ID au lieu de votre mot de passe."
   },
   "send_all_leaves_outputs_behind": {
     "message": "MAX envoie vos $1 plus grandes sorties, le maximum qu'une transaction peut contenir. $2 $3 répartis sur $4 sorties plus petites restent sur ce compte."
@@ -2686,5 +2686,23 @@
   },
   "nav_discover": {
     "message": "Explorer"
+  },
+  "secure_your_wallet": {
+    "message": "Sécurisez votre portefeuille"
+  },
+  "create_password_subtitle": {
+    "message": "Saisissez un mot de passe pour déverrouiller votre portefeuille"
+  },
+  "confirm_your_password": {
+    "message": "Confirmez votre mot de passe"
+  },
+  "confirm_passwords_match": {
+    "message": "Vérifiez que les mots de passe correspondent"
+  },
+  "welcome_create_wallet": {
+    "message": "Créer un nouveau portefeuille"
+  },
+  "welcome_restore_wallet": {
+    "message": "Restaurer un portefeuille existant"
   }
 }

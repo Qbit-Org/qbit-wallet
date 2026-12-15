@@ -363,7 +363,7 @@
     "message": "Confirmar"
   },
   "confirm_password": {
-    "message": "Confirmar Contraseña"
+    "message": "Confirmar contraseña"
   },
   "confirmations_count": {
     "message": "Confirmaciones"
@@ -1881,7 +1881,7 @@
     "message": "El desbloqueo con Touch ID se desactivó. Puedes volver a activarlo en Ajustes."
   },
   "touch_id_onboarding_desc": {
-    "message": "Puedes desbloquear tu billetera con Touch ID en lugar de tu contraseña. También puedes activarlo más tarde en Ajustes."
+    "message": "Puedes desbloquear tu billetera con Touch ID en lugar de tu contraseña."
   },
   "send_all_leaves_outputs_behind": {
     "message": "MÁX envía tus $1 salidas más grandes, lo máximo que cabe en una transacción. $2 $3 en $4 salidas más pequeñas permanecen en esta cuenta."
@@ -2686,5 +2686,23 @@
   },
   "nav_discover": {
     "message": "Explorar"
+  },
+  "secure_your_wallet": {
+    "message": "Protege tu billetera"
+  },
+  "create_password_subtitle": {
+    "message": "Introduce una contraseña para desbloquear tu billetera"
+  },
+  "confirm_your_password": {
+    "message": "Confirma tu contraseña"
+  },
+  "confirm_passwords_match": {
+    "message": "Comprueba que las contraseñas coincidan"
+  },
+  "welcome_create_wallet": {
+    "message": "Crear una nueva billetera"
+  },
+  "welcome_restore_wallet": {
+    "message": "Restaurar una billetera existente"
   }
 }

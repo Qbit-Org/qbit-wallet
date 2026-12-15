@@ -363,7 +363,7 @@
     "message": "Confirm"
   },
   "confirm_password": {
-    "message": "Confirm Password"
+    "message": "Confirm password"
   },
   "confirmations_count": {
     "message": "Confirmations"
@@ -1155,7 +1155,7 @@
     "message": "Strong"
   },
   "strong_password_tip": {
-    "message": "A strong password can better protect the security of your assets"
+    "message": "A stronger password can better protect the security of your assets"
   },
   "submit": {
     "message": "Submit"
@@ -1881,7 +1881,7 @@
     "message": "Touch ID unlock was turned off. You can re-enable it in Settings."
   },
   "touch_id_onboarding_desc": {
-    "message": "You can unlock your wallet with Touch ID instead of your password. You can also enable this later in Settings."
+    "message": "You can unlock your wallet with Touch ID instead of your password."
   },
   "send_all_leaves_outputs_behind": {
     "message": "MAX sends your $1 largest outputs, the most one transaction can carry. $2 $3 in $4 smaller outputs stays in this account."
@@ -2686,5 +2686,23 @@
   },
   "nav_discover": {
     "message": "Explore"
+  },
+  "secure_your_wallet": {
+    "message": "Secure your wallet"
+  },
+  "create_password_subtitle": {
+    "message": "Enter a password you'll use to unlock your wallet"
+  },
+  "confirm_your_password": {
+    "message": "Confirm your password"
+  },
+  "confirm_passwords_match": {
+    "message": "Confirm your passwords match"
+  },
+  "welcome_create_wallet": {
+    "message": "Create a new wallet"
+  },
+  "welcome_restore_wallet": {
+    "message": "Restore an existing wallet"
   }
 }

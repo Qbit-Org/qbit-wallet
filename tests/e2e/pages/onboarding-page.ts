@@ -53,6 +53,7 @@ export class OnboardingPage extends ExtensionPageObject {
     touchIdStep: 'auto-skip' | 'enable' = 'auto-skip'
   ): Promise<void> {
     await this.createPasswordInput.fill(password)
+    await this.clickTestId('create-password-continue-button')
     await this.confirmPasswordInput.fill(password)
     await this.clickTestId('create-password-continue-button')
 
