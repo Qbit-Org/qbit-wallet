@@ -12,7 +12,7 @@ const TAP_TURN_MS = 1_000;
 const TAP_COOLDOWN_MS = 5_000;
 
 /** The control's box: the refresh icon and the ring that takes its place are both this size. */
-export const BALANCE_REFRESH_CONTROL_SIZE = 16;
+export const BALANCE_REFRESH_CONTROL_SIZE = 20;
 
 /**
  * The balance card's refresh control, the one way to read again: always
@@ -89,7 +89,7 @@ export function BalanceRefreshControl({
       data-spinning={spinning ? 'true' : 'false'}
       onClick={refresh}
       onKeyDown={onKeyDown}
-      style={{ display: 'flex', alignItems: 'center', padding: '6px 8px', margin: '-6px -8px', cursor: 'pointer' }}
+      style={{ display: 'flex', alignItems: 'center', padding: 6, margin: -6, cursor: 'pointer' }}
     >
       {description ? (
         <span id={descriptionId} style={VISUALLY_HIDDEN}>
@@ -106,9 +106,9 @@ export function BalanceRefreshControl({
         }}
       >
         {spinning ? (
-          <Spin size="small" color={colors[color]} trackColor="rgba(0, 0, 0, 0.12)" />
+          <Spin size="default" color={colors[color]} trackColor="rgba(0, 0, 0, 0.12)" />
         ) : (
-          <RotateCw size={14} style={{ color: colors[color] }} />
+          <RotateCw size={BALANCE_REFRESH_CONTROL_SIZE} strokeWidth={1.5} style={{ color: colors[color], opacity: 0.55 }} />
         )}
       </div>
     </div>
