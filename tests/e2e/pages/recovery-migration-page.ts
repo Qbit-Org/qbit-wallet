@@ -35,7 +35,7 @@ export class RecoveryMigrationPage extends ExtensionPageObject {
 
     await this.checkboxInput('mnemonic-saved-checkbox').check()
     await this.clickTestId('mnemonic-continue-button')
-    for (const index of CONFIRMATION_INDEXES) {
+    for (const index of [...CONFIRMATION_INDEXES, words.length - 3]) {
       const word = words[index]
       if (!word) throw new Error(`fresh migration mnemonic is missing word ${index + 1}`)
       await this.byTestId(`mnemonic-confirm-word-${index}`).fill(word)

@@ -606,7 +606,7 @@
     "message": "我已經有錢包了"
   },
   "i_saved_my_secret_recovery_phrase": {
-    "message": "我已儲存我的助記詞"
+    "message": "我已安全保存助記詞"
   },
   "i_understand_continue": {
     "message": "我了解，繼續"
@@ -1194,7 +1194,7 @@
     "message": "此網路不可用"
   },
   "this_phrase_is_the_only_way_to_recover_your_wallet": {
-    "message": "這是恢復您錢包的唯一方式。請勿與任何人分享！"
+    "message": "這組助記詞是復原錢包的唯一方式。請將它抄寫下來並妥善保管。請勿與任何人分享。"
   },
   "to": {
     "message": "到"
@@ -1581,7 +1581,7 @@
     "message": "This transaction contains an unknown risk. Please review it carefully before proceeding."
   },
   "enter_requested_recovery_phrase_words": {
-    "message": "請輸入已儲存復原助記詞中指定的單字。"
+    "message": "請確認您保存的助記詞中指定的單詞。"
   },
   "qbit_recovery_status_migrating": {
     "message": "復原狀態：正在將資金移轉至新錢包"
@@ -2704,5 +2704,35 @@
   },
   "welcome_restore_wallet": {
     "message": "還原現有錢包"
+  },
+  "exit_wallet_setup_title": {
+    "message": "要退出錢包設定嗎？"
+  },
+  "exit_wallet_setup_description": {
+    "message": "設定進度與產生的助記詞將被捨棄。您需要重新開始。"
+  },
+  "continue_wallet_setup": {
+    "message": "繼續設定"
+  },
+  "exit_wallet_setup": {
+    "message": "退出設定"
+  },
+  "seed_phrase": {
+    "message": "助記詞"
+  },
+  "regenerate_seed_title": {
+    "message": "要產生新的助記詞嗎？"
+  },
+  "regenerate_seed_description": {
+    "message": "變更單詞數量會產生新的助記詞，即使切換回原來的數量也一樣。"
+  },
+  "keep_current_phrase": {
+    "message": "保留目前的助記詞"
+  },
+  "generate_new_phrase": {
+    "message": "產生新的助記詞"
+  },
+  "scroll_to_bottom_to_confirm": {
+    "message": "捲動至底部以確認"
   }
 }

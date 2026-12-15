@@ -606,7 +606,7 @@
     "message": "У меня уже есть кошелёк"
   },
   "i_saved_my_secret_recovery_phrase": {
-    "message": "Я сохранил(а) свою секретную фразу восстановления"
+    "message": "Я сохранил сид-фразу в безопасном месте"
   },
   "i_understand_continue": {
     "message": "Я понимаю, продолжить"
@@ -1194,7 +1194,7 @@
     "message": "Эта сеть недоступна"
   },
   "this_phrase_is_the_only_way_to_recover_your_wallet": {
-    "message": "Эта фраза - ЕДИНСТВЕННЫЙ способ восстановить ваш кошелёк. НЕ делитесь ею ни с кем! "
+    "message": "Эта фраза — единственный способ восстановить кошелёк. Запишите её и храните в безопасном месте. Никому её не сообщайте."
   },
   "to": {
     "message": "Кому"
@@ -1581,7 +1581,7 @@
     "message": "This transaction contains an unknown risk. Please review it carefully before proceeding."
   },
   "enter_requested_recovery_phrase_words": {
-    "message": "Введите запрошенные слова из сохранённой фразы восстановления."
+    "message": "Подтвердите указанные слова из сохранённой сид-фразы."
   },
   "qbit_recovery_status_migrating": {
     "message": "Статус восстановления: средства переносятся в новый кошелёк"
@@ -2704,5 +2704,35 @@
   },
   "welcome_restore_wallet": {
     "message": "Восстановить существующий кошелёк"
+  },
+  "exit_wallet_setup_title": {
+    "message": "Выйти из настройки кошелька?"
+  },
+  "exit_wallet_setup_description": {
+    "message": "Прогресс настройки и созданная сид-фраза будут потеряны. Настройку придётся начать заново."
+  },
+  "continue_wallet_setup": {
+    "message": "Продолжить настройку"
+  },
+  "exit_wallet_setup": {
+    "message": "Выйти из настройки"
+  },
+  "seed_phrase": {
+    "message": "Сид-фраза"
+  },
+  "regenerate_seed_title": {
+    "message": "Создать новую сид-фразу?"
+  },
+  "regenerate_seed_description": {
+    "message": "Изменение числа слов создаст новую сид-фразу, даже если затем вернуть прежнее число."
+  },
+  "keep_current_phrase": {
+    "message": "Оставить текущую фразу"
+  },
+  "generate_new_phrase": {
+    "message": "Создать новую фразу"
+  },
+  "scroll_to_bottom_to_confirm": {
+    "message": "Прокрутите вниз для подтверждения"
   }
 }

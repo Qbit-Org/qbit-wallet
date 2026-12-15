@@ -143,14 +143,15 @@ vi.mock('@/ui/utils', async () => ({
 vi.mock('./createHDWalletComponents/Step1_Create', async () => {
   const React = await import('react');
   return {
-    Step1_Create: ({ contextData }: { contextData: { wordsType: number } }) =>
+    Step1_Create: ({ contextData, updateContextData }: any) =>
       React.createElement('div', {
         'data-testid': 'create-wallet-seed-step',
-        'data-words-type': contextData.wordsType
-      })
+        'data-words-type': contextData.wordsType,
+        'data-mnemonic': contextData.mnemonics
+      }, React.createElement('button', { 'data-testid': 'open-verification', onClick: () => updateContextData({ mnemonics: 'same-generated-phrase', tabType: 'VERIFY_WORDS' }) }))
   };
 });
-vi.mock('./createHDWalletComponents/Step1_Confirm', () => ({ Step1_Confirm: () => null }));
+vi.mock('./createHDWalletComponents/Step1_Confirm', () => ({ Step1_Confirm: () => <div data-testid="verification-step" /> }));
 
 vi.mock('@qbit/wallet-shared', async () => {
   const { AddressType: RealAddressType } = await import('@qbit/wallet-types');
@@ -245,6 +246,24 @@ describe('CreateHDWalletScreen', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     cleanup();
+  });
+
+  it('returns from verification to the same phrase and confirms before leaving setup', async () => {
+    vi.mocked(useLocation).mockReturnValue({ state: { isImport: false, fromUnlock: true } } as ReturnType<typeof useLocation>);
+    render(<CreateHDWalletScreen />);
+    expect(screen.queryByTestId('hd-wallet-tabbar')).toBeNull();
+    fireEvent.click(screen.getByTestId('open-verification'));
+    expect(screen.getByTestId('verification-step')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('header-back-button'));
+    expect(screen.getByTestId('create-wallet-seed-step').getAttribute('data-mnemonic')).toBe('same-generated-phrase');
+    expect(navigateMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('header-back-button'));
+    fireEvent.click(await screen.findByTestId('exit-wallet-setup-cancel'));
+    expect(screen.getByTestId('create-wallet-seed-step').getAttribute('data-mnemonic')).toBe('same-generated-phrase');
+    expect(navigateMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('header-back-button'));
+    fireEvent.click(await screen.findByTestId('exit-wallet-setup-confirm'));
+    expect(navigateMock).toHaveBeenCalledWith('WelcomeScreen');
   });
 
   it('defaults new wallets to 24-word recovery phrases', () => {

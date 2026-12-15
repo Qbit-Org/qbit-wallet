@@ -95,7 +95,7 @@ export class OnboardingPage extends ExtensionPageObject {
   async acceptGeneratedMnemonic(words: readonly string[]): Promise<void> {
     await this.openGeneratedMnemonicVerification()
 
-    for (const index of CREATE_CONFIRMATION_INDEXES) {
+    for (const index of [...CREATE_CONFIRMATION_INDEXES, words.length - 3]) {
       const word = words[index]
       if (!word) throw new Error(`mnemonic does not contain confirmation word ${index + 1}`)
       await this.byTestId(`mnemonic-confirm-word-${index}`).fill(word)
@@ -114,7 +114,7 @@ export class OnboardingPage extends ExtensionPageObject {
   }
 
   async returnToGeneratedMnemonic(): Promise<void> {
-    await this.page.getByText('STEP 1', { exact: true }).click()
+    await this.clickTestId('header-back-button')
     await expect(this.byTestId('mnemonic-title')).toBeVisible()
   }
 

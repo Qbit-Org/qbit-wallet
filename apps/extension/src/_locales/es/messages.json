@@ -606,7 +606,7 @@
     "message": "Ya tengo una billetera"
   },
   "i_saved_my_secret_recovery_phrase": {
-    "message": "He guardado Mi Frase Secreta de Recuperación"
+    "message": "He guardado mi frase semilla de forma segura"
   },
   "i_understand_continue": {
     "message": "Entiendo, continuar"
@@ -1194,7 +1194,7 @@
     "message": "Esta red no está disponible"
   },
   "this_phrase_is_the_only_way_to_recover_your_wallet": {
-    "message": "Esta frase es la ÚNICA forma de recuperar tu billetera. ¡NO la compartas con nadie! "
+    "message": "Esta frase es la única forma de recuperar tu billetera. Escríbela y guárdala en un lugar seguro. No la compartas con nadie."
   },
   "to": {
     "message": "A"
@@ -1581,7 +1581,7 @@
     "message": "This transaction contains an unknown risk. Please review it carefully before proceeding."
   },
   "enter_requested_recovery_phrase_words": {
-    "message": "Introduce las palabras solicitadas de tu frase de recuperación guardada."
+    "message": "Confirma las palabras solicitadas de la frase semilla que guardaste."
   },
   "qbit_recovery_status_migrating": {
     "message": "Estado de recuperación: moviendo los fondos a la billetera nueva"
@@ -2704,5 +2704,35 @@
   },
   "welcome_restore_wallet": {
     "message": "Restaurar una billetera existente"
+  },
+  "exit_wallet_setup_title": {
+    "message": "¿Salir de la configuración?"
+  },
+  "exit_wallet_setup_description": {
+    "message": "Se descartarán el progreso de la configuración y la frase semilla generada. Tendrás que empezar de nuevo."
+  },
+  "continue_wallet_setup": {
+    "message": "Continuar configuración"
+  },
+  "exit_wallet_setup": {
+    "message": "Salir de la configuración"
+  },
+  "seed_phrase": {
+    "message": "Frase semilla"
+  },
+  "regenerate_seed_title": {
+    "message": "¿Generar una nueva frase semilla?"
+  },
+  "regenerate_seed_description": {
+    "message": "Cambiar el número de palabras generará una nueva frase semilla, incluso si vuelves a la selección anterior."
+  },
+  "keep_current_phrase": {
+    "message": "Conservar frase actual"
+  },
+  "generate_new_phrase": {
+    "message": "Generar nueva frase"
+  },
+  "scroll_to_bottom_to_confirm": {
+    "message": "Desplázate hasta el final para confirmar"
   }
 }

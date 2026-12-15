@@ -1,0 +1,32 @@
+.seed-phrase-panel {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 10px;
+  padding: 20px 16px;
+  border-radius: 8px;
+  background: #18231c;
+  color: #f0f5f1;
+  font-size: 14px;
+  line-height: 20px;
+  user-select: text;
+
+  .seed-phrase-word {
+    white-space: nowrap;
+    user-select: text;
+
+    &::before {
+      content: attr(data-number);
+      display: inline-block;
+      width: 19px;
+      margin-right: 4px;
+      color: #819489;
+      font-size: 11px;
+      font-variant-numeric: tabular-nums;
+      user-select: none;
+    }
+
+    span {
+      user-select: text;
+    }
+  }
+}

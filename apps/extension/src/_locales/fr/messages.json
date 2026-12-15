@@ -606,7 +606,7 @@
     "message": "J'ai déjà un portefeuille"
   },
   "i_saved_my_secret_recovery_phrase": {
-    "message": "J'ai sauvegardé Ma Phrase Secrète de Récupération"
+    "message": "J’ai sauvegardé ma phrase de récupération en lieu sûr"
   },
   "i_understand_continue": {
     "message": "Je comprends, continuer"
@@ -1194,7 +1194,7 @@
     "message": "Ce réseau n'est pas disponible"
   },
   "this_phrase_is_the_only_way_to_recover_your_wallet": {
-    "message": "Cette phrase est le SEUL moyen de récupérer votre portefeuille. Ne la partagez avec personne ! "
+    "message": "Cette phrase est le seul moyen de récupérer votre portefeuille. Notez-la et conservez-la en lieu sûr. Ne la partagez avec personne."
   },
   "to": {
     "message": "À"
@@ -1581,7 +1581,7 @@
     "message": "This transaction contains an unknown risk. Please review it carefully before proceeding."
   },
   "enter_requested_recovery_phrase_words": {
-    "message": "Saisissez les mots demandés de votre phrase de récupération sauvegardée."
+    "message": "Confirmez les mots demandés de votre phrase de récupération sauvegardée."
   },
   "qbit_recovery_status_migrating": {
     "message": "État de récupération : transfert des fonds vers le nouveau portefeuille"
@@ -2704,5 +2704,35 @@
   },
   "welcome_restore_wallet": {
     "message": "Restaurer un portefeuille existant"
+  },
+  "exit_wallet_setup_title": {
+    "message": "Quitter la configuration ?"
+  },
+  "exit_wallet_setup_description": {
+    "message": "Votre progression et la phrase de récupération générée seront abandonnées. Vous devrez recommencer."
+  },
+  "continue_wallet_setup": {
+    "message": "Continuer la configuration"
+  },
+  "exit_wallet_setup": {
+    "message": "Quitter la configuration"
+  },
+  "seed_phrase": {
+    "message": "Phrase de récupération"
+  },
+  "regenerate_seed_title": {
+    "message": "Générer une nouvelle phrase ?"
+  },
+  "regenerate_seed_description": {
+    "message": "Changer le nombre de mots génère une nouvelle phrase, même si vous revenez au choix précédent."
+  },
+  "keep_current_phrase": {
+    "message": "Conserver la phrase actuelle"
+  },
+  "generate_new_phrase": {
+    "message": "Générer une nouvelle phrase"
+  },
+  "scroll_to_bottom_to_confirm": {
+    "message": "Faites défiler en bas pour confirmer"
   }
 }

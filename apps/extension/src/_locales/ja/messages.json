@@ -606,7 +606,7 @@
     "message": "すでにウォレットを持っています"
   },
   "i_saved_my_secret_recovery_phrase": {
-    "message": "シークレットリカバリーフレーズを保存しました"
+    "message": "シードフレーズを安全に保存しました"
   },
   "i_understand_continue": {
     "message": "理解しました、続行します"
@@ -1194,7 +1194,7 @@
     "message": "このネットワークは利用できません"
   },
   "this_phrase_is_the_only_way_to_recover_your_wallet": {
-    "message": "このフレーズはウォレットを回復する唯一の方法です。誰とも共有しないでください！"
+    "message": "このフレーズはウォレットを復元する唯一の方法です。書き留めて安全な場所に保管してください。誰とも共有しないでください。"
   },
   "to": {
     "message": "送信先"
@@ -1581,7 +1581,7 @@
     "message": "This transaction contains an unknown risk. Please review it carefully before proceeding."
   },
   "enter_requested_recovery_phrase_words": {
-    "message": "保存したリカバリーフレーズから指定された単語を入力してください。"
+    "message": "保存したシードフレーズの指定された単語を確認してください。"
   },
   "qbit_recovery_status_migrating": {
     "message": "復元状態：新しいウォレットへ資金を移行中"
@@ -2704,5 +2704,35 @@
   },
   "welcome_restore_wallet": {
     "message": "既存のウォレットを復元"
+  },
+  "exit_wallet_setup_title": {
+    "message": "ウォレットの設定を終了しますか？"
+  },
+  "exit_wallet_setup_description": {
+    "message": "設定の進行状況と生成されたシードフレーズは破棄されます。最初からやり直す必要があります。"
+  },
+  "continue_wallet_setup": {
+    "message": "設定を続ける"
+  },
+  "exit_wallet_setup": {
+    "message": "設定を終了"
+  },
+  "seed_phrase": {
+    "message": "シードフレーズ"
+  },
+  "regenerate_seed_title": {
+    "message": "新しいシードフレーズを生成しますか？"
+  },
+  "regenerate_seed_description": {
+    "message": "単語数を変更すると、元の単語数に戻しても新しいシードフレーズが生成されます。"
+  },
+  "keep_current_phrase": {
+    "message": "現在のフレーズを保持"
+  },
+  "generate_new_phrase": {
+    "message": "新しいフレーズを生成"
+  },
+  "scroll_to_bottom_to_confirm": {
+    "message": "一番下までスクロールして確認"
   }
 }
