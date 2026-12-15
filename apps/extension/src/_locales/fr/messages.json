@@ -240,7 +240,7 @@
     "message": "Montant (facultatif)"
   },
   "qbit_receive_budget_available": {
-    "message": "Il reste $1 signatures pour cette adresse. Recevoir n’en utilise aucune ; chaque paiement envoyé depuis cette adresse en utilise une ou plusieurs."
+    "message": "Il reste environ $1 signatures pour cette adresse. Chaque paiement envoyé depuis cette adresse en utilise une ou plusieurs."
   },
   "qbit_receive_budget_critical": {
     "message": "Signatures presque épuisées"
@@ -257,8 +257,11 @@
   "qbit_receive_concurrent": {
     "message": "Une autre copie de cette graine peut être active. Ses signatures échappent au compteur local de ce portefeuille : ne vous fiez pas au budget affiché. La réception reste possible, mais la garde doit migrer vers une nouvelle graine."
   },
-  "qbit_receive_copy_uri": {
-    "message": "Copier l’URI qbit:"
+  "qbit_receive_address_copied": {
+    "message": "Adresse copiée"
+  },
+  "qbit_receive_copy": {
+    "message": "Copier"
   },
   "qbit_receive_current": {
     "message": "Adresse de réception actuelle"
@@ -278,11 +281,8 @@
   "qbit_receive_loading": {
     "message": "Préparation d’une adresse de réception sûre…"
   },
-  "qbit_receive_local_counter_help": {
-    "message": "Le portefeuille tient ce compte sur cet appareil. Une copie de la même graine dans un autre portefeuille signe sans être comptée ici."
-  },
   "qbit_receive_new_address": {
-    "message": "Nouvelle adresse"
+    "message": "Générer une nouvelle adresse"
   },
   "qbit_receive_no_safe": {
     "message": "Aucune adresse de réception sûre n’est disponible. Les adresses épuisées sont exclues et l’intervalle de restauration peut être plein. Utilisez une adresse déjà émise, inutilisée et non épuisée, ou rétablissez le réseau puis réessayez."
@@ -305,11 +305,17 @@
   "qbit_receive_reuse_warning": {
     "message": "Cette adresse a déjà été utilisée. Il est recommandé d’utiliser une nouvelle adresse pour chaque paiement afin d’éviter que vos paiements soient reliés entre eux."
   },
+  "qbit_receive_show_previous": {
+    "message": "Afficher les adresses précédentes"
+  },
+  "qbit_receive_hide_previous": {
+    "message": "Masquer les adresses précédentes"
+  },
   "qbit_receive_signing_details": {
     "message": "Détails de signature"
   },
   "qbit_receive_unused": {
-    "message": "Inutilisée"
+    "message": "Adresse inutilisée"
   },
   "qbit_receive_used": {
     "message": "Utilisée"

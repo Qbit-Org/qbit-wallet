@@ -240,7 +240,7 @@
     "message": "金額（選填）"
   },
   "qbit_receive_budget_available": {
-    "message": "此地址尚餘 $1 次簽章。收款不會消耗簽章；每次從此地址付款會消耗一次或多次。"
+    "message": "此地址約剩 $1 次簽章。每筆從此地址送出的付款會使用一次或多次。"
   },
   "qbit_receive_budget_critical": {
     "message": "簽章次數即將用盡"
@@ -257,8 +257,11 @@
   "qbit_receive_concurrent": {
     "message": "這組助記詞可能有另一份副本正在使用。其簽章不在本錢包的本機計數器內，請勿依賴顯示的額度。仍可收款，但應將資產轉移到新的助記詞。"
   },
-  "qbit_receive_copy_uri": {
-    "message": "複製 qbit: URI"
+  "qbit_receive_address_copied": {
+    "message": "地址已複製"
+  },
+  "qbit_receive_copy": {
+    "message": "複製"
   },
   "qbit_receive_current": {
     "message": "目前收款地址"
@@ -278,11 +281,8 @@
   "qbit_receive_loading": {
     "message": "正在準備安全的收款地址…"
   },
-  "qbit_receive_local_counter_help": {
-    "message": "錢包在本機記錄這個次數。同一組助記詞在其他錢包的簽章不會計入這裡。"
-  },
   "qbit_receive_new_address": {
-    "message": "新增地址"
+    "message": "產生新地址"
   },
   "qbit_receive_no_safe": {
     "message": "目前沒有安全的收款地址。額度用盡的地址會被排除，復原間距也可能已滿。請使用已發出、未使用且額度未盡的地址，或恢復網路後重試。"
@@ -305,11 +305,17 @@
   "qbit_receive_reuse_warning": {
     "message": "此地址已使用過。建議每筆付款使用新地址，以避免您的付款被互相關聯。"
   },
+  "qbit_receive_show_previous": {
+    "message": "顯示先前地址"
+  },
+  "qbit_receive_hide_previous": {
+    "message": "隱藏先前地址"
+  },
   "qbit_receive_signing_details": {
     "message": "簽章詳情"
   },
   "qbit_receive_unused": {
-    "message": "未使用"
+    "message": "未使用地址"
   },
   "qbit_receive_used": {
     "message": "已使用"

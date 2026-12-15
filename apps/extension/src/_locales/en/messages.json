@@ -240,7 +240,7 @@
     "message": "Amount (optional)"
   },
   "qbit_receive_budget_available": {
-    "message": "$1 signatures left for this address. Receiving uses none; each payment sent from this address uses one or more."
+    "message": "Approximately $1 signatures left for this address. Each payment sent from this address uses one or more."
   },
   "qbit_receive_budget_critical": {
     "message": "Signatures almost used up"
@@ -257,8 +257,11 @@
   "qbit_receive_concurrent": {
     "message": "Another copy of this seed may be active. Its signatures are outside this wallet's local counter, so do not rely on the displayed budget. Receiving is possible, but custody should move to a fresh seed."
   },
-  "qbit_receive_copy_uri": {
-    "message": "Copy qbit: URI"
+  "qbit_receive_address_copied": {
+    "message": "Address Copied"
+  },
+  "qbit_receive_copy": {
+    "message": "Copy"
   },
   "qbit_receive_current": {
     "message": "Current receive address"
@@ -278,11 +281,8 @@
   "qbit_receive_loading": {
     "message": "Preparing a safe receive address…"
   },
-  "qbit_receive_local_counter_help": {
-    "message": "The wallet keeps this count on this device. A copy of the same seed in another wallet signs without being counted here."
-  },
   "qbit_receive_new_address": {
-    "message": "New Address"
+    "message": "Generate New Address"
   },
   "qbit_receive_no_safe": {
     "message": "No safe receive address is available. Exhausted addresses are excluded and the restoration gap may be full. Use an already-issued unused, non-exhausted address if one is listed, or restore network access and retry."
@@ -305,11 +305,17 @@
   "qbit_receive_reuse_warning": {
     "message": "This address has been used before. Using a new address for each payment is recommended to keep your payments from being linked to each other."
   },
+  "qbit_receive_show_previous": {
+    "message": "Show previous addresses"
+  },
+  "qbit_receive_hide_previous": {
+    "message": "Hide previous addresses"
+  },
   "qbit_receive_signing_details": {
     "message": "Signing details"
   },
   "qbit_receive_unused": {
-    "message": "Unused"
+    "message": "Unused Address"
   },
   "qbit_receive_used": {
     "message": "Used"

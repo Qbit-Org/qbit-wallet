@@ -240,7 +240,7 @@
     "message": "Importe (opcional)"
   },
   "qbit_receive_budget_available": {
-    "message": "A esta dirección le quedan $1 firmas. Recibir no gasta ninguna; cada pago enviado desde esta dirección gasta una o más."
+    "message": "Quedan aproximadamente $1 firmas para esta dirección. Cada pago enviado desde esta dirección usa una o más."
   },
   "qbit_receive_budget_critical": {
     "message": "Firmas casi agotadas"
@@ -257,8 +257,11 @@
   "qbit_receive_concurrent": {
     "message": "Puede haber otra copia activa de esta semilla. Sus firmas quedan fuera del contador local de esta cartera, así que no confíes en el presupuesto mostrado. Se puede recibir, pero la custodia debe trasladarse a una semilla nueva."
   },
-  "qbit_receive_copy_uri": {
-    "message": "Copiar URI qbit:"
+  "qbit_receive_address_copied": {
+    "message": "Dirección copiada"
+  },
+  "qbit_receive_copy": {
+    "message": "Copiar"
   },
   "qbit_receive_current": {
     "message": "Dirección de recepción actual"
@@ -278,11 +281,8 @@
   "qbit_receive_loading": {
     "message": "Preparando una dirección de recepción segura…"
   },
-  "qbit_receive_local_counter_help": {
-    "message": "La cartera lleva esta cuenta en este dispositivo. Una copia de la misma semilla en otra cartera firma sin que se cuente aquí."
-  },
   "qbit_receive_new_address": {
-    "message": "Nueva dirección"
+    "message": "Generar nueva dirección"
   },
   "qbit_receive_no_safe": {
     "message": "No hay una dirección de recepción segura. Se excluyen las direcciones agotadas y el intervalo de restauración puede estar lleno. Usa una dirección ya emitida, sin usar y no agotada, o restablece la red y reintenta."
@@ -305,11 +305,17 @@
   "qbit_receive_reuse_warning": {
     "message": "Esta dirección ya se ha usado. Se recomienda usar una dirección nueva para cada pago, para evitar que tus pagos se relacionen entre sí."
   },
+  "qbit_receive_show_previous": {
+    "message": "Mostrar direcciones anteriores"
+  },
+  "qbit_receive_hide_previous": {
+    "message": "Ocultar direcciones anteriores"
+  },
   "qbit_receive_signing_details": {
     "message": "Detalles de firma"
   },
   "qbit_receive_unused": {
-    "message": "Sin usar"
+    "message": "Dirección sin usar"
   },
   "qbit_receive_used": {
     "message": "Usada"

@@ -240,7 +240,7 @@
     "message": "金額（任意）"
   },
   "qbit_receive_budget_available": {
-    "message": "このアドレスの残り署名回数は$1回です。受取では消費せず、このアドレスから送金するたびに1回以上消費します。"
+    "message": "このアドレスの残り署名回数は約$1回です。このアドレスから送金するたびに1回以上消費します。"
   },
   "qbit_receive_budget_critical": {
     "message": "署名ほぼ枯渇"
@@ -257,8 +257,11 @@
   "qbit_receive_concurrent": {
     "message": "このシードの別コピーが使用中の可能性があります。そこでの署名はこのウォレットのローカルカウンター外なので、表示予算を信用しないでください。受取は可能ですが、新しいシードへ資産を移す必要があります。"
   },
-  "qbit_receive_copy_uri": {
-    "message": "qbit: URIをコピー"
+  "qbit_receive_address_copied": {
+    "message": "アドレスをコピーしました"
+  },
+  "qbit_receive_copy": {
+    "message": "コピー"
   },
   "qbit_receive_current": {
     "message": "現在の受取アドレス"
@@ -278,11 +281,8 @@
   "qbit_receive_loading": {
     "message": "安全な受取アドレスを準備しています…"
   },
-  "qbit_receive_local_counter_help": {
-    "message": "この回数はこの端末上のウォレットが記録しています。同じシードを別のウォレットで使うと、そこでの署名はここには数えられません。"
-  },
   "qbit_receive_new_address": {
-    "message": "新しいアドレス"
+    "message": "新しいアドレスを生成"
   },
   "qbit_receive_no_safe": {
     "message": "安全な受取アドレスがありません。枯渇したアドレスは除外され、復元ギャップが満杯の可能性があります。発行済みの未使用かつ未枯渇のアドレスを使うか、ネットワークを復旧して再試行してください。"
@@ -305,11 +305,17 @@
   "qbit_receive_reuse_warning": {
     "message": "このアドレスは使用済みです。支払い同士が関連付けられないよう、支払いごとに新しいアドレスを使うことをおすすめします。"
   },
+  "qbit_receive_show_previous": {
+    "message": "以前のアドレスを表示"
+  },
+  "qbit_receive_hide_previous": {
+    "message": "以前のアドレスを非表示"
+  },
   "qbit_receive_signing_details": {
     "message": "署名の詳細"
   },
   "qbit_receive_unused": {
-    "message": "未使用"
+    "message": "未使用のアドレス"
   },
   "qbit_receive_used": {
     "message": "使用済み"

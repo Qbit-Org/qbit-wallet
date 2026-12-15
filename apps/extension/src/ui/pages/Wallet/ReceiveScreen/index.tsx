@@ -1,15 +1,15 @@
-import { Copy } from 'lucide-react';
+import { Check } from 'lucide-react';
 import QRCode from 'qrcode.react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 
 import { IMAGE_SOURCE_MAP } from '@/shared/constant';
 import { AddressBar, Column, Content, Header, Icon, Layout, Row, Text } from '@/ui/components';
 import { sizes } from '@/ui/theme/spacing';
-import { shortAddress, walletErrorMessage } from '@/ui/utils';
+import { copyToClipboard, walletErrorMessage } from '@/ui/utils';
 import { formatQbitUri as formatP2mrQbitUri } from '@qbit-oss/protocol';
 import { formatQbitUri } from '@qbit/wallet-shared';
 import type { QbitReceiveAddressState, QbitReceiveState } from '@qbit/wallet-shared';
-import { useAccountAddress, useChain, useCurrentAccount, useI18n, useTools, useWallet } from '@qbit/wallet-state';
+import { useAccountAddress, useChain, useCurrentAccount, useI18n, useQbitUnit, useTools, useWallet } from '@qbit/wallet-state';
 
 import './index.less';
 
@@ -32,26 +32,11 @@ function BudgetDetails({ address, t }: { address: QbitReceiveAddressState; t: Tr
       </div>
     );
   }
-  const remaining = counter.remaining.toLocaleString();
-  const copy = (
-    <div className="receive-budget-copy">
-      <span>
-        {counter.state === 'exhausted'
-          ? t('qbit_receive_budget_exhausted')
-          : t('qbit_receive_budget_available', remaining)}
-      </span>
-      <span>{t('qbit_receive_local_counter_help')}</span>
-    </div>
-  );
-  // With a normal budget there is nothing to act on, so the figures stay
-  // folded away. A budget that is running out is shown outright.
-  if (counter.state !== 'normal') return copy;
+  if (counter.state !== 'exhausted') return null;
   return (
-    // Keyed by address, so one address's open state never carries to another.
-    <details className="receive-details" data-testid="signing-details" key={address.address}>
-      <summary>{t('qbit_receive_signing_details')}</summary>
-      {copy}
-    </details>
+    <div className="receive-budget-copy">
+      <span>{t('qbit_receive_budget_exhausted')}</span>
+    </div>
   );
 }
 
@@ -78,6 +63,18 @@ function StatusBadges({ address, t }: { address: QbitReceiveAddressState; t: Tra
         </span>
       ) : null}
     </div>
+  );
+}
+
+function CopyLabel({ copied, t, fullAddress = false }: { copied: boolean; t: Translate; fullAddress?: boolean }) {
+  return (
+    <span className="receive-copy-label" data-copied={copied} aria-live="polite">
+      <span aria-hidden={copied}>{t(fullAddress ? 'copy_address' : 'qbit_receive_copy')}</span>
+      <span aria-hidden={!copied}>
+        <Check size={14} aria-hidden="true" />
+        {t(fullAddress ? 'qbit_receive_address_copied' : 'copied')}
+      </span>
+    </span>
   );
 }
 
@@ -123,6 +120,7 @@ function BasicReceiveScreen() {
 }
 
 export default function ReceiveScreen() {
+  const qbitUnit = useQbitUnit();
   const currentAccount = useCurrentAccount();
   const chain = useChain();
   const wallet = useWallet();
@@ -132,6 +130,9 @@ export default function ReceiveScreen() {
   const [loadedContext, setLoadedContext] = useState('');
   const [loading, setLoading] = useState(false);
   const [copying, setCopying] = useState(false);
+  const [previousExpanded, setPreviousExpanded] = useState(false);
+  const previousPanelId = useId();
+  const [copiedAddress, setCopiedAddress] = useState<{ address: string; context: string } | null>(null);
   const [error, setError] = useState('');
   const [amount, setAmount] = useState('');
   const [label, setLabel] = useState('');
@@ -155,7 +156,15 @@ export default function ReceiveScreen() {
     setAmount('');
     setLabel('');
     setCopying(false);
+    setCopiedAddress(null);
+    setPreviousExpanded(false);
   }, [receiveContext]);
+
+  useEffect(() => {
+    if (!copiedAddress) return;
+    const timeout = window.setTimeout(() => setCopiedAddress(null), 3_000);
+    return () => window.clearTimeout(timeout);
+  }, [copiedAddress]);
 
   useEffect(() => {
     if (!isP2mr) return;
@@ -278,7 +287,9 @@ export default function ReceiveScreen() {
       // The card already says when its address is used. Speak up only when
       // this check is what found the activity.
       if (refreshed.used && !address.used) tools.toastWarning(t('qbit_receive_reuse_warning'));
-      tools.copyToClipboard(address.address);
+      await copyToClipboard(address.address);
+      if (receiveContextRef.current !== receiveContext) return;
+      setCopiedAddress({ address: address.address, context: receiveContext });
     } catch (reason) {
       if (receiveContextRef.current !== receiveContext) return;
       tools.toastError(walletErrorMessage(reason, t('unknown_error')));
@@ -287,9 +298,9 @@ export default function ReceiveScreen() {
     }
   };
 
-  const copyCurrent = async (copyUri: boolean) => {
+  const copyCurrent = async () => {
     const selected = visibleState?.current;
-    if (!selected || (copyUri && !uriResult.uri)) return;
+    if (!selected) return;
     setCopying(true);
     try {
       const fresh = await wallet.ensureQbitReceiveIntent();
@@ -313,7 +324,9 @@ export default function ReceiveScreen() {
       // The note under a used address is already on screen. Speak up only
       // when this check is what found the activity.
       if (refreshed.used && !selected.used) tools.toastWarning(t('qbit_receive_reuse_warning'));
-      tools.copyToClipboard(copyUri ? uriResult.uri : selected.address);
+      await copyToClipboard(selected.address);
+      if (receiveContextRef.current !== receiveContext) return;
+      setCopiedAddress({ address: selected.address, context: receiveContext });
     } catch (reason) {
       if (receiveContextRef.current !== receiveContext) return;
       tools.toastError(walletErrorMessage(reason, t('unknown_error')));
@@ -325,9 +338,39 @@ export default function ReceiveScreen() {
   const current = visibleState?.activityStatus === 'live' ? visibleState.current : null;
   const imageSource = IMAGE_SOURCE_MAP[chain.icon];
 
+  const previousAddresses = visibleState?.previous ?? [];
+  const renderPreviousAddress = (address: QbitReceiveAddressState) => {
+    const exhausted = address.signatureCounter.state === 'exhausted';
+    return (
+      <article
+        className={`receive-address-card budget-${address.signatureCounter.state}`}
+        data-qbit-address={address.address}
+        key={address.address}
+      >
+        <StatusBadges address={address} t={t} />
+        <div className="receive-address-card-top">
+          <code className="receive-address-text">{address.address}</code>
+          <button
+            className="receive-inline-copy"
+            aria-label={`${t('copy_address')} ${address.index}`}
+            disabled={copying || exhausted}
+            data-copying={copying && !exhausted}
+            onClick={() => void copyPreviousAddress(address)}
+          >
+            <CopyLabel
+              copied={copiedAddress?.context === receiveContext && copiedAddress.address === address.address}
+              t={t}
+            />
+          </button>
+        </div>
+        <BudgetDetails address={address} t={t} />
+      </article>
+    );
+  };
+
   return (
     <Layout>
-      <Header onBack={() => window.history.go(-1)} title={t('receive')} />
+      <Header onBack={() => window.history.go(-1)} title={`${t('receive')} ${qbitUnit}`} />
       <Content style={{ paddingTop: 12 }}>
         <div className="receive-shell">
           {loading && !visibleState ? (
@@ -377,17 +420,10 @@ export default function ReceiveScreen() {
                   {t('qbit_uri_amount_invalid')}
                 </div>
               )}
-              <button
-                className="receive-address-button"
-                aria-label={t('copy_address')}
-                data-qbit-address={current.address}
-                disabled={copying}
-                onClick={() => void copyCurrent(false)}
-              >
-                <span>{shortAddress(current.address)}</span>
-                <Copy size="1em" />
-              </button>
               <StatusBadges address={current} t={t} />
+              <div className="receive-address-row">
+                <span className="receive-address-text">{current.address}</span>
+              </div>
               {current.used ? (
                 <div className="receive-notice reuse" data-testid="current-address-used-warning">
                   {t('qbit_receive_reuse_warning')}
@@ -416,11 +452,19 @@ export default function ReceiveScreen() {
 
               <div className="receive-actions">
                 <button
-                  className="receive-action primary"
-                  disabled={copying || Boolean(uriResult.error)}
-                  onClick={() => void copyCurrent(true)}
+                  className="receive-action primary receive-address-button"
+                  aria-label={t('copy_address')}
+                  data-qbit-address={current.address}
+                  disabled={copying}
+                  data-copying={copying}
+                  data-testid="copy-receive-address"
+                  onClick={() => void copyCurrent()}
                 >
-                  {t('qbit_receive_copy_uri')}
+                  <CopyLabel
+                    copied={copiedAddress?.context === receiveContext && copiedAddress.address === current.address}
+                    fullAddress
+                    t={t}
+                  />
                 </button>
                 <button
                   className="receive-action"
@@ -469,30 +513,54 @@ export default function ReceiveScreen() {
                 <h2>{t('qbit_receive_previous')}</h2>
                 <span>{visibleState.previous.length}</span>
               </div>
-              <div className="receive-address-list">
-                {visibleState.previous.map((address) => {
-                  const exhausted = address.signatureCounter.state === 'exhausted';
-                  return (
-                    <article
-                      className={`receive-address-card budget-${address.signatureCounter.state}`}
-                      data-qbit-address={address.address}
-                      key={address.address}
+              <div id={previousPanelId}>
+                <div className="receive-previous-preview" data-expanded={previousExpanded}>
+                  <div
+                    className="receive-preview-card"
+                    aria-hidden={!previousExpanded}
+                    {...(previousExpanded ? {} : { inert: '' })}
+                  >
+                    <div>{previousAddresses.slice(0, 1).map(renderPreviousAddress)}</div>
+                  </div>
+                  <div
+                    className="receive-previous-overlay"
+                    aria-hidden={previousExpanded}
+                    {...(previousExpanded ? { inert: '' } : {})}
+                  >
+                    <button
+                      className="receive-previous-toggle"
+                      data-testid="previous-addresses-toggle"
+                      aria-expanded={previousExpanded}
+                      aria-controls={previousPanelId}
+                      onClick={() => setPreviousExpanded(true)}
                     >
-                      <div className="receive-address-card-top">
-                        <code>{shortAddress(address.address, 10)}</code>
-                        <button
-                          aria-label={`${t('copy_address')} ${address.index}`}
-                          disabled={copying || exhausted}
-                          onClick={() => void copyPreviousAddress(address)}
-                        >
-                          <Copy size="1em" />
-                        </button>
+                      {t('qbit_receive_show_previous')}
+                    </button>
+                  </div>
+                </div>
+                <div
+                  className="receive-previous-slide"
+                  data-expanded={previousExpanded}
+                  aria-hidden={!previousExpanded}
+                  {...(previousExpanded ? {} : { inert: '' })}
+                >
+                  <div className="receive-previous-slide-content">
+                    {previousAddresses.length > 1 ? (
+                      <div className="receive-address-list receive-address-list-extra">
+                        {previousAddresses.slice(1).map(renderPreviousAddress)}
                       </div>
-                      <StatusBadges address={address} t={t} />
-                      <BudgetDetails address={address} t={t} />
-                    </article>
-                  );
-                })}
+                    ) : null}
+                    <button
+                      className="receive-previous-toggle receive-previous-close"
+                      data-testid="previous-addresses-hide"
+                      aria-expanded={previousExpanded}
+                      aria-controls={previousPanelId}
+                      onClick={() => setPreviousExpanded(false)}
+                    >
+                      {t('qbit_receive_hide_previous')}
+                    </button>
+                  </div>
+                </div>
               </div>
             </section>
           ) : null}
