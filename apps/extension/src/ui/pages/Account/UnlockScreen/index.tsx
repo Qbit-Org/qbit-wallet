@@ -27,6 +27,8 @@ import {
 
 import { useNavigate } from '../../MainRoute';
 
+import './index.less';
+
 export default function UnlockScreen() {
   const { t } = useI18n();
   const wallet = useWallet();
@@ -371,8 +373,9 @@ export default function UnlockScreen() {
     }
   }, [password, loading]);
   return (
-    <Layout>
-      <Content preset="middle">
+    <Layout style={{ position: 'relative' }}>
+      <div className="wallet-unlock-background" aria-hidden="true" />
+      <Content preset="middle" style={{ position: 'relative', backgroundColor: 'transparent' }}>
         <Column fullX>
           <Row justifyCenter>
             <Logo preset="large" />

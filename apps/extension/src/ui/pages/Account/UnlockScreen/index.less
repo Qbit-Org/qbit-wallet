@@ -1,0 +1,18 @@
+// Match the wallet home's full dot field and green glow, behind the unlock form.
+.wallet-unlock-background {
+  --wallet-unlock-dot: rgba(16, 20, 18, 0.13);
+  --wallet-unlock-glow: rgba(26, 181, 83, 0.14);
+
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(var(--wallet-unlock-dot) 1px, transparent 1.2px),
+    radial-gradient(ellipse 100% 85% at 85% 38%, var(--wallet-unlock-glow), transparent 72%);
+  background-size: 18px 18px, 100% 100%;
+}
+
+[data-theme='dark'] .wallet-unlock-background {
+  --wallet-unlock-dot: rgba(233, 239, 235, 0.13);
+  --wallet-unlock-glow: rgba(26, 181, 83, 0.23);
+}
