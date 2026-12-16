@@ -88,7 +88,7 @@ export const WalletActions = ({ hideReceive }: WalletActionsProps) => {
   });
 
   return (
-    <Row justifyCenter mt="md" style={{ flexWrap: 'wrap', gap: 10 }}>
+    <Row data-testid="wallet-home-actions" justifyCenter mt="md" style={{ flexWrap: 'wrap', gap: 10 }}>
       {actionItems.map((action) => (
         <Button
           key={action.key}

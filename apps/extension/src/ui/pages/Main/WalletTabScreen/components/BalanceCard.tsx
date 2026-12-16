@@ -116,6 +116,7 @@ export function BalanceCard() {
 
   return (
     <div
+      className="wallet-home-balance"
       data-testid="wallet-balance-card"
       data-status={status.kind}
       data-detail-open={isDetailExpanded ? 'true' : 'false'}

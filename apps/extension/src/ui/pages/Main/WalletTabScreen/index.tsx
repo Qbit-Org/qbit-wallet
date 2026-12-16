@@ -161,27 +161,29 @@ export default function WalletTabScreen() {
   }
   return (
     <Layout>
-      <Header
-        type="home"
-        LeftComponent={
-          <img
-            src="./images/logo/wallet-logo.png"
-            alt="Qbit"
-            width={24}
-            height={24}
-            style={{ display: 'block' }}
-            data-testid="wallet-home-logo"
-          />
-        }
-        RightComponent={
-          <Row gap="lg" itemsCenter>
-            <FeeRateIcon />
-            <ThemeToggle />
-            <SidePanelExpand />
-            <LockWalletButton />
-          </Row>
-        }
-      />
+      <div className="wallet-home-header">
+        <Header
+          type="home"
+          LeftComponent={
+            <img
+              src="./images/logo/wallet-logo.png"
+              alt="Qbit"
+              width={24}
+              height={24}
+              style={{ display: 'block' }}
+              data-testid="wallet-home-logo"
+            />
+          }
+          RightComponent={
+            <Row gap="lg" itemsCenter>
+              <FeeRateIcon />
+              <ThemeToggle />
+              <SidePanelExpand />
+              <LockWalletButton />
+            </Row>
+          }
+        />
+      </div>
 
       <Content classname="wallet-home-content" style={{ paddingTop: 12 }}>
         {/* Only a state read for the wallet on the card: right after a switch, until the
