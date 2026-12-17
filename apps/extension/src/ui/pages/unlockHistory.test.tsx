@@ -159,12 +159,12 @@ vi.mock('@/ui/components/Input', async () => {
       React.createElement('input', { onChange, onKeyUp, 'data-testid': testId })
   };
 });
-vi.mock('@/ui/components/Logo', async () => {
+vi.mock('@/ui/components/Prism', async () => {
   const React = await import('react');
   const { useLocation } = await import('react-router-dom');
   // Rendered by the unlock screen only.
   return {
-    Logo: () => {
+    QbitHero: () => {
       page.unlockState = useLocation().state;
       React.useEffect(() => {
         page.shown.push('unlock');

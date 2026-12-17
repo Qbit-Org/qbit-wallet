@@ -1,18 +1,38 @@
-// Match the wallet home's full dot field and green glow, behind the unlock form.
-.wallet-unlock-background {
-  --wallet-unlock-dot: rgba(16, 20, 18, 0.13);
-  --wallet-unlock-glow: rgba(26, 181, 83, 0.14);
+.wallet-unlock {
+  width: min(100%, 420px);
+  margin: auto;
+  box-sizing: border-box;
+  padding-block: 12px 42px;
 
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background-image:
-    radial-gradient(var(--wallet-unlock-dot) 1px, transparent 1.2px),
-    radial-gradient(ellipse 100% 85% at 85% 38%, var(--wallet-unlock-glow), transparent 72%);
-  background-size: 18px 18px, 100% 100%;
-}
+  .qbit-hero {
+    height: clamp(72px, calc(100vh - 330px), 226px);
+  }
+  .unlock-form {
+    display: flex;
+    flex-direction: column;
+    padding: 0 clamp(16px, 7.37vw, 28px);
+    text-align: center;
 
-[data-theme='dark'] .wallet-unlock-background {
-  --wallet-unlock-dot: rgba(233, 239, 235, 0.13);
-  --wallet-unlock-glow: rgba(26, 181, 83, 0.23);
+    h1 {
+      margin: 0;
+      letter-spacing: -0.045em;
+      font:
+        29px/36px Inter-Bold,
+        sans-serif;
+    }
+    p {
+      margin: 8px 0 22px;
+      color: var(--qbit-muted);
+      line-height: 20px;
+    }
+    > div {
+      min-height: 49px !important;
+    }
+    .prism-button {
+      margin-top: 13px;
+    }
+    .prism-button[aria-disabled='true'] {
+      opacity: 0.71 !important;
+    }
+  }
 }

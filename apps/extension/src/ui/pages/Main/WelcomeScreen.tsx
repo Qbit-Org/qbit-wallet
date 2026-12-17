@@ -1,5 +1,6 @@
 /* eslint-disable quotes */
-import { Button, Column, Content, Layout, Logo, Row } from '@/ui/components';
+import { Button, Column, Content, Layout, Text } from '@/ui/components';
+import { QbitHero } from '@/ui/components/Prism';
 import { useI18n, useWallet } from '@qbit/wallet-state';
 
 import { useNavigate } from '../MainRoute';
@@ -10,12 +11,29 @@ export default function WelcomeScreen() {
   const { t } = useI18n();
   return (
     <Layout>
-      <Content preset="middle" style={{ justifyContent: 'flex-start', width: 'min(285px, calc(100% - 40px))', padding: '0 0 24px' }}>
-        <Column fullX full gap="zero" style={{ minHeight: 320 }}>
-          <Row justifyCenter itemsCenter style={{ flex: 1 }} data-testid="welcome-title">
-            <Logo preset="large" text="Qbit Wallet" iconSize={32} data-testid="welcome-logo" />
-          </Row>
-          <Column gap="lg" style={{ flexShrink: 0 }}>
+      <Content preset="middle" style={{ justifyContent: 'flex-start', width: '100%', padding: '0 0 24px' }}>
+        <Column fullX full gap="xl" style={{ minHeight: 320 }}>
+          <Column justifyCenter itemsCenter gap="zero" style={{ flex: 1, minHeight: 0 }} data-testid="welcome-title">
+            <QbitHero />
+            <Text text="Qbit Wallet" preset="title-bold" size="xxxl" disableTranslate data-testid="welcome-logo" />
+            <Text
+              text={t('welcome_tagline')}
+              textCenter
+              color="textDim"
+              style={{
+                marginTop: 10,
+                maxWidth: 'min(260px, calc(100% - 44px))',
+                textWrap: 'balance',
+                lineHeight: '20px'
+              }}
+            />
+          </Column>
+          <Column
+            fullX
+            selfItemsCenter
+            gap="lg"
+            style={{ flexShrink: 0, maxWidth: 380, boxSizing: 'border-box', paddingInline: 22 }}
+          >
             <Button
               text={t('welcome_create_wallet')}
               preset="primary"

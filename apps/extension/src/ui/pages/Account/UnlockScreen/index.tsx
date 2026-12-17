@@ -1,11 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 
-import { Column, Content, Layout, Row } from '@/ui/components';
+import { Content, Layout } from '@/ui/components';
 import { Button } from '@/ui/components/Button';
 import { Input } from '@/ui/components/Input';
-import { Logo } from '@/ui/components/Logo';
-import { Text } from '@/ui/components/Text';
+import { QbitHero } from '@/ui/components/Prism';
 import { walletErrorMessage } from '@/ui/utils';
 import { useSendFormReturn } from '@/ui/utils/sendFormReturn';
 import { useSendPlanOverHome } from '@/ui/utils/sendPlanReturn';
@@ -373,16 +372,13 @@ export default function UnlockScreen() {
     }
   }, [password, loading]);
   return (
-    <Layout style={{ position: 'relative' }}>
-      <div className="wallet-unlock-background" aria-hidden="true" />
-      <Content preset="middle" style={{ position: 'relative', backgroundColor: 'transparent' }}>
-        <Column fullX>
-          <Row justifyCenter>
-            <Logo preset="large" />
-          </Row>
-
-          <Column gap="xl" mt="xxl">
-            <Text preset="title" text={t('enter_your_password')} style={{ fontSize: 25 }} textCenter />
+    <Layout>
+      <Content style={{ padding: 0 }}>
+        <div className="wallet-unlock">
+          <QbitHero rings />
+          <div className="unlock-form">
+            <h1>{t('welcome_back')}</h1>
+            <p>{t('unlock_instruction')}</p>
             <Input
               preset="password"
               placeholder={t('password')}
@@ -393,7 +389,8 @@ export default function UnlockScreen() {
             />
             <Button
               disabled={disabled}
-              text={t('unlock')}
+              text={t('unlock_wallet')}
+              loading={loading}
               preset="primary"
               onClick={btnClick}
               data-testid="unlock-button"
@@ -407,8 +404,8 @@ export default function UnlockScreen() {
                 data-testid="unlock-touch-id-button"
               />
             ) : null}
-          </Column>
-        </Column>
+          </div>
+        </div>
       </Content>
     </Layout>
   );
