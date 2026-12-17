@@ -2705,6 +2705,9 @@
   "confirm_passwords_match": {
     "message": "パスワードが一致することを確認してください"
   },
+  "welcome_tagline": {
+    "message": "ビットコインのマイナーが守る、量子コンピューターの攻撃に強い通貨。"
+  },
   "welcome_create_wallet": {
     "message": "新しいウォレットを作成"
   },
@@ -2776,5 +2779,77 @@
   },
   "scroll_to_bottom_to_confirm": {
     "message": "一番下までスクロールして確認"
+  },
+  "welcome_back": {
+    "message": "おかえりなさい"
+  },
+  "unlock_instruction": {
+    "message": "Qbit ウォレットのロックを解除してください"
+  },
+  "unlock_wallet": {
+    "message": "ロックを解除"
+  },
+  "show_password": {
+    "message": "パスワードを表示"
+  },
+  "hide_password": {
+    "message": "パスワードを隠す"
+  },
+  "wallet_menu": {
+    "message": "ウォレットメニュー"
+  },
+  "sidebar": {
+    "message": "サイドバー"
+  },
+  "lock": {
+    "message": "ロック"
+  },
+  "address_copy_failed": {
+    "message": "アドレスをコピーできませんでした"
+  },
+  "balance_unavailable_reason": {
+    "message": "取引の承認待ちやマイニング報酬の成熟期間中は、資金を利用できない場合があります。"
+  },
+  "total_balance": {
+    "message": "合計残高"
+  },
+  "total": {
+    "message": "合計"
+  },
+  "recent_activity": {
+    "message": "最近の取引"
+  },
+  "view_all": {
+    "message": "すべて表示"
+  },
+  "received": {
+    "message": "受取"
+  },
+  "sent": {
+    "message": "送金"
+  },
+  "confirmed": {
+    "message": "承認済み"
+  },
+  "history_expired": {
+    "message": "履歴の有効期限が切れました。更新中…"
+  },
+  "history_stale": {
+    "message": "更新に失敗しました。保存済みの履歴を表示しています。"
+  },
+  "balance_details": {
+    "message": "残高の詳細"
+  },
+  "provider_origin": {
+    "message": "オリジン"
+  },
+  "provider_account": {
+    "message": "アカウント"
+  },
+  "provider_chain": {
+    "message": "チェーン"
+  },
+  "no_active_account": {
+    "message": "有効なアカウントがありません"
   }
 }

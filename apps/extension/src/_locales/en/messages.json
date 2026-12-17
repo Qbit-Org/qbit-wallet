@@ -258,7 +258,7 @@
     "message": "Another copy of this seed may be active. Its signatures are outside this wallet's local counter, so do not rely on the displayed budget. Receiving is possible, but custody should move to a fresh seed."
   },
   "qbit_receive_address_copied": {
-    "message": "Address Copied"
+    "message": "Address copied"
   },
   "qbit_receive_copy": {
     "message": "Copy"
@@ -663,7 +663,7 @@
     "message": "Language"
   },
   "loading": {
-    "message": "loading..."
+    "message": "Loading..."
   },
   "loading_contacts": {
     "message": "Loading..."
@@ -1209,7 +1209,7 @@
     "message": "to sign"
   },
   "wallet_balance": {
-    "message": "Wallet Balance"
+    "message": "Wallet balance"
   },
   "transaction": {
     "message": "Transaction"
@@ -2705,6 +2705,9 @@
   "confirm_passwords_match": {
     "message": "Confirm your passwords match"
   },
+  "welcome_tagline": {
+    "message": "Quantum-safe money, secured by Bitcoin miners."
+  },
   "welcome_create_wallet": {
     "message": "Create a new wallet"
   },
@@ -2776,5 +2779,77 @@
   },
   "scroll_to_bottom_to_confirm": {
     "message": "Scroll to bottom to confirm"
+  },
+  "welcome_back": {
+    "message": "Welcome back"
+  },
+  "unlock_instruction": {
+    "message": "Unlock your Qbit wallet"
+  },
+  "unlock_wallet": {
+    "message": "Unlock wallet"
+  },
+  "show_password": {
+    "message": "Show password"
+  },
+  "hide_password": {
+    "message": "Hide password"
+  },
+  "wallet_menu": {
+    "message": "Wallet menu"
+  },
+  "sidebar": {
+    "message": "Sidebar"
+  },
+  "lock": {
+    "message": "Lock"
+  },
+  "address_copy_failed": {
+    "message": "Could not copy address"
+  },
+  "balance_unavailable_reason": {
+    "message": "Funds may be unavailable while transactions confirm or mining rewards mature."
+  },
+  "total_balance": {
+    "message": "Total Balance"
+  },
+  "total": {
+    "message": "Total"
+  },
+  "recent_activity": {
+    "message": "Recent activity"
+  },
+  "view_all": {
+    "message": "View all"
+  },
+  "received": {
+    "message": "Received"
+  },
+  "sent": {
+    "message": "Sent"
+  },
+  "confirmed": {
+    "message": "Confirmed"
+  },
+  "history_expired": {
+    "message": "Activity expired. Refreshing…"
+  },
+  "history_stale": {
+    "message": "Showing saved activity. Refresh failed."
+  },
+  "balance_details": {
+    "message": "Balance details"
+  },
+  "provider_origin": {
+    "message": "Origin"
+  },
+  "provider_account": {
+    "message": "Account"
+  },
+  "provider_chain": {
+    "message": "Chain"
+  },
+  "no_active_account": {
+    "message": "No active account"
   }
 }

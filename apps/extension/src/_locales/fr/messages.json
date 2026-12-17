@@ -2705,6 +2705,9 @@
   "confirm_passwords_match": {
     "message": "Vérifiez que les mots de passe correspondent"
   },
+  "welcome_tagline": {
+    "message": "Une monnaie résistante aux attaques quantiques, sécurisée par les mineurs de Bitcoin."
+  },
   "welcome_create_wallet": {
     "message": "Créer un nouveau portefeuille"
   },
@@ -2776,5 +2779,77 @@
   },
   "scroll_to_bottom_to_confirm": {
     "message": "Faites défiler en bas pour confirmer"
+  },
+  "welcome_back": {
+    "message": "Bon retour"
+  },
+  "unlock_instruction": {
+    "message": "Déverrouillez votre portefeuille Qbit"
+  },
+  "unlock_wallet": {
+    "message": "Déverrouiller le portefeuille"
+  },
+  "show_password": {
+    "message": "Afficher le mot de passe"
+  },
+  "hide_password": {
+    "message": "Masquer le mot de passe"
+  },
+  "wallet_menu": {
+    "message": "Menu du portefeuille"
+  },
+  "sidebar": {
+    "message": "Barre latérale"
+  },
+  "lock": {
+    "message": "Verrouiller"
+  },
+  "address_copy_failed": {
+    "message": "Impossible de copier l’adresse"
+  },
+  "balance_unavailable_reason": {
+    "message": "Les fonds peuvent être indisponibles en attendant la confirmation des transactions ou la maturité des récompenses de minage."
+  },
+  "total_balance": {
+    "message": "Solde total"
+  },
+  "total": {
+    "message": "Total"
+  },
+  "recent_activity": {
+    "message": "Activité récente"
+  },
+  "view_all": {
+    "message": "Tout voir"
+  },
+  "received": {
+    "message": "Reçu"
+  },
+  "sent": {
+    "message": "Envoyé"
+  },
+  "confirmed": {
+    "message": "Confirmée"
+  },
+  "history_expired": {
+    "message": "Activité expirée. Actualisation…"
+  },
+  "history_stale": {
+    "message": "Activité enregistrée. Échec de l’actualisation."
+  },
+  "balance_details": {
+    "message": "Détails du solde"
+  },
+  "provider_origin": {
+    "message": "Origine"
+  },
+  "provider_account": {
+    "message": "Compte"
+  },
+  "provider_chain": {
+    "message": "Chaîne"
+  },
+  "no_active_account": {
+    "message": "Aucun compte actif"
   }
 }

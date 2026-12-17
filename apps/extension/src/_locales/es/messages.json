@@ -2705,6 +2705,9 @@
   "confirm_passwords_match": {
     "message": "Comprueba que las contraseñas coincidan"
   },
+  "welcome_tagline": {
+    "message": "Dinero resistente a la computación cuántica, protegido por los mineros de Bitcoin."
+  },
   "welcome_create_wallet": {
     "message": "Crear una nueva billetera"
   },
@@ -2776,5 +2779,77 @@
   },
   "scroll_to_bottom_to_confirm": {
     "message": "Desplázate hasta el final para confirmar"
+  },
+  "welcome_back": {
+    "message": "Te damos la bienvenida"
+  },
+  "unlock_instruction": {
+    "message": "Desbloquea tu cartera Qbit"
+  },
+  "unlock_wallet": {
+    "message": "Desbloquear cartera"
+  },
+  "show_password": {
+    "message": "Mostrar contraseña"
+  },
+  "hide_password": {
+    "message": "Ocultar contraseña"
+  },
+  "wallet_menu": {
+    "message": "Menú de la cartera"
+  },
+  "sidebar": {
+    "message": "Barra lateral"
+  },
+  "lock": {
+    "message": "Bloquear"
+  },
+  "address_copy_failed": {
+    "message": "No se pudo copiar la dirección"
+  },
+  "balance_unavailable_reason": {
+    "message": "Es posible que algunos fondos no estén disponibles hasta que se confirmen las transacciones o maduren las recompensas de minería."
+  },
+  "total_balance": {
+    "message": "Saldo total"
+  },
+  "total": {
+    "message": "Total"
+  },
+  "recent_activity": {
+    "message": "Actividad reciente"
+  },
+  "view_all": {
+    "message": "Ver todo"
+  },
+  "received": {
+    "message": "Recibido"
+  },
+  "sent": {
+    "message": "Enviado"
+  },
+  "confirmed": {
+    "message": "Confirmada"
+  },
+  "history_expired": {
+    "message": "Actividad caducada. Actualizando…"
+  },
+  "history_stale": {
+    "message": "Se muestra la actividad guardada. Error al actualizar."
+  },
+  "balance_details": {
+    "message": "Detalles del saldo"
+  },
+  "provider_origin": {
+    "message": "Origen"
+  },
+  "provider_account": {
+    "message": "Cuenta"
+  },
+  "provider_chain": {
+    "message": "Cadena"
+  },
+  "no_active_account": {
+    "message": "No hay cuenta activa"
   }
 }

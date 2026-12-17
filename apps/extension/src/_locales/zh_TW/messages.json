@@ -2705,6 +2705,9 @@
   "confirm_passwords_match": {
     "message": "請確認兩次輸入的密碼相符"
   },
+  "welcome_tagline": {
+    "message": "由比特幣礦工守護、可抵禦量子攻擊的貨幣。"
+  },
   "welcome_create_wallet": {
     "message": "建立新錢包"
   },
@@ -2776,5 +2779,77 @@
   },
   "scroll_to_bottom_to_confirm": {
     "message": "捲動至底部以確認"
+  },
+  "welcome_back": {
+    "message": "歡迎回來"
+  },
+  "unlock_instruction": {
+    "message": "解鎖您的 Qbit 錢包"
+  },
+  "unlock_wallet": {
+    "message": "解鎖錢包"
+  },
+  "show_password": {
+    "message": "顯示密碼"
+  },
+  "hide_password": {
+    "message": "隱藏密碼"
+  },
+  "wallet_menu": {
+    "message": "錢包選單"
+  },
+  "sidebar": {
+    "message": "側邊欄"
+  },
+  "lock": {
+    "message": "鎖定"
+  },
+  "address_copy_failed": {
+    "message": "無法複製地址"
+  },
+  "balance_unavailable_reason": {
+    "message": "交易尚待確認或挖礦獎勵尚未成熟時，部分資金可能暫時無法使用。"
+  },
+  "total_balance": {
+    "message": "總餘額"
+  },
+  "total": {
+    "message": "總計"
+  },
+  "recent_activity": {
+    "message": "近期活動"
+  },
+  "view_all": {
+    "message": "查看全部"
+  },
+  "received": {
+    "message": "已收到"
+  },
+  "sent": {
+    "message": "已發送"
+  },
+  "confirmed": {
+    "message": "已確認"
+  },
+  "history_expired": {
+    "message": "活動已過期，正在更新…"
+  },
+  "history_stale": {
+    "message": "更新失敗。顯示已儲存的活動。"
+  },
+  "balance_details": {
+    "message": "餘額詳情"
+  },
+  "provider_origin": {
+    "message": "來源"
+  },
+  "provider_account": {
+    "message": "帳戶"
+  },
+  "provider_chain": {
+    "message": "鏈"
+  },
+  "no_active_account": {
+    "message": "沒有使用中的帳戶"
   }
 }

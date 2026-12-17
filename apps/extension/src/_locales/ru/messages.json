@@ -2705,6 +2705,9 @@
   "confirm_passwords_match": {
     "message": "Убедитесь, что пароли совпадают"
   },
+  "welcome_tagline": {
+    "message": "Валюта, устойчивая к квантовым атакам, под защитой майнеров Биткоина."
+  },
   "welcome_create_wallet": {
     "message": "Создать новый кошелёк"
   },
@@ -2776,5 +2779,77 @@
   },
   "scroll_to_bottom_to_confirm": {
     "message": "Прокрутите вниз для подтверждения"
+  },
+  "welcome_back": {
+    "message": "С возвращением"
+  },
+  "unlock_instruction": {
+    "message": "Разблокируйте кошелёк Qbit"
+  },
+  "unlock_wallet": {
+    "message": "Разблокировать кошелёк"
+  },
+  "show_password": {
+    "message": "Показать пароль"
+  },
+  "hide_password": {
+    "message": "Скрыть пароль"
+  },
+  "wallet_menu": {
+    "message": "Меню кошелька"
+  },
+  "sidebar": {
+    "message": "Боковая панель"
+  },
+  "lock": {
+    "message": "Заблокировать"
+  },
+  "address_copy_failed": {
+    "message": "Не удалось скопировать адрес"
+  },
+  "balance_unavailable_reason": {
+    "message": "Средства могут быть недоступны до подтверждения транзакций или созревания наград за майнинг."
+  },
+  "total_balance": {
+    "message": "Общий баланс"
+  },
+  "total": {
+    "message": "Всего"
+  },
+  "recent_activity": {
+    "message": "Недавние операции"
+  },
+  "view_all": {
+    "message": "Все"
+  },
+  "received": {
+    "message": "Получено"
+  },
+  "sent": {
+    "message": "Отправлено"
+  },
+  "confirmed": {
+    "message": "Подтверждено"
+  },
+  "history_expired": {
+    "message": "Данные устарели. Обновление…"
+  },
+  "history_stale": {
+    "message": "Показаны сохранённые операции. Ошибка обновления."
+  },
+  "balance_details": {
+    "message": "Подробности баланса"
+  },
+  "provider_origin": {
+    "message": "Источник"
+  },
+  "provider_account": {
+    "message": "Аккаунт"
+  },
+  "provider_chain": {
+    "message": "Цепочка"
+  },
+  "no_active_account": {
+    "message": "Нет активного аккаунта"
   }
 }
