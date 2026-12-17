@@ -153,6 +153,11 @@ export function useFetchHistoryCallback() {
   const historyRef = useRef(history)
   historyRef.current = history
   const generationRef = useRef(0)
+  // Home and History share a cache but own different poller lifetimes. Retire
+  // outstanding reads when their screen leaves, including on lock.
+  useEffect(() => () => {
+    generationRef.current += 1
+  }, [])
   const probeCursorRef = useRef({ scopeKey: historyScopeKey, index: 0 })
   return useCallback(async () => {
     if (!address) return
