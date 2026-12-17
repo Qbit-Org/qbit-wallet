@@ -1,111 +1,103 @@
-.wallet-home-header {
-  --wallet-header-light: rgba(255, 255, 255, 0.8);
-  --wallet-header-glow: rgba(26, 181, 83, 0.12);
-  --wallet-header-edge: rgba(26, 181, 83, 0.24);
-  flex-shrink: 0;
+.wallet-home {
+  --gutter: clamp(12px, 5.8vw, 22px);
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 4px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 
-  > div {
-    position: relative;
-    background-image:
-      radial-gradient(ellipse 85% 180% at 100% 0%, var(--wallet-header-glow), transparent 75%),
-      linear-gradient(120deg, var(--wallet-header-light), transparent 65%);
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: auto 0 0;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, var(--wallet-header-edge), transparent);
-      pointer-events: none;
-    }
+  > .account-card {
+    // Keep the copy button's stacking order local to the card.
+    isolation: isolate;
+    margin-top: -40px;
   }
 }
-
-[data-theme='dark'] .wallet-home-header {
-  --wallet-header-light: rgba(215, 245, 226, 0.065);
-  --wallet-header-glow: rgba(26, 181, 83, 0.18);
-  --wallet-header-edge: rgba(93, 216, 139, 0.28);
-}
-
-// qbit.org's homepage CTA: 18px dot grid and green halo, softened for the wallet.
-.wallet-home-content {
-  --wallet-home-dot: rgba(16, 20, 18, 0.13);
-  --wallet-home-glow: rgba(26, 181, 83, 0.14);
-  --wallet-surface-light: rgba(255, 255, 255, 0.9);
-  --wallet-surface-green: rgba(26, 181, 83, 0.07);
-  --wallet-balance-green: rgba(26, 181, 83, 0.16);
-  --wallet-surface-edge: rgba(255, 255, 255, 0.9);
-  --wallet-surface-shadow: rgba(15, 48, 29, 0.07);
-
+.wallet-overview {
   position: relative;
-  isolation: isolate;
-  background-image: radial-gradient(ellipse 100% 85% at 85% 38%, var(--wallet-home-glow), transparent 72%);
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 8px var(--gutter) 44px;
+  border-radius: 0 0 24px 24px;
+  background: linear-gradient(125deg, #051e16, #053c2c 76%, #065338);
+  color: var(--qbit-ink);
 
-  &::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    pointer-events: none;
-    background-image: radial-gradient(var(--wallet-home-dot) 1px, transparent 1.2px);
-    background-size: 18px 18px;
+  // Paint controls after the artwork without trapping their overlays below Home.
+  > .wallet-home-header,
+  > .wallet-notices,
+  > .wallet-home-balance {
+    position: relative;
   }
-
-  .account-card {
-    background-image: linear-gradient(125deg, var(--wallet-surface-light), transparent 50%, var(--wallet-surface-green));
-    box-shadow: inset 0 1px 0 var(--wallet-surface-edge), 0 4px 14px var(--wallet-surface-shadow);
-
-    &:has(.account-card__open:hover) {
-      background-image: linear-gradient(125deg, var(--wallet-surface-light), transparent 50%, var(--wallet-surface-green));
-    }
+}
+.wallet-home-header {
+  --qbit-muted: #c5d5cd;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 34px;
+  gap: 2px;
+  .prism-icon:not(:hover):not(:active) {
+    color: var(--qbit-muted);
   }
-
-  .account-card__chevron {
-    background-image: linear-gradient(145deg, var(--wallet-surface-light), var(--wallet-surface-green));
-    box-shadow: inset 0 1px 0 var(--wallet-surface-edge), 0 2px 5px var(--wallet-surface-shadow);
+  .wallet-fees {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+    color: var(--qbit-muted);
+    font-size: 12px;
   }
-
-  .wallet-home-balance {
-    background-image:
-      radial-gradient(ellipse at 100% 0%, var(--wallet-balance-green), transparent 72%),
-      linear-gradient(150deg, var(--wallet-surface-light), transparent 60%);
-    box-shadow: inset 0 1px 0 var(--wallet-surface-edge), 0 10px 24px -8px var(--wallet-surface-shadow);
-
-    &::after {
-      content: '';
-      position: absolute;
-      top: 0;
-      left: 18px;
-      right: 18px;
-      height: 1px;
-      background: linear-gradient(90deg, transparent, rgba(93, 216, 139, 0.65), transparent);
-      pointer-events: none;
-    }
+}
+.wallet-notices:not(:empty) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 8px;
+}
+.wallet-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 6px 0;
+}
+@media (max-width: 320px) {
+  .wallet-actions .prism-button {
+    padding-inline: 2px !important;
+    font-size: 13px;
   }
-
-  [data-testid='wallet-home-actions'] > div {
-    background-image: linear-gradient(145deg, var(--wallet-surface-light), transparent 55%, var(--wallet-surface-green));
-    box-shadow: inset 0 1px 0 var(--wallet-surface-edge), 0 4px 12px var(--wallet-surface-shadow);
-    transition: background-color 160ms ease, box-shadow 160ms ease;
-
-    &:hover {
-      box-shadow: inset 0 1px 0 var(--wallet-surface-edge), 0 6px 18px var(--wallet-surface-shadow);
-    }
+}
+@media (min-height: 700px) {
+  .wallet-overview {
+    padding-top: 16px;
+    padding-bottom: 52px;
+  }
+  .wallet-home-header {
+    margin-bottom: 12px;
+  }
+}
+@media (max-height: 650px) {
+  .wallet-home {
+    gap: 10px;
+  }
+  .wallet-actions {
+    margin: 0;
+  }
+  .wallet-home .recent-activity .activity-row {
+    min-height: 52px;
+    padding-block: 5px;
   }
 }
 
-[data-theme='dark'] .wallet-home-content {
-  --wallet-home-dot: rgba(233, 239, 235, 0.13);
-  --wallet-home-glow: rgba(26, 181, 83, 0.23);
-  --wallet-surface-light: rgba(215, 245, 226, 0.07);
-  --wallet-surface-green: rgba(26, 181, 83, 0.09);
-  --wallet-balance-green: rgba(41, 187, 96, 0.26);
-  --wallet-surface-edge: rgba(213, 245, 225, 0.09);
-  --wallet-surface-shadow: rgba(0, 0, 0, 0.3);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wallet-home-content [data-testid='wallet-home-actions'] > div {
-    transition: none;
+@media (max-width: 320px) {
+  .wallet-actions .prism-button > div:first-child svg {
+    width: 16px;
+  }
+  .wallet-actions .prism-button > div {
+    margin-right: 0 !important;
+    padding-inline: 0 !important;
+  }
+  .wallet-home .account-card__account-name {
+    font-size: 13px;
   }
 }

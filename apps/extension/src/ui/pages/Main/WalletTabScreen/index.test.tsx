@@ -98,6 +98,7 @@ vi.mock('./components/BalanceCard', async () => {
   const React = await import('react');
   return { BalanceCard: () => React.createElement('div', { 'data-testid': 'balance-card' }) };
 });
+vi.mock('./components/RecentActivity', () => ({ RecentActivity: () => null }));
 vi.mock('./components/HomeTips', () => ({ HomeTips: () => null }));
 vi.mock('./components/QbitSendPlanResumeCard', async () => {
   const React = await import('react');

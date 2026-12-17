@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 
-import { Column, Content, Footer, Header, Layout, Row } from '@/ui/components';
+import { Content, Footer, Layout } from '@/ui/components';
 import AccountSelect from '@/ui/components/AccountSelect';
 import { FeeRateIcon } from '@/ui/components/FeeRateIcon';
 import LoadingPage from '@/ui/components/LoadingPage';
 import { NavTabBar } from '@/ui/components/NavTabBar';
+import { Waves } from '@/ui/components/Prism';
 import { ThemeToggle } from '@/ui/components/ThemeToggle';
 import { UpgradePopover } from '@/ui/components/UpgradePopover';
 import { VersionNotice } from '@/ui/components/VersionNotice';
@@ -14,6 +15,7 @@ import { BUS_METHODS, QbitRecoveryState, VersionDetail } from '@qbit/wallet-shar
 import '@qbit/wallet-state';
 import {
   uiEventBus,
+  useChain,
   useCurrentAccount,
   useCurrentKeyring,
   useIsUnlocked,
@@ -22,13 +24,15 @@ import {
   useVersionInfo,
   useWallet
 } from '@qbit/wallet-state';
+import { ChainType } from '@qbit/wallet-types';
 
 import { useNavigate } from '../../MainRoute';
-import { SwitchChainModal } from '../../Settings/SwitchChainModal';
 import { LockWalletButton } from './LockWalletButton';
 import { SidePanelExpand } from './SidePanelExpand';
 import { BalanceCard } from './components/BalanceCard';
+import { VISUALLY_HIDDEN } from './components/balanceCardLayout';
 import { HomeTips } from './components/HomeTips';
+import { RecentActivity } from './components/RecentActivity';
 import { WalletActions } from './components/WalletActions';
 import { QbitRecoveryWarning } from './components/QbitRecoveryWarning';
 import { QbitSendPlanResumeCard } from './components/QbitSendPlanResumeCard';
@@ -40,6 +44,7 @@ const STORAGE_VERSION_KEY = 'version_detail';
 export default function WalletTabScreen() {
   const navigate = useNavigate();
 
+  const chain = useChain();
   const currentKeyring = useCurrentKeyring();
   const currentAccount = useCurrentAccount();
 
@@ -50,7 +55,7 @@ export default function WalletTabScreen() {
     keyringKey: currentKeyring.key,
     state: currentKeyring.qbitRecovery
   });
-  const recoveryState = recovery.state;
+  const recoveryState = recovery.keyringKey === currentKeyring.key ? recovery.state : currentKeyring.qbitRecovery;
 
   const skipVersion = useSkipVersionCallback();
 
@@ -154,78 +159,65 @@ export default function WalletTabScreen() {
     run();
   }, []);
 
-  const [switchChainModalVisible, setSwitchChainModalVisible] = useState(false);
-
-  if (!currentAccount.address) {
+  if (!isUnlocked || !currentAccount.address) {
     return <LoadingPage />;
   }
   return (
     <Layout>
-      <div className="wallet-home-header">
-        <Header
-          type="home"
-          LeftComponent={
-            <img
-              src="./images/logo/wallet-logo.png"
-              alt="Qbit"
-              width={24}
-              height={24}
-              style={{ display: 'block' }}
-              data-testid="wallet-home-logo"
-            />
-          }
-          RightComponent={
-            <Row gap="lg" itemsCenter>
-              <FeeRateIcon />
+      <Content classname="wallet-home-content" style={{ padding: 0, paddingTop: 0 }}>
+        <div className="wallet-home">
+          <section className="wallet-overview" data-theme="dark">
+            <Waves />
+            <header className="wallet-home-header">
+              <div className="wallet-fees">
+                <FeeRateIcon />
+                <span
+                  data-testid="wallet-network"
+                  style={chain.enum === ChainType.QBIT_MAINNET ? VISUALLY_HIDDEN : undefined}
+                >
+                  {chain.iconLabel}
+                </span>
+              </div>
               <ThemeToggle />
               <SidePanelExpand />
               <LockWalletButton />
-            </Row>
-          }
-        />
-      </div>
+            </header>
+            <div className="wallet-notices">
+              <HomeTips />
 
-      <Content classname="wallet-home-content" style={{ paddingTop: 12 }}>
-        {/* Only a state read for the wallet on the card: right after a switch, until the
-            state of the wallet switched to is set, the card shows that wallet's own snapshot. */}
-        <AccountSelect recoveryState={recovery.keyringKey === currentKeyring.key ? recoveryState : undefined} />
+              {/* Only a wallet whose funds are moving or have moved gets a card; a
+                  seed-only restored wallet was told about its rebuilt signature
+                  count once, when it was restored. */}
+              {recoveryState && (recoveryState.status === 'migrating' || recoveryState.status === 'migrated') ? (
+                <QbitRecoveryWarning
+                  key={currentKeyring.key}
+                  state={recoveryState}
+                  onMoveFunds={() =>
+                    navigate('QbitRecoveryMigrationScreen', {
+                      sourceKeyringIndex: currentKeyring.index,
+                      sourceAnchorPubkey: currentKeyring.accounts[0]?.pubkey
+                    })
+                  }
+                />
+              ) : null}
 
-        <Column gap="lg2" mt="md">
-          <HomeTips />
+              <QbitSendPlanResumeCard />
+            </div>
 
-          {/* Only a wallet whose funds are moving or have moved gets a card; a
-              seed-only restored wallet was told about its rebuilt signature
-              count once, when it was restored. */}
-          {recoveryState && (recoveryState.status === 'migrating' || recoveryState.status === 'migrated') ? (
-            <QbitRecoveryWarning
-              key={currentKeyring.key}
-              state={recoveryState}
-              onMoveFunds={() =>
-                navigate('QbitRecoveryMigrationScreen', {
-                  sourceKeyringIndex: currentKeyring.index,
-                  sourceAnchorPubkey: currentKeyring.accounts[0]?.pubkey
-                })
-              }
+            <BalanceCard
+              accountKey={`${currentKeyring.key}:${currentAccount.address}`}
+              walletName={currentKeyring.alianName}
+              accountName={currentAccount.alianName ?? ''}
             />
-          ) : null}
-
-          <QbitSendPlanResumeCard />
-
-          <BalanceCard />
+          </section>
+          <AccountSelect recoveryState={recoveryState} />
           <WalletActions hideReceive={recoveryState?.status === 'migrated'} />
-        </Column>
+          <RecentActivity />
+        </div>
         {!versionInfo.skipped && (
           <UpgradePopover
             onClose={() => {
               skipVersion(versionInfo.newVersion);
-            }}
-          />
-        )}
-
-        {switchChainModalVisible && (
-          <SwitchChainModal
-            onClose={() => {
-              setSwitchChainModalVisible(false);
             }}
           />
         )}

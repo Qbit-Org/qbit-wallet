@@ -4,14 +4,14 @@
  * or goes to a loader: each line is exactly this tall in every state.
  */
 
-/** The total's line: 38 px mono digits (`QbitDisplay`'s `main` preset), and its loader. */
-export const BALANCE_TOTAL_LINE_HEIGHT = 46;
+/** The wallet total: 39 px tabular digits (`QbitDisplay`'s `main` preset), and its loader. */
+export const BALANCE_MAIN_LINE_HEIGHT = 46;
 
-/** Available's and Unavailable's lines: 12 px digits (`QbitDisplay`'s `sub` preset), and their loaders. */
-export const BALANCE_SPLIT_LINE_HEIGHT = 16;
+/** The two columns show Available and Unavailable. */
+export const BALANCE_COMPACT_LINE_HEIGHT = 24;
 
-/** Out-of-date totals retain their established dimming on Quiet's paper surface. */
-export const BALANCE_TOTAL_DIMMED_OPACITY = 0.6;
+/** Out-of-date totals stay dimmed on the wallet canvas. */
+export const BALANCE_TOTAL_DIMMED_OPACITY = 0.68;
 
 /** Smaller detail figures retain stronger contrast while marked out of date. */
 export const BALANCE_SPLIT_DIMMED_OPACITY = 0.82;

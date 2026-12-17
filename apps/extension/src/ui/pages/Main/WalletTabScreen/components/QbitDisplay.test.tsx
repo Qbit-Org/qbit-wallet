@@ -43,6 +43,18 @@ describe('QbitDisplay', () => {
     expect(shownText(container)).toBe('118,591.83137QBT');
   });
 
+  it('reserves the exact total for the sheet and keeps the unit off compact columns', () => {
+    const { container, rerender } = render(<QbitDisplay balance="118591.83137906" fullPrecision />);
+    expect(shownText(container)).toBe('118,591.83137906QBT');
+    rerender(<QbitDisplay balance="0.00000001" fullPrecision />);
+    expect(shownText(container)).toBe('0.00000001QBT');
+    rerender(<QbitDisplay balance="0.00000001" fullPrecision hideBalance />);
+    expect(container.textContent).not.toContain('0.00000001');
+    rerender(<QbitDisplay balance="118591.83137906" preset="compact" />);
+    expect(shownText(container)).toBe('118,591.83137');
+    expect(container.textContent).toContain('118,591.83137906 QBT');
+  });
+
   it('never rounds up, and never shows a balance above zero as zero', () => {
     const { container, rerender } = render(<QbitDisplay balance="20999999.99999999" />);
     expect(shownText(container)).toBe('20,999,999.99999QBT');
@@ -98,13 +110,13 @@ describe('QbitDisplay', () => {
     Array.from(container.querySelectorAll('[data-font-size]')).map((element) => element.getAttribute('data-font-size'));
 
   it('fits every part of the figure to the room the card gives it, by the width of its characters', () => {
-    // 21,000,000.12345 QBT: 11 characters at 38 px, 5 at 22 px and 3 at 38 px, 0.64 em each.
+    // 21,000,000.12345 QBT: 11 characters at 39 px, 5 at 32 px and 3 at 16 px, 0.64 em each.
     const { container, rerender } = render(<QbitDisplay balance="21000000.12345678" />);
-    const total = 0.64 * (11 * 38 + 5 * 22 + 3 * 38);
+    const total = 0.64 * (11 * 39 + 5 * 32 + 3 * 16);
     expect(fontSizes(container)).toEqual([
-      fittedSize(38, total, BALANCE_TOTAL_ROOM),
-      fittedSize(22, total, BALANCE_TOTAL_ROOM),
-      fittedSize(38, total, BALANCE_TOTAL_ROOM)
+      fittedSize(39, total, BALANCE_TOTAL_ROOM),
+      fittedSize(32, total, BALANCE_TOTAL_ROOM),
+      `max(12px, ${fittedSize(16, total, BALANCE_TOTAL_ROOM)})`
     ]);
 
     // Available and Unavailable: no unit, half the room.
@@ -123,7 +135,7 @@ describe('QbitDisplay', () => {
 
     // Hidden, the preset's sizes.
     rerender(<QbitDisplay balance="21000000.12345678" hideBalance />);
-    expect(fontSizes(container)).toEqual(['38', '38']);
+    expect(fontSizes(container)).toEqual(['39', '16']);
   });
 
   it('keeps 2 px of slack in its default rooms, beside what the card takes', () => {
@@ -137,8 +149,13 @@ describe('QbitDisplay', () => {
 
   it('fits into the room the card says, when it says one', () => {
     const { container, rerender } = render(<QbitDisplay balance="21000000.12345678" room="calc(100vw - 140px)" />);
-    const total = 0.64 * (11 * 38 + 5 * 22 + 3 * 38);
-    expect(fontSizes(container)).toEqual([38, 22, 38].map((size) => fittedSize(size, total, 'calc(100vw - 140px)')));
+    const total = 0.64 * (11 * 39 + 5 * 32 + 3 * 16);
+    const room = 'calc(100vw - 140px)';
+    expect(fontSizes(container)).toEqual([
+      fittedSize(39, total, room),
+      fittedSize(32, total, room),
+      `max(12px, ${fittedSize(16, total, room)})`
+    ]);
 
     rerender(<QbitDisplay preset="sub" balance="21000000.12345678" room="120px" />);
     const split = 0.64 * (11 * 12 + 5 * 12);
