@@ -1,3 +1,6 @@
+import type { Page } from '@playwright/test'
+
+import type { ExtensionSession } from '../support/extension-session'
 import { HistoryPage, ReceivePage, SendPage } from '../pages'
 import { expect, test } from '../fixtures/test'
 import {
@@ -14,6 +17,31 @@ interface VerboseTransaction {
 
 interface AddressHistoryProbe {
   detail: { txid: string; confirmations: number }[]
+}
+
+// The funding transaction already marked the address used. After Home mounts
+// its preview, the explorer may still return that earlier snapshot. Check
+// that the wallet can read the payment before testing Activity on entry.
+async function waitForPaymentHistory(
+  extension: ExtensionSession,
+  page: Page,
+  address: string,
+  txid: string,
+  confirmed: boolean
+): Promise<void> {
+  await expect
+    .poll(
+      async () => {
+        const result = await extension.requestWalletController<AddressHistoryProbe>(
+          page,
+          'getAddressHistory',
+          [{ address, start: 0, limit: 20 }]
+        )
+        return result.detail.some(item => item.txid === txid && (item.confirmations > 0) === confirmed)
+      },
+      { timeout: 40_000, intervals: [1000, 2000] }
+    )
+    .toBe(true)
 }
 
 function recipientAmount(transaction: VerboseTransaction, recipient: string): number | undefined {
@@ -71,6 +99,7 @@ test('G3 send: rejects dust and proves single/multi-input fees plus RBF replacem
   await send.finishSuccess()
   await regtest.mine(1)
   await waitForAddressUsed(extension, setup.page, setup.address)
+  await waitForPaymentHistory(extension, setup.page, setup.address, single.transactionId, true)
   await setup.page.goto(`chrome-extension://${extension.extensionId}/index.html#/wallet/history`, {
     waitUntil: 'domcontentloaded',
   })
@@ -139,6 +168,7 @@ test('G3 send: rejects dust and proves single/multi-input fees plus RBF replacem
   ])
   await send.finishSuccess()
 
+  await waitForPaymentHistory(extension, setup.page, multiInputAddress, original.transactionId, false)
   await setup.home.openHistory()
   history = new HistoryPage(setup.page)
   await history.waitUntilReady()
@@ -321,6 +351,7 @@ test('G3 send: a Custom rate at the 0.25 bits/vB relay floor pays and confirms t
   expect(spent - paid).toBe(displayedFee)
 
   await waitForAddressUsed(extension, setup.page, setup.address)
+  await waitForPaymentHistory(extension, setup.page, setup.address, sent.transactionId, true)
   await setup.page.goto(`chrome-extension://${extension.extensionId}/index.html#/wallet/history`, {
     waitUntil: 'domcontentloaded',
   })
