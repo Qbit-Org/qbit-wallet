@@ -12,16 +12,10 @@ const TAP_TURN_MS = 1_000;
 const TAP_COOLDOWN_MS = 5_000;
 
 /** The control's box: the refresh icon and the ring that takes its place are both this size. */
-export const BALANCE_REFRESH_CONTROL_SIZE = 20;
+export const BALANCE_REFRESH_CONTROL_SIZE = 18;
 
-/**
- * The balance card's refresh control, the one way to read again: always
- * there, in the same place and of the same size, and showing the wallet's
- * loading ring (`Spin`) in place of its icon for as long as the card is busy
- * (loading, refreshing, or reading again by itself), so that the card needs
- * no other indicator that moves anything. A failure appearing ends the
- * cooldown of an earlier press, so the first press after it always counts.
- */
+// A read replaces the icon with a ring. A failure ends the cooldown of an
+// earlier press so the first retry always counts.
 export function BalanceRefreshControl({
   busy,
   label,
@@ -89,7 +83,7 @@ export function BalanceRefreshControl({
       data-spinning={spinning ? 'true' : 'false'}
       onClick={refresh}
       onKeyDown={onKeyDown}
-      style={{ display: 'flex', alignItems: 'center', padding: 6, margin: -6, cursor: 'pointer' }}
+      className="prism-icon"
     >
       {description ? (
         <span id={descriptionId} style={VISUALLY_HIDDEN}>
@@ -106,9 +100,15 @@ export function BalanceRefreshControl({
         }}
       >
         {spinning ? (
-          <Spin size="default" color={colors[color]} trackColor="rgba(0, 0, 0, 0.12)" />
+          <Spin
+            size="default"
+            color={colors[color]}
+            trackColor="rgba(0, 0, 0, 0.12)"
+            style={{ transform: `scale(${BALANCE_REFRESH_CONTROL_SIZE / 20})` }}
+          />
         ) : (
-          <RotateCw size={BALANCE_REFRESH_CONTROL_SIZE} strokeWidth={1.5} style={{ color: colors[color], opacity: 0.55 }} />
+          // Both eye assets use 55% fill opacity.
+          <RotateCw size={BALANCE_REFRESH_CONTROL_SIZE} strokeWidth={1.5} color={colors[color]} opacity={0.55} />
         )}
       </div>
     </div>

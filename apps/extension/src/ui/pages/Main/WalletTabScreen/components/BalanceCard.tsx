@@ -1,5 +1,5 @@
 import { LockKeyhole } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
 
 import { Icon, Text, Tooltip } from '@/ui/components';
 import { ColorTypes, colors } from '@/ui/theme/colors';
@@ -17,6 +17,7 @@ import {
 import { BalanceDetails } from './BalanceDetails';
 import { BalanceLineLoader } from './BalanceLineLoader';
 import { BalanceRefreshControl } from './BalanceRefreshControl';
+import { BalanceRefreshVisible } from './BalanceRefreshDelay';
 import { BalanceStatusText } from './BalanceStatusText';
 import { QbitDisplay } from './QbitDisplay';
 import './balanceDetails.less';
@@ -61,6 +62,7 @@ function BalancePanel({
 
   // A sheet belongs to this visit, even if an older version saved the inline breakdown open.
   const [open, setOpen] = useState(false);
+  const showRefresh = useContext(BalanceRefreshVisible);
   const nothingShown = status.kind === 'failed-empty';
   useEffect(() => {
     if (nothingShown) setOpen(false);
@@ -141,18 +143,20 @@ function BalancePanel({
           <span aria-live="polite" data-testid="balance-live" style={VISUALLY_HIDDEN}>
             {liveText ?? ''}
           </span>
+          {showRefresh && (
+            <Tooltip title={statusText ?? t('refresh_balance')} overlayStyle={{ fontSize: fontSizes.xs }}>
+              <BalanceRefreshControl
+                busy={status.busy}
+                label={t('refresh_balance')}
+                description={statusText}
+                failing={failing}
+                readable={canRefresh}
+                color="text"
+                onRefresh={refreshBalance}
+              />
+            </Tooltip>
+          )}
           <BalanceStatusText text={statusShortText} color={colors[onCard]} />
-          <Tooltip title={statusText ?? t('refresh_balance')} overlayStyle={{ fontSize: fontSizes.xs }}>
-            <BalanceRefreshControl
-              busy={status.busy}
-              label={t('refresh_balance')}
-              description={statusText}
-              failing={failing}
-              readable={canRefresh}
-              color="text"
-              onRefresh={refreshBalance}
-            />
-          </Tooltip>
         </div>
       </div>
 

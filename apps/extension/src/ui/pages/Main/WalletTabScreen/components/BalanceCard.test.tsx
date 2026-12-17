@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { colors } from '@/ui/theme/colors';
 import { QBIT_BALANCE_READ_PROGRESS } from '@qbit/wallet-shared';
-import { useBalanceCardLogic } from '@qbit/wallet-state';
+import { useBalanceCardLogic, useIsUnlocked } from '@qbit/wallet-state';
 import type { BalanceCardShown, BalanceCardStatus } from '@qbit/wallet-state';
 import { Provider } from 'react-redux';
 
@@ -22,6 +22,7 @@ import {
   BALANCE_COMPACT_LINE_HEIGHT
 } from './balanceCardLayout';
 import { BALANCE_REFRESH_CONTROL_SIZE } from './BalanceRefreshControl';
+import { BalanceRefreshDelay, BalanceRefreshVisible } from './BalanceRefreshDelay';
 import { textFitsWhole } from './BalanceStatusText';
 
 vi.mock('@/ui/components', async () => {
@@ -90,7 +91,8 @@ vi.mock('./QbitDisplay', async () => {
 // the tests that put the real logic, store and reducer behind the card.
 vi.mock('@qbit/wallet-state', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@qbit/wallet-state')>()),
-  useBalanceCardLogic: vi.fn()
+  useBalanceCardLogic: vi.fn(),
+  useIsUnlocked: vi.fn()
 }));
 
 const known: BalanceCardShown = {
@@ -150,7 +152,15 @@ const amountsOf = (status: BalanceCardStatus) => {
 const props = { accountKey: 'fixture', walletName: 'Wallet', accountName: 'Account' };
 const openSheet = (name = 'total') => fireEvent.click(screen.getByTestId(`balance-${name}-button`));
 
-function renderCard(state: Partial<ReturnType<typeof useBalanceCardLogic>> & { status?: BalanceCardStatus }) {
+// Existing control and progress cases exercise a window past the initial delay.
+function AfterDelay({ children }: { children: ReactNode }) {
+  return <BalanceRefreshVisible.Provider value>{children}</BalanceRefreshVisible.Provider>;
+}
+
+function renderCard(
+  state: Partial<ReturnType<typeof useBalanceCardLogic>> & { status?: BalanceCardStatus },
+  wrapper = AfterDelay
+) {
   const status = state.status ?? ready;
   const shown = status.kind === 'loading' || status.kind === 'failed-empty' ? undefined : status.shown;
   // As the logic derives them from the status.
@@ -183,7 +193,7 @@ function renderCard(state: Partial<ReturnType<typeof useBalanceCardLogic>> & { s
     ...state
   };
   vi.mocked(useBalanceCardLogic).mockReturnValue(logic as unknown as ReturnType<typeof useBalanceCardLogic>);
-  lastView = render(<BalanceCard {...props} />);
+  lastView = render(<BalanceCard {...props} />, { wrapper });
   return logic;
 }
 // The card renderCard rendered last, to render it again with other logic.
@@ -288,6 +298,37 @@ describe('BalanceCard', () => {
       openSheet();
       lastView.rerender(<BalanceCard {...props} accountKey="other" />);
       expect(screen.queryByRole('dialog')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reveals refresh after 30 seconds unlocked across navigation and resets the delay on lock', () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(useIsUnlocked).mockReturnValue(true);
+      const logic = renderCard({ status: refreshing, statusText: 'balance_updating' }, BalanceRefreshDelay);
+      const refresh = () => screen.queryByTestId('balance-refresh');
+      expect(refresh()).toBeNull();
+      expect(screen.getByTestId('balance-visibility-toggle')).toBeTruthy();
+      expect(screen.getByTestId('balance-status-text').textContent).toBe('balance_updating');
+      act(() => vi.advanceTimersByTime(20_000));
+      lastView.rerender(<div />);
+      act(() => vi.advanceTimersByTime(9_999));
+      lastView.rerender(<BalanceCard {...props} accountKey="other" />);
+      expect(refresh()).toBeNull();
+      act(() => vi.advanceTimersByTime(1));
+      expect(refresh()?.classList.contains('prism-icon')).toBe(true);
+      expect(logic.refreshBalance).not.toHaveBeenCalled();
+
+      vi.mocked(useIsUnlocked).mockReturnValue(false);
+      lastView.rerender(<div />);
+      act(() => vi.advanceTimersByTime(60_000));
+      vi.mocked(useIsUnlocked).mockReturnValue(true);
+      lastView.rerender(<BalanceCard {...props} />);
+      expect(refresh()).toBeNull();
+      act(() => vi.advanceTimersByTime(30_000));
+      expect(refresh()).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }
@@ -905,7 +946,9 @@ describe('BalanceCard with the real logic behind it', () => {
         <Provider store={store}>
           <walletState.I18nContext.Provider value={{ ...defaultI18n, t } as never}>
             <walletState.WalletProvider wallet={wallet as never}>
-              <BalanceCard {...props} />
+              <AfterDelay>
+                <BalanceCard {...props} />
+              </AfterDelay>
             </walletState.WalletProvider>
           </walletState.I18nContext.Provider>
         </Provider>
