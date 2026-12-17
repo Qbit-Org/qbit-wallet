@@ -80,7 +80,8 @@ export class RecoveryMigrationPage extends ExtensionPageObject {
   async confirmAndSign(): Promise<void> {
     const signButton = this.byTestId('qbit-recovery-sign-button')
     await expect(signButton).toHaveCSS('cursor', 'not-allowed')
-    await signButton.click()
+    await expect(signButton).toBeDisabled()
+    await signButton.click({ force: true })
     await expect(this.reviewDestinationLine()).toBeVisible()
     await this.checkboxInput('qbit-recovery-review-confirmation').check()
     await expect(signButton).toHaveCSS('cursor', 'pointer')
@@ -125,6 +126,6 @@ export class RecoveryMigrationPage extends ExtensionPageObject {
   }
 
   private mnemonicWord(index: number): Locator {
-    return this.byTestId(`mnemonic-word-${index}`).locator('span').last()
+    return this.byTestId(`mnemonic-word-${index}`)
   }
 }

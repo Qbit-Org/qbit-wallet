@@ -4,7 +4,16 @@ import { Button, Column, Text } from '@/ui/components';
 import { BottomModal } from '@/ui/components/BottomModal';
 import { activateOnKey, keepTabInside } from '@/ui/utils/keyboard';
 
-export function SetupConfirmation({ title, description, confirmText, cancelText, onConfirm, onCancel, testId }: {
+export function SetupConfirmation({
+  title,
+  description,
+  confirmText,
+  cancelText,
+  onConfirm,
+  onCancel,
+  testId,
+  confirmFirst = false
+}: {
   title: string;
   description: string;
   confirmText: string;
@@ -12,6 +21,7 @@ export function SetupConfirmation({ title, description, confirmText, cancelText,
   onConfirm: () => void;
   onCancel: () => void;
   testId: string;
+  confirmFirst?: boolean;
 }) {
   const titleId = useId();
   const descriptionId = useId();
@@ -28,6 +38,11 @@ export function SetupConfirmation({ title, description, confirmText, cancelText,
     element?.querySelector<HTMLElement>('[data-cancel] [tabindex]')?.focus({ preventScroll: true });
   }, []);
 
+  const confirmButton = (
+    <Button text={confirmText} preset={confirmFirst ? 'primary' : 'default'} role="button" tabIndex={0}
+      onKeyDown={activateOnKey(onConfirm)} onClick={onConfirm} data-testid={`${testId}-confirm`} />
+  );
+
   return (
     <BottomModal onClose={onCancel} maxWidth={400}>
       <div ref={attachDialog} role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}
@@ -39,12 +54,12 @@ export function SetupConfirmation({ title, description, confirmText, cancelText,
           <div id={titleId}><Text text={title} preset="title-bold" textCenter /></div>
           <div id={descriptionId}><Text text={description} preset="sub" textCenter /></div>
           <Column gap="lg">
+            {confirmFirst && confirmButton}
             <div data-cancel>
-              <Button text={cancelText} preset="primary" role="button" tabIndex={0}
+              <Button text={cancelText} preset={confirmFirst ? 'default' : 'primary'} role="button" tabIndex={0}
                 onKeyDown={activateOnKey(onCancel)} onClick={onCancel} data-testid={`${testId}-cancel`} />
             </div>
-            <Button text={confirmText} preset="default" role="button" tabIndex={0}
-              onKeyDown={activateOnKey(onConfirm)} onClick={onConfirm} data-testid={`${testId}-confirm`} />
+            {!confirmFirst && confirmButton}
           </Column>
         </Column>
       </div>

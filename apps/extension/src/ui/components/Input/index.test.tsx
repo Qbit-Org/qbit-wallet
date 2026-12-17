@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { cleanup, fireEvent, render } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 
 import { Input } from '.';
 
@@ -26,6 +27,34 @@ vi.mock('../ContactsModal', () => ({ ContactsModal: () => null }));
 describe('Input key handlers', () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it('skips reveal in the Tab order and requires deliberate activation after F2', () => {
+    const submit = vi.fn();
+    const { getByLabelText, getByRole } = render(
+      <div onClick={submit}>
+        <Input preset="password" />
+        <button type="button">Continue</button>
+      </div>
+    );
+    const field = getByLabelText('password');
+    if (!(field instanceof HTMLInputElement)) throw new Error('Expected a password input');
+    const eye = getByRole('button', { name: 'show_password' });
+    expect(eye.tabIndex).toBe(-1);
+    field.focus();
+    userEvent.tab();
+    expect(document.activeElement).toBe(getByRole('button', { name: 'Continue' }));
+    userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(field);
+    expect(field.type).toBe('password');
+    fireEvent.keyDown(field, { key: 'F2' });
+    expect(document.activeElement).toBe(eye);
+    expect(field.type).toBe('password');
+    fireEvent.click(eye);
+    expect(field.type).toBe('text');
+    fireEvent.click(getByRole('button', { name: 'hide_password' }));
+    expect(field.type).toBe('password');
+    expect(submit).not.toHaveBeenCalled();
   });
 
   it.each(['password', 'text'] as const)('hands a keydown in the %s field to onKeyDown', (preset) => {

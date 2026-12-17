@@ -22,18 +22,20 @@ vi.mock('@/ui/components', async () => {
   }) => React.createElement('div', { style, 'data-testid': dataTestId }, children);
   const Button = ({
     text,
+    preset,
     onClick,
     disabled,
     'data-testid': dataTestId
   }: {
     text?: string;
+    preset?: string;
     onClick?: () => void;
     disabled?: boolean;
     'data-testid'?: string;
   }) =>
     React.createElement(
       'button',
-      { onClick: disabled ? undefined : onClick, disabled, 'data-testid': dataTestId },
+      { onClick: disabled ? undefined : onClick, disabled, 'data-testid': dataTestId, 'data-preset': preset },
       text
     );
   const Checkbox = ({
@@ -242,7 +244,12 @@ describe('Step1_Create mnemonic generation lifecycle', () => {
     generatePreMnemonic.mockResolvedValueOnce(WORDS_12).mockResolvedValueOnce(fresh24);
     render(<StatefulStep1 initialContext={createContext(WordsType.WORDS_24, WORDS_24)} />);
     fireEvent.click(screen.getByText('mnemonics_12_words'));
-    await screen.findByTestId('regenerate-seed');
+    const dialog = await screen.findByTestId('regenerate-seed');
+    const actions = Array.from(dialog.querySelectorAll('button'));
+    expect(actions.map(({ dataset }) => [dataset.testid, dataset.preset])).toEqual([
+      ['regenerate-seed-confirm', 'primary'],
+      ['regenerate-seed-cancel', 'default']
+    ]);
     expect(generatePreMnemonic).not.toHaveBeenCalled();
     fireEvent.click(screen.getByTestId('regenerate-seed-cancel'));
     expect(screen.getAllByTestId(/^mnemonic-word-/)).toHaveLength(24);

@@ -41,6 +41,7 @@ export function Step1_Confirm({
             return (
               <Row key={index} itemsCenter>
                 <Card
+                  role="presentation"
                   preset="style2"
                   gap="zero"
                   style={{ width: 240, borderRadius: 6, paddingLeft: spacingGap.sm }}

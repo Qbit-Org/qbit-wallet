@@ -201,6 +201,6 @@ export class OnboardingPage extends ExtensionPageObject {
   }
 
   private mnemonicWord(index: number): Locator {
-    return this.byTestId(`mnemonic-word-${index}`).locator('span').last()
+    return this.byTestId(`mnemonic-word-${index}`)
   }
 }

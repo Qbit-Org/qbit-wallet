@@ -74,6 +74,7 @@ export function Step1_Import(params: {
             return (
               <Row key={index}>
                 <Card
+                  role="presentation"
                   gap="zero"
                   style={
                     invalid

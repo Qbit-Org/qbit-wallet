@@ -139,6 +139,7 @@ export function Step1_Create({
           description={t('regenerate_seed_description')}
           cancelText={t('keep_current_phrase')}
           confirmText={t('generate_new_phrase')}
+          confirmFirst
           testId="regenerate-seed"
           onCancel={() => setPendingWordsType(null)}
           onConfirm={() => {
