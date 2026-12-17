@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { FeeSummary } from '@qbit/wallet-shared';
 import { useChainType, useI18n, useWallet } from '@qbit/wallet-state';
 import { ChainType } from '@qbit/wallet-types';
@@ -138,11 +138,11 @@ describe('FeeRateIcon', () => {
     fireEvent.click(screen.getByText('low_priority'));
     expect(screen.getByTestId('network-fees-popover')).toBe(popup);
 
-    fireEvent.click(popup.parentElement!);
-    expect(screen.queryByTestId('network-fees-popover')).toBeNull();
+    fireEvent.click(popup.closest('.popover-container')!);
+    await waitFor(() => expect(screen.queryByTestId('network-fees-popover')).toBeNull());
 
     fireEvent.click(opener);
     fireEvent.click(screen.getByTestId('popover-close'));
-    expect(screen.queryByTestId('network-fees-popover')).toBeNull();
+    await waitFor(() => expect(screen.queryByTestId('network-fees-popover')).toBeNull());
   });
 });

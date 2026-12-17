@@ -119,7 +119,7 @@ export default function TxCreateScreen() {
             <Text text={t('transfer_amount')} preset="regular" />
             <Input
               preset="amount"
-              style={{ fontFamily: 'GeistMono', fontSize: 26, lineHeight: '34px' }}
+              style={{ fontFamily: 'Inter-Bold', fontSize: 26, lineHeight: '34px' }}
               placeholder={t('tx_amount')}
               value={inputAmount}
               onAmountInputChange={onAmountInputChange}
@@ -253,42 +253,6 @@ export default function TxCreateScreen() {
           </Column>
 
           <Column mt="zero">
-            <FeeRateBar
-              quote={feeQuote}
-              headerRight={
-                feeDetail ? (
-                  <Text
-                    text={feeEstimateText(
-                      String(feeDetail.inputCount),
-                      sizeFormat.format(feeDetail.estimatedVsize / 1000),
-                      feeFormat.format(feeDetail.estimatedFee)
-                    )}
-                    size="xs"
-                    color="textDim"
-                    data-testid="tx-size-estimate"
-                  />
-                ) : feeEstimatePending ? (
-                  // Until the fee rate is settled, no estimate at an earlier rate.
-                  <Text
-                    text={feeEstimateText('--', '--', '--')}
-                    size="xs"
-                    color="textDim"
-                    data-testid="tx-fee-estimate-pending"
-                  />
-                ) : null
-              }
-            />
-            {feeDetail && feeDetail.changeDroppedSats > 0 ? (
-              <Text
-                text={t('change_below_dust_added_to_fee', [String(feeDetail.changeDroppedSats)])}
-                size="xs"
-                color="textDim"
-                data-testid="tx-change-drop-note"
-              />
-            ) : null}
-            {leftBehindNote ? (
-              <Text text={leftBehindNote} size="xs" color="textDim" data-testid="tx-left-behind-note" />
-            ) : null}
             {sendPlanNotice ? (
               <Card preset="style2" style={$sendPlanCardStyle} data-testid="tx-send-plan-notice">
                 <Column gap="sm" fullX>
@@ -324,6 +288,42 @@ export default function TxCreateScreen() {
                   ) : null}
                 </Column>
               </Card>
+            ) : null}
+            <FeeRateBar
+              quote={feeQuote}
+              headerRight={
+                feeDetail ? (
+                  <Text
+                    text={feeEstimateText(
+                      String(feeDetail.inputCount),
+                      sizeFormat.format(feeDetail.estimatedVsize / 1000),
+                      feeFormat.format(feeDetail.estimatedFee)
+                    )}
+                    size="xs"
+                    color="textDim"
+                    data-testid="tx-size-estimate"
+                  />
+                ) : feeEstimatePending ? (
+                  // Until the fee rate is settled, no estimate at an earlier rate.
+                  <Text
+                    text={feeEstimateText('--', '--', '--')}
+                    size="xs"
+                    color="textDim"
+                    data-testid="tx-fee-estimate-pending"
+                  />
+                ) : null
+              }
+            />
+            {feeDetail && feeDetail.changeDroppedSats > 0 ? (
+              <Text
+                text={t('change_below_dust_added_to_fee', [String(feeDetail.changeDroppedSats)])}
+                size="xs"
+                color="textDim"
+                data-testid="tx-change-drop-note"
+              />
+            ) : null}
+            {leftBehindNote ? (
+              <Text text={leftBehindNote} size="xs" color="textDim" data-testid="tx-left-behind-note" />
             ) : null}
             {spendSummary ? (
               <Column gap="sm" fullX mt="md" data-testid="tx-spend-summary">

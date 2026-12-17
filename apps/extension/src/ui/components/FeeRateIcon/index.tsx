@@ -1,14 +1,11 @@
+import { X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 
-import { colors } from '@/ui/theme/colors';
 import type { FeeSummary } from '@qbit/wallet-shared';
 import { useChainType, useI18n, useWallet } from '@qbit/wallet-state';
 
-import { Card } from '../Card';
-import { Column } from '../Column';
+import { BottomModal, useBottomModal } from '../BottomModal';
 import { Icon } from '../Icon';
-import { Popover } from '../Popover';
-import { Row } from '../Row';
 import { Text } from '../Text';
 import { Tooltip } from '../Tooltip';
 
@@ -60,6 +57,8 @@ export function FeeRateIcon() {
         <button
           type="button"
           aria-label={t('network_fees')}
+          aria-haspopup="dialog"
+          aria-expanded={feeOptionVisible && !feeEstimateUnavailable}
           disabled={feeEstimateUnavailable}
           data-testid="network-fees-button"
           onMouseEnter={() => setIsHovered(true)}
@@ -76,70 +75,59 @@ export function FeeRateIcon() {
             alignItems: 'center',
             background: 'transparent',
             border: 0,
-            height: 20,
+            minHeight: 32,
             padding: 0,
-            gap: 4,
-            opacity: highlighted ? 1 : 0.8,
+            gap: 6,
+            opacity: feeEstimateUnavailable ? 0.8 : 1,
             cursor: feeEstimateUnavailable ? 'default' : 'pointer'
           }}
         >
-          <Icon icon="gas" size={20} color={highlighted ? 'accent' : 'muted'} />
-          <Text text={feeRate > 0 ? feeRate : '-'} size="xs" color={highlighted ? 'accent' : 'muted'} />
+          <Icon icon="gas" size={18} color={highlighted ? 'accentDark' : 'muted'} />
+          <Text text={feeRate > 0 ? feeRate : '-'} size="xs" color={highlighted ? 'accentDark' : 'muted'} />
         </button>
       </Tooltip>
 
-      {/* Rendered outside the clickable button so clicks inside the popover
-          (including its close button) cannot bubble into the opener. */}
-      {feeOptionVisible && !feeEstimateUnavailable ? (
-        <FeeOptionsPopover
-          feeOptions={feeOptions}
-          onClose={() => {
-            setFeeOptionVisible(false);
-          }}
-        />
-      ) : null}
+      {feeOptionVisible && !feeEstimateUnavailable && (
+        <BottomModal ariaLabel={t('network_fees')} maxWidth={560} onClose={() => setFeeOptionVisible(false)}>
+          <FeeOptions feeOptions={feeOptions} />
+        </BottomModal>
+      )}
     </>
   );
 }
 
-function FeeOptionsPopover({ feeOptions, onClose }: { feeOptions: FeeOption[]; onClose: () => void }) {
+function FeeOptions({ feeOptions }: { feeOptions: FeeOption[] }) {
   const { t } = useI18n();
+  const { requestClose } = useBottomModal();
   return (
-    <Popover onClose={onClose} closeOnOverlayClick data-testid="network-fees-popover">
-      <Column>
-        <Row style={{ marginBottom: 10 }}>
-          <Text text={t('network_fees')} preset="bold" />
-        </Row>
-        {feeOptions.map((v, i) => {
-          return (
-            <Card
-              key={i}
-              mb="sm"
-              preset="style1"
-              itemsCenter
-              style={{
-                height: 50,
-                minHeight: 50,
-                backgroundColor: colors.surfaceMuted
-              }}
-            >
-              <Row justifyBetween full itemsCenter>
-                <Row itemsCenter>
-                  {FEE_ICONS[i] && (
-                    <Icon icon={FEE_ICONS[i]} size={16} color="textDim" data-testid={`fee-priority-${FEE_ICONS[i]}`} />
-                  )}
-                  <Text color={'textDim'} size="sm" text={t(FEE_TITLES[i] || v.title)}></Text>
-                </Row>
-
-                <Row>
-                  <Text color="text" size="sm" text={v.feeRate}></Text>
-                  <Text color={'textDim'} size="sm" text="bits/vB"></Text>
-                </Row>
-              </Row>
-            </Card>
-          );
-        })}
-      </Column>
-    </Popover>
+    <section className="wallet-detail-sheet" data-testid="network-fees-popover">
+      <header>
+        <h2>{t('network_fees')}</h2>
+        <button
+          type="button"
+          className="prism-icon"
+          data-testid="popover-close"
+          aria-label={t('close')}
+          onClick={requestClose}
+        >
+          <X size={20} aria-hidden />
+        </button>
+      </header>
+      <dl>
+        {feeOptions.map(({ title, feeRate }, i) => (
+          <div key={i}>
+            <dt>
+              {FEE_ICONS[i] && (
+                <Icon icon={FEE_ICONS[i]} size={16} color="textDim" data-testid={`fee-priority-${FEE_ICONS[i]}`} />
+              )}
+              <span>{t(FEE_TITLES[i] || title)}</span>
+            </dt>
+            <dd>
+              {feeRate} <small>bits/vB</small>
+            </dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 }

@@ -61,7 +61,9 @@ export class ReceivePage extends ExtensionPageObject {
 
   private async expandPreviousAddresses(): Promise<void> {
     const toggle = this.byTestId('previous-addresses-toggle')
-    if (await toggle.isVisible()) await toggle.click()
+    if ((await toggle.isVisible()) && (await toggle.getAttribute('aria-expanded')) === 'false') {
+      await toggle.click()
+    }
   }
 
   async previousAddresses(timeout?: number): Promise<string[]> {

@@ -110,7 +110,7 @@
   align-self: center;
   align-items: center;
   justify-content: center;
-  padding: 10px;
+  padding: 16px;
   background: #fff;
   border: 1px solid var(--qbit-line);
 }
@@ -122,7 +122,7 @@
   justify-content: center;
   width: 154px;
   height: 154px;
-  padding: 10px;
+  padding: 16px;
   color: var(--receive-error);
   font: 12px/1.45 Inter-Regular, sans-serif;
   text-align: center;
@@ -247,17 +247,17 @@
 }
 
 .receive-action {
-  min-height: 42px;
+  min-height: 48px;
   padding: 8px 12px;
   color: var(--qbit-ink);
-  font: 700 13px Inter-Regular, sans-serif;
+  font: 14px Inter-Bold, sans-serif;
   background: var(--qbit-paper);
   border: 1px solid var(--qbit-accent);
   cursor: pointer;
 
   &.primary {
     color: var(--qbit-on-accent);
-    background: var(--qbit-accent);
+    background: var(--qbit-action);
   }
 
   &:disabled {
@@ -400,7 +400,7 @@
   align-items: flex-end;
   justify-content: center;
   background: linear-gradient(180deg, transparent, var(--qbit-paper) 85%);
-  transition: opacity 180ms ease, visibility 180ms ease;
+  transition: opacity 180ms ease;
 
   .receive-previous-toggle {
     margin-bottom: 8px;
@@ -505,4 +505,4 @@
 
 .receive-qr-frame, .receive-qr-invalid { border-radius: 10px; }
 
-.receive-action, .receive-notice, .receive-empty { border-radius: 10px; }
+.receive-action, .receive-notice, .receive-empty { border-radius: 14px; }
