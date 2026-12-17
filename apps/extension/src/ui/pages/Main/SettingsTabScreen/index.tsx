@@ -1,5 +1,4 @@
 import { Column, Content, Footer, Header, Icon, Layout, Row, Text } from '@/ui/components';
-import { BaseView } from '@/ui/components/BaseView';
 import { NavTabBar } from '@/ui/components/NavTabBar';
 import { SwitchNetworkBar } from '@/ui/components/SwitchNetworkBar';
 import { fontSizes } from '@/ui/theme/font';
@@ -47,22 +46,19 @@ export default function SettingsTabScreen() {
         type="home"
         LeftComponent={
           <Row>
-            <Text preset="title" text={t('settings')} style={{ fontSize: 26 }} />
+            <Text preset="title" text={t('settings')} style={{ fontSize: 'clamp(18px, 6.6vw, 26px)' }} />
           </Row>
         }
         RightComponent={
-          <Row itemsCenter>
-            <BaseView style={{ position: 'relative', marginRight: 5 }}>
-              <Icon
-                icon="language"
-                size={20}
-                color="textDim"
-                onClick={() => {
-                  nav.navigate('LanguageScreen');
-                }}
-              />
-            </BaseView>
-
+          <Row itemsCenter gap="sm">
+            <button
+              type="button"
+              className="prism-icon"
+              aria-label={t('language')}
+              onClick={() => nav.navigate('LanguageScreen')}
+            >
+              <Icon icon="language" size={20} color="textDim" />
+            </button>
             <SwitchNetworkBar />
           </Row>
         }
@@ -78,31 +74,15 @@ export default function SettingsTabScreen() {
           </Column>
 
           <Row justifyCenter gap="xl" mt="sm">
-            <Icon
-              icon="website"
-              size={fontSizes.iconMiddle}
-              color="textDim"
-              onClick={() => {
-                nav.navToUrl(websiteUrl);
-              }}
-            />
-            <Icon
-              icon="discord"
-              size={fontSizes.iconMiddle}
-              color="textDim"
-              onClick={() => {
-                nav.navToUrl(DISCORD_URL);
-              }}
-            />
-
-            <Icon
-              icon="twitter"
-              size={fontSizes.iconMiddle}
-              color="textDim"
-              onClick={() => {
-                nav.navToUrl(TWITTER_URL);
-              }}
-            />
+            {([
+              ['website', t('official_qbit_website'), websiteUrl],
+              ['discord', 'Discord', DISCORD_URL],
+              ['twitter', 'X', TWITTER_URL]
+            ] as const).map(([icon, label, url]) => (
+              <button key={icon} className="prism-icon" type="button" aria-label={label} onClick={() => nav.navToUrl(url)}>
+                <Icon icon={icon} size={fontSizes.iconMiddle} color="textDim" />
+              </button>
+            ))}
           </Row>
           <Text text={`${t('version')} ${versionInfo.currentVesion}`} preset="sub" textCenter />
         </Column>

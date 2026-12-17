@@ -62,7 +62,7 @@ export function SettingsItemRow({ item, testId, status, control }: SettingsItemR
             </Row>
           </Column>
         </Row>
-        <Row style={{ alignItems: 'center', gap: spacing.small, flexShrink: 0 }}>
+        <Row style={{ alignItems: 'center', gap: spacing.small, flexShrink: 0, maxWidth: '48%' }}>
           {status && <Text text={status} color="gold" size="sm" />}
           {control}
           {item.right && <Icon icon="right" size={fontSizes.lg} color="textDim" />}

@@ -47,7 +47,7 @@ export default function MineTabScreen() {
                 padding: '14px 16px',
                 backgroundColor: colors.accentWash,
                 border: `1px solid ${colors.border}`,
-                borderRadius: 8
+                borderRadius: 14
               }}
             >
               <Icon icon="mine" color="accentDark" size={36} containerStyle={{ marginBottom: 12 }} />
