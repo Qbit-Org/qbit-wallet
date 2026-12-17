@@ -6,7 +6,7 @@ import { type QbitSendPlanStage, useTxSuccessScreenLogic } from '@qbit/wallet-st
 
 import TxSuccessScreen from './TxSuccessScreen';
 
-vi.mock('@qbit/wallet-state', () => ({ useTxSuccessScreenLogic: vi.fn() }));
+vi.mock('@qbit/wallet-state', () => ({ useI18n: () => ({ t: (key: string) => key }), useTxSuccessScreenLogic: vi.fn() }));
 
 vi.mock('@/ui/utils', () => ({
   shortAddress: (value: string) => `${value.slice(0, 6)}...${value.slice(-6)}`

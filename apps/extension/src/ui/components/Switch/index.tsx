@@ -68,7 +68,7 @@ export function Switch({
       style={{
         width: `${config.width}px`,
         height: `${config.height}px`,
-        backgroundColor: checked ? colors.accent : '#B8C7BE',
+        backgroundColor: checked ? colors.accentDark : 'var(--qbit-switch-off)',
         borderRadius: `${config.height / 2}px`,
         position: 'relative',
         cursor: disabled ? 'not-allowed' : 'pointer',

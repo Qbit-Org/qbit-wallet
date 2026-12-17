@@ -18,7 +18,7 @@ export function Logo(props: { preset?: 'large' | 'small'; text?: string; iconSiz
     return (
       <Row justifyCenter itemsCenter>
         <Image src="./images/logo/wallet-logo.png" size={iconSize ?? fontSizes.xxl} />
-        <Text text={text} preset="title-bold" disableTranslate />
+        <Text text={text} preset="title-bold" size="xl" disableTranslate />
       </Row>
     );
   }

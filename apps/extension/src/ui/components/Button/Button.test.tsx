@@ -27,10 +27,10 @@ describe('Button border hover state', () => {
   });
 
   it.each([
-    ['default', colors.accent, colors.ink],
-    ['primary', colors.primary, colors.accentHover],
-    ['defaultV2', colors.accent, colors.ink],
-    ['primaryV2', colors.primary, colors.accentHover],
+    ['default', 'transparent', 'transparent'],
+    ['primary', 'transparent', colors.accentHover],
+    ['defaultV2', 'transparent', 'transparent'],
+    ['primaryV2', 'transparent', colors.accentHover],
     ['homeGold', colors.accent, colors.accentHover],
     ['neutral', colors.surface, colors.surface]
   ] as const)(
@@ -88,7 +88,7 @@ describe('Button loading state', () => {
 
     const button = screen.getByTestId('loading-button');
     fireEvent.mouseEnter(button);
-    expect(button.style.borderColor).toBe(colors.primary);
+    expect(button.style.borderColor).toBe('transparent');
   });
 
   it('clicks through and hides the spinner when not loading', () => {

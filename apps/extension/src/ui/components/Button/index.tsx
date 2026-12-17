@@ -1,6 +1,7 @@
 import { LoaderCircle } from 'lucide-react';
 import React, { CSSProperties, useState } from 'react';
 
+import { clickOnKey } from '@/ui/utils/keyboard';
 import { colors } from '@/ui/theme/colors';
 import { spacing } from '@/ui/theme/spacing';
 import { typography } from '@/ui/theme/typography';
@@ -64,11 +65,7 @@ export interface ButtonProps {
   loading?: boolean;
   full?: boolean;
   max2Lines?: boolean;
-  /**
-   * The button renders as a div. A caller that needs it in the tab order
-   * passes `role="button"`, `tabIndex={0}` and an `onKeyDown` that activates
-   * it on Enter and Space (see `activateOnKey` in `@/ui/utils/keyboard`).
-   */
+  /** Defaults to keyboard activation on Enter and Space. */
   role?: React.AriaRole;
   tabIndex?: number;
   onKeyDown?: React.KeyboardEventHandler<HTMLDivElement>;
@@ -77,11 +74,11 @@ export interface ButtonProps {
 const $baseViewStyle: CSSProperties = {
   display: 'flex',
   minHeight: 48,
-  borderRadius: 12,
+  borderRadius: 14,
   justifyContent: 'center',
   alignItems: 'center',
   flexDirection: 'row',
-  overflow: 'hidden',
+  boxSizing: 'border-box',
   cursor: 'pointer',
   alignSelf: 'stretch',
   paddingLeft: spacing.medium,
@@ -91,24 +88,25 @@ const $baseViewStyle: CSSProperties = {
 
 const $viewPresets = {
   default: Object.assign({}, $baseViewStyle, {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.accentWash,
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: colors.accent
+    borderColor: 'transparent'
   }) as CSSProperties,
 
   primary: Object.assign({}, $baseViewStyle, {
     backgroundColor: colors.primary,
+    backgroundImage: 'var(--qbit-action)',
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: colors.primary
+    borderColor: 'transparent'
   } as CSSProperties),
 
   danger: Object.assign({}, $baseViewStyle, {
-    backgroundColor: colors.red,
+    backgroundColor: colors.dangerText,
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: colors.red
+    borderColor: colors.dangerText
   } as CSSProperties),
 
   delete: Object.assign({}, $baseViewStyle, {
@@ -117,14 +115,15 @@ const $viewPresets = {
     borderStyle: 'solid',
     borderColor: '#F55454',
     minHeight: 48,
-    borderRadius: 12
+    borderRadius: 14
   } as CSSProperties),
 
   approval: Object.assign({}, $baseViewStyle, {
     backgroundColor: colors.primary,
+    backgroundImage: 'var(--qbit-action)',
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: colors.primary
+    borderColor: 'transparent'
   } as CSSProperties),
 
   bar: Object.assign({}, $baseViewStyle, {
@@ -140,17 +139,18 @@ const $viewPresets = {
   } as CSSProperties),
 
   defaultV2: Object.assign({}, $baseViewStyle, {
-    backgroundColor: colors.surface,
+    backgroundColor: colors.accentWash,
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: colors.accent
+    borderColor: 'transparent'
   } as CSSProperties),
 
   primaryV2: Object.assign({}, $baseViewStyle, {
     backgroundColor: colors.primary,
+    backgroundImage: 'var(--qbit-action)',
     borderWidth: 1,
     borderStyle: 'solid',
-    borderColor: colors.primary
+    borderColor: 'transparent'
   } as CSSProperties),
 
   home: Object.assign({}, $baseViewStyle, {
@@ -158,7 +158,7 @@ const $viewPresets = {
     minWidth: 64,
     minHeight: 64,
     flexDirection: 'column',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.border,
@@ -173,7 +173,7 @@ const $viewPresets = {
     minWidth: 64,
     minHeight: 64,
     flexDirection: 'column',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.accent,
@@ -187,7 +187,7 @@ const $viewPresets = {
     minWidth: 60,
     height: 20,
     flexDirection: 'column',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.accent,
@@ -199,10 +199,11 @@ const $viewPresets = {
 
   minimal2: Object.assign({}, $baseViewStyle, {
     backgroundColor: colors.primary,
+    backgroundImage: 'var(--qbit-action)',
     minWidth: 60,
     height: 20,
     flexDirection: 'column',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 0,
     padding: 2,
     marginRight: 5,
@@ -214,7 +215,7 @@ const $viewPresets = {
     backgroundColor: colors.surfaceMuted,
     minWidth: 60,
     flexDirection: 'column',
-    borderRadius: 12,
+    borderRadius: 14,
     borderWidth: 1,
     borderStyle: 'solid',
     borderColor: colors.border,
@@ -235,11 +236,12 @@ const $viewPresets = {
   }) as CSSProperties
 };
 
+const $secondaryHover: CSSProperties = {
+  backgroundColor: `color-mix(in srgb, ${colors.accentWash} 88%, ${colors.accent})`
+};
+
 const $hoverViewPresets: Record<Presets, CSSProperties> = {
-  default: {
-    backgroundColor: colors.accentWash,
-    borderColor: colors.ink
-  },
+  default: $secondaryHover,
   primary: {
     backgroundColor: colors.accentHover,
     borderColor: colors.accentHover
@@ -257,10 +259,7 @@ const $hoverViewPresets: Record<Presets, CSSProperties> = {
   bar: {
     backgroundColor: colors.accentWash
   },
-  defaultV2: {
-    backgroundColor: colors.accentWash,
-    borderColor: colors.ink
-  },
+  defaultV2: $secondaryHover,
   primaryV2: {
     backgroundColor: colors.accentHover,
     borderColor: colors.accentHover
@@ -301,14 +300,14 @@ const $baseTextStyle: CSSProperties = {
 };
 
 const $textPresets: Record<Presets, CSSProperties> = {
-  default: $baseTextStyle,
+  default: { ...$baseTextStyle, color: colors.accentDark },
   primary: Object.assign({}, $baseTextStyle, { color: colors.onPrimary }),
   approval: Object.assign({}, $baseTextStyle, { color: colors.onPrimary }),
-  danger: Object.assign({}, $baseTextStyle, { color: colors.onPrimary }),
+  danger: Object.assign({}, $baseTextStyle, { color: colors.onDanger }),
   delete: Object.assign({}, $baseTextStyle, { color: colors.dangerText }),
   bar: Object.assign({}, $baseTextStyle, { textAlign: 'left', fontWeight: 'bold' } as CSSProperties),
 
-  defaultV2: Object.assign({}, $baseTextStyle, {}),
+  defaultV2: { ...$baseTextStyle, color: colors.accentDark },
   primaryV2: Object.assign({}, $baseTextStyle, { color: colors.onPrimary }),
   home: Object.assign({}, $baseTextStyle, {
     color: colors.text,
@@ -334,8 +333,8 @@ const $textPresets: Record<Presets, CSSProperties> = {
 };
 
 const $rightAccessoryStyle: CSSProperties = { marginLeft: spacing.extraSmall, zIndex: 1 };
-const $leftAccessoryStyle: CSSProperties = { marginRight: spacing.extraSmall, zIndex: 1 };
-const $baseDisabledViewStyle: CSSProperties = { cursor: 'not-allowed', opacity: 0.45 };
+const $leftAccessoryStyle: CSSProperties = { display: 'flex', marginRight: 4, zIndex: 1 };
+const $baseDisabledViewStyle: CSSProperties = { cursor: 'not-allowed', opacity: 0.64 };
 export function Button(props: ButtonProps) {
   const {
     text,
@@ -362,7 +361,15 @@ export function Button(props: ButtonProps) {
   const [hover, setHover] = useState(false);
   const isDisabled = disabled || loading;
   // A disabled button ignores keys as it ignores clicks.
-  const rest = isDisabled ? otherProps : { ...otherProps, onKeyDown };
+  const rest = {
+    className: 'prism-button',
+    role: 'button',
+    ...otherProps,
+    tabIndex: isDisabled ? -1 : props.tabIndex ?? 0,
+    'aria-disabled': Boolean(isDisabled),
+    'aria-busy': loading || undefined,
+    onKeyDown: isDisabled ? undefined : onKeyDown ?? clickOnKey
+  };
   const $viewStyle = Object.assign(
     {},
     $viewPresets[preset],
@@ -396,7 +403,7 @@ export function Button(props: ButtonProps) {
         {...rest}
       >
         <Row>
-          {LeftAccessory && <div style={$leftAccessoryStyle}>{LeftAccessory}</div>}
+          {LeftAccessory && <div style={{ ...$leftAccessoryStyle, color: $textStyle.color }}>{LeftAccessory}</div>}
           {icon && <Icon icon={icon} color="text" style={{ marginRight: spacing.tiny }} />}
           {loadingSpinner}
           <Column justifyCenter gap="zero">
@@ -493,7 +500,7 @@ export function Button(props: ButtonProps) {
       onMouseLeave={() => setHover(false)}
       {...rest}
     >
-      {LeftAccessory && <div style={$leftAccessoryStyle}>{LeftAccessory}</div>}
+      {LeftAccessory && <div style={{ ...$leftAccessoryStyle, color: $textStyle.color }}>{LeftAccessory}</div>}
       {icon && <Icon icon={icon} style={{ marginRight: spacing.tiny, backgroundColor: $textStyle.color }} />}
       {loadingSpinner}
       {text && <Text style={$textStyle} text={text} preset="regular-bold" />}

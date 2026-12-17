@@ -57,7 +57,7 @@ test('the wallet home tab uses the background-free Qbit Wallet glyph', () => {
 test('shared extension content includes the standard top inset', () => {
   const largePreset = contentSource.slice(contentSource.indexOf('large:'), contentSource.indexOf('middle:'));
 
-  assert.match(largePreset, /padding: '16px 20px'/);
+  assert.match(largePreset, /padding: `16px \$\{spacing\.gutter\}px`/);
   assert.doesNotMatch(largePreset, /paddingTop:\s*0/);
 });
 

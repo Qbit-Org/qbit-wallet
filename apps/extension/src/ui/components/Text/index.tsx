@@ -18,7 +18,7 @@ export const $sizeStyles = {
   md: { fontSize: 16, lineHeight: 'normal' } as CSSProperties,
   sm: { fontSize: 14, lineHeight: 'normal' } as CSSProperties,
   xs: { fontSize: 12, lineHeight: 'normal' } as CSSProperties,
-  xxs: { fontSize: 10, lineHeight: 'normal' } as CSSProperties,
+  xxs: { fontSize: 12, lineHeight: 'normal' } as CSSProperties,
   xxxs: { fontSize: 8, lineHeight: 'normal' } as CSSProperties
 };
 
@@ -27,6 +27,7 @@ const $baseStyle: CSSProperties = Object.assign({}, $sizeStyles.sm, {
   color: colors.text,
   lineHeight: 1.45,
   textAlign: 'left',
+  overflowWrap: 'anywhere',
   userSelect: 'none'
 } as CSSProperties);
 
@@ -34,7 +35,7 @@ const $presets = {
   large: Object.assign({}, $baseStyle, $sizeStyles.xl),
 
   title: Object.assign({}, $baseStyle, $sizeStyles.lg, {
-    fontFamily: typography.heading.regular,
+    fontFamily: typography.heading.bold,
     fontWeight: 500,
     letterSpacing: '-0.025em'
   }),

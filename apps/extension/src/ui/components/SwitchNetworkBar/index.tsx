@@ -7,7 +7,6 @@ import { useChain, useI18n } from '@qbit/wallet-state';
 import { IMAGE_SOURCE_MAP } from '@/shared/constant';
 import { Card } from '../Card';
 import { Icon } from '../Icon';
-import { Image } from '../Image';
 import { Text } from '../Text';
 import { Tooltip } from '../Tooltip';
 
@@ -29,13 +28,17 @@ export function SwitchNetworkBar() {
       >
         <Card
           preset="style2"
+          aria-label={`${t('switch_network')}, ${chain.iconLabel}`}
+          aria-expanded={switchChainModalVisible}
           data-testid="switch-network-bar"
           onClick={() => {
             setSwitchChainModalVisible(true);
           }}
           style={{
             backgroundColor: colors.surface,
-            height: 28,
+            minHeight: 28,
+            boxSizing: 'border-box',
+            whiteSpace: 'nowrap',
             borderRadius: 24,
             // Vertical padding matches the style2 wallet pill so all header
             // pills render at the same height.
@@ -44,7 +47,7 @@ export function SwitchNetworkBar() {
             cursor: 'pointer'
           }}
         >
-          <Image src={IMAGE_SOURCE_MAP[chain.icon]} size={18} style={{ marginRight: 2 }} />
+          <img src={IMAGE_SOURCE_MAP[chain.icon]} alt="" width={18} height={18} style={{ marginRight: 2 }} />
           <Text text={chain.iconLabel} color="text" size="xxs" />
           <Icon icon="down" color="textDim" size={10} />
         </Card>
