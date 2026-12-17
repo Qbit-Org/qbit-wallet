@@ -3,6 +3,7 @@ import { Clock } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 
 import { Button, Column, Content, Header, Icon, Layout, Row, Text } from '@/ui/components';
+import { ActivityIcon } from './ActivityIcon';
 import { Pagination } from '@/ui/components/Pagination';
 import { HistoryDetail } from '@/ui/pages/Wallet/HistoryScreen/HistoryDetail';
 import { isMixedFundingTransaction } from '@/ui/pages/Wallet/HistoryScreen/historyOwnership';
@@ -11,9 +12,13 @@ import { satoshisToQbit, shortAddress } from '@/ui/utils';
 import { TxHistoryItem } from '@qbit/wallet-shared';
 import {
   useAccountAddress,
+  useAppSelector,
   useHistory,
   useHistoryAutoRefresh,
   useHistoryScopeKey,
+  useIsUnlocked,
+  useCurrentKeyring,
+  useChainType,
   useI18n,
   useQbitUnit,
   useTools,
@@ -103,6 +108,7 @@ export function AmountItem({
 function MyItem({ group, index, onItemClick }: MyItemProps) {
   const { t } = useI18n();
   const qbitUnit = useQbitUnit();
+  const hidden = useAppSelector((state) => state.ui.isBalanceHidden);
   return (
     <Column key={index} style={{ position: 'relative' }} gap={'zero'}>
       <Text
@@ -126,110 +132,15 @@ function MyItem({ group, index, onItemClick }: MyItemProps) {
               data-transaction-status={item.replaced ? 'Replaced' : item.confirmations === 0 ? 'Pending' : 'Confirmed'}
               style={{
                 borderBottom: `1px solid ${colors.border}`,
-                padding: '12px 16px'
-                // marginTop:
+                padding: '12px clamp(12px, 5.8vw, 22px)',
+                flexWrap: 'wrap'
               }}
               onClick={() => {
                 onItemClick(item);
               }}
             >
-              <Row itemsCenter>
-                {isInternal ? (
-                  <svg
-                    data-testid="history-icon-self"
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="36"
-                    height="36"
-                    viewBox="0 0 36 36"
-                    fill="none"
-                  >
-                    <rect width="36" height="36" rx="8" fill="url(#paint0_linear_self_transfer)" fillOpacity="0.12" />
-                    <path
-                      d="M12.9 14.9H23.1M23.1 14.9L20.1 11.9M23.1 14.9L20.1 17.9"
-                      stroke="#7CA9FF"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M23.1 21.1H12.9M12.9 21.1L15.9 18.1M12.9 21.1L15.9 24.1"
-                      stroke="#7CA9FF"
-                      strokeWidth="2.1"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    />
-                    <defs>
-                      <linearGradient
-                        id="paint0_linear_self_transfer"
-                        x1="30.75"
-                        y1="2.625"
-                        x2="3"
-                        y2="31.125"
-                        gradientUnits="userSpaceOnUse"
-                      >
-                        <stop stopColor="#7CA9FF" />
-                        <stop offset="1" stopColor="#9AC1FF" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                ) : isReceived ? (
-                  <svg
-                    data-testid="history-icon-receive"
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="36"
-                    height="36"
-                    viewBox="0 0 36 36"
-                    fill="none"
-                  >
-                    <rect width="36" height="36" rx="8" fill="url(#paint0_linear_5181_4125)" fillOpacity="0.12" />
-                    <path
-                      d="M21.9003 23.9965C22.5086 23.9965 23 23.505 23 22.8967V15.1985C23 14.5902 22.5086 14.0988 21.9003 14.0988C21.292 14.0988 20.8005 14.5902 20.8005 15.1985V20.2402L13.879 13.3221C13.4494 12.8925 12.7518 12.8925 12.3222 13.3221C11.8926 13.7517 11.8926 14.4493 12.3222 14.8789L19.2437 21.797H14.2021C13.5938 21.797 13.1023 22.2884 13.1023 22.8967C13.1023 23.505 13.5938 23.9965 14.2021 23.9965H21.9003Z"
-                      fill="#7CDB98"
-                    />
-                    <defs>
-                      <linearGradient
-                        id="paint0_linear_5181_4125"
-                        x1="30.75"
-                        y1="2.625"
-                        x2="3"
-                        y2="31.125"
-                        gradientUnits="userSpaceOnUse"
-                      >
-                        <stop stopColor="#77EBCF" />
-                        <stop offset="1" stopColor="#60F9C6" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                ) : (
-                  <svg
-                    data-testid="history-icon-send"
-                    width="36"
-                    height="36"
-                    viewBox="0 0 36 36"
-                    fill="none"
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    <rect width="36" height="36" rx="8" fill="url(#paint0_linear_5181_4101)" fillOpacity="0.15" />
-                    <path
-                      d="M23.9966 13.0997C23.9966 12.4914 23.5051 12 22.8968 12L15.1986 12C14.5903 12 14.0989 12.4914 14.0989 13.0997C14.0989 13.708 14.5903 14.1995 15.1986 14.1995L20.2403 14.1995L13.3222 21.121C12.8926 21.5506 12.8926 22.2482 13.3222 22.6778C13.7518 23.1074 14.4494 23.1074 14.879 22.6778L21.7971 15.7563L21.7971 20.7979C21.7971 21.4062 22.2885 21.8977 22.8968 21.8977C23.5051 21.8977 23.9966 21.4062 23.9966 20.7979L23.9966 13.0997Z"
-                      fill="#FF8474"
-                    />
-                    <defs>
-                      <linearGradient
-                        id="paint0_linear_5181_4101"
-                        x1="30.75"
-                        y1="2.625"
-                        x2="3"
-                        y2="31.125"
-                        gradientUnits="userSpaceOnUse"
-                      >
-                        <stop stopColor="#FF7665" />
-                        <stop offset="1" stopColor="#FFA082" />
-                      </linearGradient>
-                    </defs>
-                  </svg>
-                )}
-
+              <Row itemsCenter style={{ minWidth: 0, flex: '1 1 135px' }}>
+                <ActivityIcon direction={isMixedFunding ? 'mixed' : item.type} />
                 <Column gap={'sm'}>
                   <Text
                     text={
@@ -269,8 +180,8 @@ function MyItem({ group, index, onItemClick }: MyItemProps) {
                   ) : null}
                 </Column>
               </Row>
-              <Column style={{ alignItems: 'flex-end', justifyContent: 'center' }}>
-                <AmountItem
+              <Column style={{ alignItems: 'flex-end', justifyContent: 'center', marginLeft: 'auto' }}>
+                {hidden ? <Text text={`**** ${qbitUnit}`} /> : <AmountItem
                   direction={isMixedFunding ? undefined : item.type}
                   item={{
                     ticker: qbitUnit,
@@ -279,8 +190,8 @@ function MyItem({ group, index, onItemClick }: MyItemProps) {
                     div: 0,
                     symbol: qbitUnit
                   }}
-                />
-                {item.extra.map((extraItem, index) => {
+                />}
+                {!hidden && item.extra.map((extraItem, index) => {
                   return <AmountItem key={index} item={extraItem} />;
                 })}
               </Column>
@@ -294,7 +205,7 @@ function MyItem({ group, index, onItemClick }: MyItemProps) {
 
 const pageSize = 20;
 
-function toHistoryGroups(details: TxHistoryItem[], address: string, unavailableDate: string): GroupItem[] {
+export function toHistoryGroups(details: TxHistoryItem[], address: string, unavailableDate: string): GroupItem[] {
   const historyGroups: GroupItem[] = [];
   let lastDate = '';
   let lastGroup: GroupItem;
@@ -368,11 +279,21 @@ function toHistoryGroups(details: TxHistoryItem[], address: string, unavailableD
 }
 
 export default function HistoryScreen() {
+  const unlocked = useIsUnlocked();
+  const wallet = useCurrentKeyring();
+  const chain = useChainType();
+  const scope = useHistoryScopeKey();
+  const address = useAccountAddress();
+  return unlocked ? <HistoryList key={JSON.stringify([wallet.key,chain,scope,address])}/> : <Layout />;
+}
+
+function HistoryList() {
   const address = useAccountAddress();
   const historyScopeKey = useHistoryScopeKey();
   const wallet = useWallet();
   const tools = useTools();
   const accountHistory = useHistory();
+  const hidden = useAppSelector((state) => state.ui.isBalanceHidden);
   const refreshHistory = useHistoryAutoRefresh();
   const { t } = useI18n();
 
@@ -573,7 +494,11 @@ export default function HistoryScreen() {
           title={t('wallet_activity')}
         />
 
-        {isLaterPageLoading ? (
+        {page === 1 && accountHistory.expired && !accountHistory.error ? (
+          <Content preset="middle">
+            <div role="status">{t(accountHistory.list.length ? 'history_expired' : 'loading')}</div>
+          </Content>
+        ) : isLaterPageLoading ? (
           <Content />
         ) : displayError ? (
           <Content preset="middle">
@@ -602,7 +527,7 @@ export default function HistoryScreen() {
           <Content style={{ padding: '0 0 16px' }}>
             <Column gap={'lg'}>
               {displayCachedRefreshError && (
-                <Column gap="lg" style={{ padding: '12px 16px' }}>
+                <Column gap="lg" style={{ padding: '12px 22px' }}>
                   <Text text={t('history_load_error')} color="dangerText" textCenter />
                   <Button
                     text={t('try_again')}
@@ -633,6 +558,8 @@ export default function HistoryScreen() {
       </Layout>
       {detail && (
         <HistoryDetail
+          key={String(hidden)}
+          hidden={hidden}
           detail={detail}
           close={() => {
             setDetail(undefined);
