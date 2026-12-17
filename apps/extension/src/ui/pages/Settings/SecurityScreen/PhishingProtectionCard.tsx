@@ -195,7 +195,7 @@ export function PhishingProtectionCard() {
       data-testid="phishing-protection-card"
     >
       <Column fullX>
-        <Row justifyBetween style={{ minHeight: '44px', alignItems: 'center' }}>
+        <Row justifyBetween style={{ minHeight: '44px', alignItems: 'center', flexWrap: 'wrap' }}>
           <Row style={{ minWidth: 0, alignItems: 'center' }}>
             <Icon icon="phishingProtection" size={fontSizes.iconMiddle} color="textDim" />
             <Text text={t('phishing_protection')} preset="regular" size="sm" style={{ marginLeft: spacing.tiny }} />
@@ -205,7 +205,7 @@ export function PhishingProtectionCard() {
               text={t(STATE_LABELS[state])}
               color={STATE_COLORS[state]}
               size="sm"
-              style={{ flexShrink: 0 }}
+              style={{ maxWidth: '100%' }}
               data-testid="phishing-protection-state"
             />
           )}

@@ -2,7 +2,9 @@
   min-height: 100vh;
   background-color: var(--qbit-canvas);
   color: var(--qbit-ink);
-  padding: 2rem;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  padding: clamp(16px, 5vw, 32px);
 }
 
 .phishing-content {
@@ -14,7 +16,7 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  margin-bottom: 3rem;
+  margin-bottom: 1.5rem;
 }
 
 .phishing-logo {
@@ -42,7 +44,7 @@
   margin-left: 0.5rem;
   font-size: 0.875rem;
   font-weight: 500;
-  white-space: nowrap;
+  white-space: normal;
 }
 
 .phishing-title-section {
@@ -53,7 +55,7 @@
 
 .phishing-title-section h1 {
   margin: 0;
-  font-family: FunnelSans, sans-serif;
+  font-family: Inter-Bold, sans-serif;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--qbit-ink);
@@ -68,7 +70,7 @@
 .phishing-warning-box {
   background-color: var(--qbit-paper);
   border: 1px solid var(--qbit-line);
-  border-radius: 12px;
+  border-radius: 14px;
   box-shadow: 0 8px 24px var(--qbit-shadow);
   padding: 1.5rem;
   margin-bottom: 2rem;

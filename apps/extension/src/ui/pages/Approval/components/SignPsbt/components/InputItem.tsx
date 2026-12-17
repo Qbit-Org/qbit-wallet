@@ -217,28 +217,28 @@ export function InputItem(props: {
                   style={{ padding: '2px 8px', backgroundColor: colors.accent, borderRadius: 8 }}
                   data-testid={`psbt-output-change-${index}`}
                 >
-                  <Text text={t('psbt_output_change')} color="pureWhite" size="xxs" />
+                  <Text text={t('psbt_output_change')} color="onPrimary" size="xxs" />
                 </Row>
               ) : isThisAccount ? (
                 <Row
                   style={{ padding: '2px 8px', backgroundColor: colors.accent, borderRadius: 8 }}
                   data-testid={`psbt-output-this-account-${index}`}
                 >
-                  <Text text={t('psbt_output_this_account')} color="pureWhite" size="xxs" />
+                  <Text text={t('psbt_output_this_account')} color="onPrimary" size="xxs" />
                 </Row>
               ) : (
                 isMyAddress && (
                   <Row style={{ padding: '2px 8px', backgroundColor: colors.accent, borderRadius: 8 }}>
-                    <Text text={t('my_address')} color="pureWhite" size="xxs" />
+                    <Text text={t('my_address')} color="onPrimary" size="xxs" />
                   </Row>
                 )
               )}
               {isOtherAccount && (
                 <Row
-                  style={{ padding: '2px 8px', border: `1px solid ${colors.accent}`, borderRadius: 8 }}
+                  style={{ padding: '2px 8px', border: `1px solid ${colors.accentDark}`, borderRadius: 8 }}
                   data-testid={`psbt-output-other-account-${index}`}
                 >
-                  <Text text={t('psbt_output_other_account')} color="accent" size="xxs" />
+                  <Text text={t('psbt_output_other_account')} color="accentDark" size="xxs" />
                 </Row>
               )}
               {isUnrecognised && (
