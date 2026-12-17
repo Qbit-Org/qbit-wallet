@@ -10,7 +10,7 @@ import {
 } from '@/ui/utils/sendFormReturn';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { LockWalletButton } from './Main/WalletTabScreen/LockWalletButton';
+import { WalletMenu } from './Main/WalletTabScreen/WalletMenu';
 import Main from './MainRoute';
 
 /*
@@ -39,7 +39,7 @@ const page = vi.hoisted(() => {
     unlockState: undefined as unknown,
     /** The real Layout and lock button, set once this file has loaded them. */
     Layout: undefined as unknown as ComponentType<{ children?: ReactNode }>,
-    LockWalletButton: undefined as unknown as ComponentType,
+    WalletMenu: undefined as unknown as ComponentType,
     /** The background's answer to lockWallet; a test may hold it. */
     lockWallet: async () => undefined as void,
     /** The background's answer to hasVault; a test may hold it or say no. */
@@ -200,7 +200,7 @@ vi.mock('./Main/WalletTabScreen', async () => {
         page.Layout,
         null,
         React.createElement('div', { 'data-testid': 'home' }),
-        React.createElement(page.LockWalletButton)
+        React.createElement(page.WalletMenu)
       );
     }
   };
@@ -216,7 +216,7 @@ vi.mock('./Main/SettingsTabScreen', async () => {
         page.Layout,
         null,
         React.createElement('div', { 'data-testid': 'settings' }),
-        React.createElement(page.LockWalletButton)
+        React.createElement(page.WalletMenu)
       );
     }
   };
@@ -289,7 +289,7 @@ vi.mock('./Wallet/TxFailScreen', () => ({ default: () => null }));
 vi.mock('./Wallet/TxSuccessScreen', () => ({ default: () => null }));
 
 page.Layout = Layout;
-page.LockWalletButton = LockWalletButton;
+page.WalletMenu = WalletMenu;
 
 // The page's store, as far as Layout and the unlock screen read it: whether
 // the wallet is unlocked, the account and network the page shows, and the
@@ -397,6 +397,7 @@ function holdLockAnswer(): () => Promise<void> {
 }
 
 async function pressLockButton() {
+  fireEvent.click(screen.getByTestId('wallet-menu-button'));
   await act(async () => {
     fireEvent.click(screen.getByTestId('lock-wallet-button'));
   });

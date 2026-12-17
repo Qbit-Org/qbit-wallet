@@ -27,8 +27,7 @@ import {
 import { ChainType } from '@qbit/wallet-types';
 
 import { useNavigate } from '../../MainRoute';
-import { LockWalletButton } from './LockWalletButton';
-import { SidePanelExpand } from './SidePanelExpand';
+import { WalletMenu } from './WalletMenu';
 import { BalanceCard } from './components/BalanceCard';
 import { VISUALLY_HIDDEN } from './components/balanceCardLayout';
 import { HomeTips } from './components/HomeTips';
@@ -179,8 +178,7 @@ export default function WalletTabScreen() {
                 </span>
               </div>
               <ThemeToggle />
-              <SidePanelExpand />
-              <LockWalletButton />
+              <WalletMenu />
             </header>
             <div className="wallet-notices">
               <HomeTips />

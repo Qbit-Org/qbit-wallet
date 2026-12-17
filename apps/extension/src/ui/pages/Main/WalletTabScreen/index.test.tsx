@@ -93,7 +93,7 @@ vi.mock('@/ui/web/tabs', () => ({ getCurrentTab: vi.fn(async () => undefined) })
 const navigateMock = vi.hoisted(() => vi.fn());
 vi.mock('../../MainRoute', () => ({ useNavigate: () => navigateMock }));
 vi.mock('../../Settings/SwitchChainModal', () => ({ SwitchChainModal: () => null }));
-vi.mock('./SidePanelExpand', () => ({ SidePanelExpand: () => null }));
+vi.mock('@/ui/web', () => ({ getUiType: () => ({ isSidePanel: false }) }));
 vi.mock('./components/BalanceCard', async () => {
   const React = await import('react');
   return { BalanceCard: () => React.createElement('div', { 'data-testid': 'balance-card' }) };
@@ -453,12 +453,26 @@ describe('WalletTabScreen header and account card', () => {
     localStorage.clear();
   });
 
-  it('has no wallet chip in the header', () => {
+  it('keeps wallet actions in a keyboard-accessible menu without a wallet chip in the header', () => {
     render(<WalletTabScreen />);
 
     expect(screen.queryByTestId('wallet-management-entry')).toBeNull();
     expect(screen.queryByText('switch_wallet')).toBeNull();
-    expect(screen.getByTestId('lock-wallet-button')).toBeTruthy();
+    expect(screen.queryByTestId('lock-wallet-button')).toBeNull();
+    const menu = screen.getByTestId('wallet-menu-button');
+    fireEvent.click(menu);
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.dataset.testid)).toEqual([
+      'wallet-menu-sidebar',
+      'wallet-menu-settings',
+      'lock-wallet-button'
+    ]);
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(items[1], { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(menu);
   });
 
   it('names the wallet and the account on the account card, with the wallet tile', () => {
@@ -516,8 +530,9 @@ describe('WalletTabScreen lock wallet button', () => {
   it('locks the wallet and navigates to the lock screen on click', async () => {
     render(<WalletTabScreen />);
 
+    fireEvent.click(screen.getByTestId('wallet-menu-button'));
     const button = screen.getByTestId('lock-wallet-button');
-    expect(button.querySelector('[data-icon="lock"]')).toBeTruthy();
+    expect(button.querySelector('svg')).toBeTruthy();
 
     fireEvent.click(button);
 
@@ -535,6 +550,7 @@ describe('WalletTabScreen lock wallet button', () => {
     try {
       render(<WalletTabScreen />);
 
+      fireEvent.click(screen.getByTestId('wallet-menu-button'));
       fireEvent.click(screen.getByTestId('lock-wallet-button'));
 
       expect(lockWallet).toHaveBeenCalledTimes(1);

@@ -24,8 +24,8 @@ export class WalletHomePage extends ExtensionPageObject {
     return this.byTestId('wallet-balance-card')
   }
 
-  get networkSwitcher(): Locator {
-    return this.byTestId('switch-network-bar')
+  get networkIndicator(): Locator {
+    return this.byTestId('wallet-network')
   }
 
   async waitUntilReady(): Promise<void> {
@@ -38,20 +38,24 @@ export class WalletHomePage extends ExtensionPageObject {
     await this.switchNetwork('QBIT_REGTEST')
   }
 
-  /** Selects `network` in the switcher, unless it is the one selected. */
+  /** Switch through Settings, then return to Home on the selected network. */
   async switchNetwork(network: Network): Promise<void> {
     await this.waitUntilReady()
     const label = NETWORK_LABELS[network]
-    if ((await this.networkSwitcher.innerText()).includes(label)) return
+    if ((await this.networkLabel()) === label) return
 
-    await this.networkSwitcher.click()
+    await this.openSettings()
+    const switcher = this.byTestId('switch-network-bar')
+    await switcher.click()
     await this.clickTestId(`chain-item-${network}`)
-    await expect(this.networkSwitcher).toContainText(label)
-    await expect(this.byTestId('receive-button')).toBeVisible()
+    await expect(switcher).toContainText(label)
+    await this.clickTestId('tab-home')
+    await this.waitUntilReady()
+    await expect(this.networkIndicator).toHaveText(label)
   }
 
   async networkLabel(): Promise<string> {
-    return (await this.networkSwitcher.innerText()).trim()
+    return (await this.networkIndicator.textContent())?.trim() ?? ''
   }
 
   async balanceText(): Promise<string> {
@@ -69,7 +73,8 @@ export class WalletHomePage extends ExtensionPageObject {
   async balanceAmount(): Promise<string> {
     await expect(this.balanceCard).toBeVisible()
     if ((await this.byTestId('balance-loading').count()) > 0) return ''
-    const text = (await this.balanceCard.innerText()).replace(/\s+/g, '')
+    if (!(await this.balanceFigure.count())) return ''
+    const text = (await this.balanceFigure.innerText()).replace(/\s+/g, '')
     return text.match(/<0\.00001|\d{1,3}(?:,\d{3})*\.\d{5}(?!\d)/)?.[0] ?? ''
   }
 
@@ -140,7 +145,7 @@ export class WalletHomePage extends ExtensionPageObject {
     return this.byTestId('account-select')
   }
 
-  /** The wallet's name, on the card's first line, above the account name. */
+  /** The wallet name labels the group for assistive technology. */
   get cardWalletName(): Locator {
     return this.byTestId('account-select-wallet-name')
   }
@@ -163,9 +168,8 @@ export class WalletHomePage extends ExtensionPageObject {
   }
 
   /**
-   * The wallet's tags, which the card shows after the wallet name, on its
-   * line: every element on the page with the card's tag test id, so a tag
-   * this page object does not know of is reported too.
+   * The card shows wallet tags beside the account name. Include all matching
+   * test ids so this also reports tags unknown to the page object.
    */
   async cardTags(): Promise<string[]> {
     const prefix = 'account-select-tag-'
@@ -219,7 +223,8 @@ export class WalletHomePage extends ExtensionPageObject {
   }
 
   async openSettings(): Promise<void> {
-    await this.clickTestId('tab-settings')
+    await this.clickTestId('wallet-menu-button')
+    await this.clickTestId('wallet-menu-settings')
     await this.waitForHashRoute('/settings')
   }
 

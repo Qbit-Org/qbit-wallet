@@ -16,12 +16,14 @@ export function NavTabBar({ tab }: { tab: TabOption }) {
 
   return (
     <Grid
-      columns={4}
+      columns={3}
       style={{
         width: '100%',
-        height: '66px',
+        minHeight: '62px',
+        borderTop: `1px solid ${colors.line}`,
         backgroundColor: colors.surface,
-        padding: '7px 12px',
+        padding: '7px clamp(4px, 2vw, 12px)',
+        gap: 'clamp(2px, 1vw, 8px)',
         boxSizing: 'border-box'
       }}
     >
@@ -34,7 +36,6 @@ export function NavTabBar({ tab }: { tab: TabOption }) {
         data-testid="tab-mine"
       />
       <TabButton tabName="discover" icon="compass" isActive={tab === 'discover'} data-testid="tab-discover" />
-      <TabButton tabName="settings" icon="settings" isActive={tab === 'settings'} data-testid="tab-settings" />
     </Grid>
   );
 }
@@ -47,7 +48,7 @@ function TabButton({
   showNewBadge = false,
   'data-testid': dataTestId
 }: {
-  tabName: TabOption;
+  tabName: Exclude<TabOption, 'settings'>;
   icon: IconTypes;
   iconSize?: number;
   isActive: boolean;
@@ -59,6 +60,8 @@ function TabButton({
 
   return (
     <Column
+      classname="wallet-tab"
+      aria-current={isActive ? 'page' : undefined}
       justifyCenter
       itemsCenter
       onClick={(e) => {
@@ -69,18 +72,22 @@ function TabButton({
           nav.navigate('MineTabScreen');
         } else if (tabName === 'discover') {
           nav.navigate('DiscoverTabScreen');
-        } else if (tabName === 'settings') {
-          nav.navigate('SettingsTabScreen');
         }
       }}
       data-testid={dataTestId}
-      style={{ borderRadius: 10, backgroundColor: isActive ? colors.accentWash : 'transparent', gap: 4 }}
+      style={{ borderRadius: 10, gap: 4 }}
     >
       <div style={{ position: 'relative', display: 'flex' }}>
         <Icon size={iconSize} icon={icon} color={isActive ? 'accentDark' : 'muted'} />
         {showNewBadge && <NewBadge />}
       </div>
-      <Text text={t(tabName === 'settings' ? 'settings' : `nav_${tabName}`)} size="xxs" color={isActive ? 'accentDark' : 'textDim'} />
+      <Text
+        text={t(`nav_${tabName}`)}
+        size="xxs"
+        textCenter
+        style={{ fontSize: 'clamp(10px, 3.3vw, 12px)' }}
+        color={isActive ? 'accentDark' : 'textDim'}
+      />
     </Column>
   );
 }
@@ -95,7 +102,8 @@ function NewBadge() {
         left: '100%',
         marginLeft: 2,
         padding: '1px 4px',
-        fontSize: 8,
+        borderRadius: 5,
+        fontSize: 9,
         fontWeight: 700,
         lineHeight: 1.3,
         letterSpacing: 0.4,

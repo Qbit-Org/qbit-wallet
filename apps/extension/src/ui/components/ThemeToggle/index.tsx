@@ -42,24 +42,21 @@ export function ThemeToggle() {
         }}
         placement="bottom"
       >
-        <div
+        <button type="button" className="prism-icon" aria-label={t('appearance')}
           onClick={() => {
             setThemeMode(isDark ? 'light' : 'dark');
           }}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          style={{ display: 'inline-block', cursor: 'pointer' }}
+
           data-testid="theme-toggle"
         >
           <Icon
             icon={isDark ? 'theme-dark' : 'theme-light'}
-            size={20}
-            color={isHovered ? 'accent' : 'muted'}
-            containerStyle={{
-              opacity: isHovered ? 1 : 0.8
-            }}
+            size={18}
+            color={isHovered ? 'accentDark' : 'muted'}
           />
-        </div>
+        </button>
       </Tooltip>
     </Row>
   );

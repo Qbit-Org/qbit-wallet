@@ -101,3 +101,20 @@
     font-size: 13px;
   }
 }
+.wallet-menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  overscroll-behavior: contain;
+
+  .switcher-menu {
+    width: 184px;
+  }
+  .switcher-menu__item {
+    border-radius: 10px;
+    min-height: 42px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}
