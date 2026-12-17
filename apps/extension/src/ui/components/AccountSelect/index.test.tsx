@@ -1,12 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { Account, QbitRecoveryState, WalletKeyring } from '@qbit/wallet-shared';
 import { KeyringType } from '@qbit/wallet-shared';
 import { useCurrentAccount, useCurrentKeyring, useI18n, useTools } from '@qbit/wallet-state';
-import { shortAddress } from '@/ui/utils';
+import { copyToClipboard, shortAddress } from '@/ui/utils';
 
 import AccountSelect from './index';
+
+vi.mock('@/ui/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/ui/utils')>()),
+  copyToClipboard: vi.fn()
+}));
 
 vi.mock('@qbit/wallet-state', () => ({
   useCurrentAccount: vi.fn(),
@@ -56,7 +61,8 @@ const recovery = (status: QbitRecoveryState['status']): QbitRecoveryState => ({
 });
 
 describe('AccountSelect', () => {
-  const copyToClipboard = vi.fn();
+  const toastSuccess = vi.fn();
+  const toastError = vi.fn();
 
   beforeEach(() => {
     vi.mocked(useCurrentAccount).mockReturnValue(account);
@@ -64,27 +70,27 @@ describe('AccountSelect', () => {
     vi.mocked(useI18n).mockReturnValue({
       t: (key: string, substitutions?: string[]) => (substitutions ? `${key}(${substitutions.join('|')})` : key)
     } as unknown as ReturnType<typeof useI18n>);
-    vi.mocked(useTools).mockReturnValue({ copyToClipboard } as unknown as ReturnType<typeof useTools>);
+    vi.mocked(useTools).mockReturnValue({ toastSuccess, toastError } as unknown as ReturnType<typeof useTools>);
   });
 
   afterEach(() => {
     cleanup();
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
-  it('names the wallet above the account, with its tile and the short address', () => {
+  it('shows the account and short address, retaining the wallet name for assistive technology', () => {
     render(<AccountSelect />);
 
     const walletName = screen.getByTestId('account-select-wallet-name');
     const accountName = screen.getByTestId('account-select-account-name');
     expect(walletName.textContent).toBe('Qbit HD Wallet #4');
     expect(accountName.textContent).toBe('Account 2');
-    expect(walletName.compareDocumentPosition(accountName) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(walletName.hidden).toBe(true);
     const tile = screen.getByTestId('account-select-wallet-tile');
     expect(tile.getAttribute('data-color')).toBe('teal');
     expect(tile.getAttribute('aria-hidden')).toBe('true');
-    expect(tile.style.width).toBe('28px');
-    expect(tile.style.height).toBe('28px');
+    expect(tile.querySelector('svg')).toBeNull();
     expect(screen.getByTestId('account-select-copy').textContent).toBe(shortAddress(account.address));
 
     // The open button over the card names both too.
@@ -93,32 +99,22 @@ describe('AccountSelect', () => {
     expect(card.getAttribute('title')).toBe('Qbit HD Wallet #4\nAccount 2');
   });
 
-  // Which element holds what; where the lines fall is layout, which the e2e scenario checks.
-  it('shows the tags after the wallet name on the first line, and the account name alone on the next', () => {
+  it('keeps recovery tags on the account line above the address', () => {
     vi.mocked(useCurrentKeyring).mockReturnValue(keyring({ qbitRecovery: recovery('migrated') }));
     render(<AccountSelect />);
 
-    const walletName = screen.getByTestId('account-select-wallet-name');
-    const walletLine = walletName.parentElement;
-    expect(Array.from(walletLine?.children ?? [])).toEqual([
-      walletName,
+    const name = screen.getByTestId('account-select-account-name');
+    expect(Array.from(name.parentElement?.children ?? [])).toEqual([
+      name,
       screen.getByTestId('account-select-tag-archived')
     ]);
-    const accountName = screen.getByTestId('account-select-account-name');
-    expect(walletLine?.nextElementSibling).toBe(accountName);
-    expect(accountName.children).toHaveLength(0);
-    expect(accountName.textContent).toBe('Account 2');
-    const copy = screen.getByTestId('account-select-copy');
-    expect(accountName.nextElementSibling).toBe(copy);
-    expect(copy.nextElementSibling).toBeNull();
+    expect(name.parentElement?.nextElementSibling).toBe(screen.getByTestId('account-select-copy'));
   });
 
-  it('keeps only the name on the wallet line of a wallet without tags', () => {
+  it('keeps only the account name on the first line without tags', () => {
     render(<AccountSelect />);
-
-    // Nothing follows the name, so the line's gap adds no space after it.
-    const walletName = screen.getByTestId('account-select-wallet-name');
-    expect(Array.from(walletName.parentElement?.children ?? [])).toEqual([walletName]);
+    const name = screen.getByTestId('account-select-account-name');
+    expect(Array.from(name.parentElement?.children ?? [])).toEqual([name]);
     expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(0);
   });
 
@@ -129,13 +125,36 @@ describe('AccountSelect', () => {
     expect(screen.getByTestId('account-select-wallet-tile').getAttribute('data-color')).toBe('blue');
   });
 
-  it('copies the address from the address control without opening the switcher', () => {
+  it('shows a check for two seconds from the last successful address copy', async () => {
+    vi.useFakeTimers();
     render(<AccountSelect />);
-
-    fireEvent.click(screen.getByTestId('account-select-copy'));
-
+    const button = screen.getByTestId('account-select-copy');
+    const copy = () =>
+      act(async () => {
+        fireEvent.click(button);
+      });
+    await copy();
     expect(copyToClipboard).toHaveBeenCalledWith(account.address);
+    expect(toastSuccess).toHaveBeenCalledWith('qbit_receive_address_copied');
     expect(screen.queryByTestId('switch-account-sheet')).toBeNull();
+    act(() => vi.advanceTimersByTime(1000));
+    await copy();
+    act(() => vi.advanceTimersByTime(1999));
+    expect(button.querySelector('.lucide-check')).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1));
+    expect(button.querySelector('.lucide-copy')).toBeTruthy();
+  });
+
+  it('keeps the copy icon if the clipboard write fails', async () => {
+    vi.mocked(copyToClipboard).mockRejectedValueOnce(new Error());
+    render(<AccountSelect />);
+    const button = screen.getByTestId('account-select-copy');
+    await act(async () => {
+      fireEvent.click(button);
+    });
+    expect(toastError).toHaveBeenCalledWith('address_copy_failed');
+    expect(toastSuccess).not.toHaveBeenCalled();
+    expect(button.querySelector('.lucide-copy')).toBeTruthy();
   });
 
   it('opens the switcher from the rest of the card and gives focus back when it closes', () => {

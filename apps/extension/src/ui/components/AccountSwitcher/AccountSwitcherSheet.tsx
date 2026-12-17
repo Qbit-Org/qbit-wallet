@@ -22,6 +22,7 @@ import { RemoveWalletPopover } from '@/ui/components/RemoveWalletPopover';
 import { ResetWalletPopover } from '@/ui/components/ResetWalletPopover';
 import { WalletAvatar, WalletTags, walletTagsFor } from '@/ui/components/WalletIdentity';
 import { shortAddress, walletErrorMessage } from '@/ui/utils';
+import { useCopyAddress } from '@/ui/utils/useCopyAddress';
 import { activateOnKey, keepTabInside } from '@/ui/utils/keyboard';
 import { hasRecoveryPhrase } from '@/ui/utils/recoveryPhrase';
 import { Account, KeyringType, WalletColorKey, WalletKeyring } from '@qbit/wallet-shared';
@@ -157,6 +158,7 @@ function AccountSwitcherContent() {
   const wallet = useWallet();
   const dispatch = useAppDispatch();
   const tools = useTools();
+  const copyAddress = useCopyAddress();
   const nav = useNavigation();
   const reloadAccounts = useReloadAccounts();
   const { t, locale } = useI18n();
@@ -627,7 +629,7 @@ function AccountSwitcherContent() {
         icon: <Copy size={14} />,
         onSelect: () => {
           closeMenu();
-          tools.copyToClipboard(account.address);
+          void copyAddress(account.address);
         },
         'data-testid': 'account-menu-copy-address'
       }

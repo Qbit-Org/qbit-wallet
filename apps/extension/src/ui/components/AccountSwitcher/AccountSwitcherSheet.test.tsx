@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { Account, QbitRecoveryState, WalletKeyring } from '@qbit/wallet-shared';
 import { KeyringType, WALLET_COLOR_KEYS } from '@qbit/wallet-shared';
-import { shortAddress } from '@/ui/utils';
+import { copyToClipboard, shortAddress } from '@/ui/utils';
 
 import { AccountSwitcherSheet } from './AccountSwitcherSheet';
 
@@ -98,6 +98,11 @@ const harness = vi.hoisted(() => {
     reloadAccounts: vi.fn()
   };
 });
+
+vi.mock('@/ui/utils', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/ui/utils')>()),
+  copyToClipboard: vi.fn()
+}));
 
 vi.mock('@qbit/wallet-state', async () => {
   const React = await import('react');
@@ -259,7 +264,8 @@ beforeEach(() => {
   harness.totals = { hidden: false, totals: {} };
   harness.totalsAskedFor = [];
   harness.homeTotal = null;
-  harness.tools = { toastError: vi.fn(), toastSuccess: vi.fn(), toastWarning: vi.fn(), copyToClipboard: vi.fn() };
+  harness.tools = { toastError: vi.fn(), toastSuccess: vi.fn(), toastWarning: vi.fn() };
+  vi.mocked(copyToClipboard).mockClear();
   harness.nav = { navigate: vi.fn() };
   harness.reloadAccounts = vi.fn(async () => undefined);
 });
@@ -661,7 +667,7 @@ describe('AccountSwitcherSheet while it is leaving', () => {
       expect(dialogsOnScreen()).toEqual(['switch-account-sheet']);
       expect(harness.nav.navigate).not.toHaveBeenCalled();
       expect(harness.tools.toastError).not.toHaveBeenCalled();
-      expect(harness.tools.copyToClipboard).not.toHaveBeenCalled();
+      expect(copyToClipboard).not.toHaveBeenCalled();
       expect(harness.wallet.getNextAlianName).not.toHaveBeenCalled();
       await ended(onClose);
     });
@@ -807,7 +813,8 @@ describe('AccountSwitcherSheet menus', () => {
     fireEvent.click(trigger);
     fireEvent.click(screen.getByTestId('account-menu-copy-address'));
 
-    expect(harness.tools.copyToClipboard).toHaveBeenCalledWith(keyrings[0].accounts[1].address);
+    expect(copyToClipboard).toHaveBeenCalledWith(keyrings[0].accounts[1].address);
+    await waitFor(() => expect(harness.tools.toastSuccess).toHaveBeenCalledWith('qbit_receive_address_copied'));
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(trigger);
   });

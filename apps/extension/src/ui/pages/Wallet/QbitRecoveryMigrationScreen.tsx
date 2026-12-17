@@ -7,6 +7,7 @@ import { SigningProgress } from '@/ui/components/SigningProgress';
 import { colors } from '@/ui/theme/colors';
 import { spacing } from '@/ui/theme/spacing';
 import { copyToClipboard, shortAddress } from '@/ui/utils';
+import { useCopyAddress } from '@/ui/utils/useCopyAddress';
 import { Step1_Confirm } from '@/ui/pages/Account/createHDWalletComponents/Step1_Confirm';
 import { Step1_Create } from '@/ui/pages/Account/createHDWalletComponents/Step1_Create';
 import { ContextData, TabType, UpdateContextDataParams } from '@/ui/pages/Account/createHDWalletComponents/types';
@@ -108,6 +109,7 @@ export default function QbitRecoveryMigrationScreen() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const tools = useTools();
+  const copyAddress = useCopyAddress();
   const { t } = useI18n();
   const qbitUnit = useQbitUnit();
   const chainType = useChainType();
@@ -482,12 +484,6 @@ export default function QbitRecoveryMigrationScreen() {
       </Column>
     ) : null;
 
-  const copyAddress = (address: string) => {
-    void copyToClipboard(address).then(() => {
-      tools.toastSuccess(t('copied'));
-    });
-  };
-
   let body;
   if (stage === 'seed') {
     body =
@@ -685,11 +681,7 @@ export default function QbitRecoveryMigrationScreen() {
                   <Icon
                     icon="copy"
                     color="textDim"
-                    onClick={() => {
-                      void copyToClipboard(destination.address).then(() => {
-                        tools.toastSuccess(t('copied'));
-                      });
-                    }}
+                    onClick={() => void copyAddress(destination.address)}
                     data-testid="qbit-recovery-copy-destination"
                   />
                 </Row>
