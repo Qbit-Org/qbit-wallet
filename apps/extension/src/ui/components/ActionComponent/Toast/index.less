@@ -151,3 +151,8 @@
     transform: translateY(0);
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; opacity: 1; }
+  .toast__countdown { display: none; }
+}

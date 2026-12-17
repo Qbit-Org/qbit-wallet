@@ -40,7 +40,7 @@ const $cardStyle: CSSProperties = {
 export function Loading(props: LoadingProps) {
   const { text } = props;
   return (
-    <div className="loading-container">
+    <div className="loading-container" role="status" aria-live="polite">
       <div style={$scrimStyle}>
         <div style={$cardStyle} data-testid="loading-overlay">
           <Spin size="large" />

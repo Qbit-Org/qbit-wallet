@@ -53,7 +53,7 @@ describe('Toast', () => {
 
     expect(toast.classList.contains('toast--error')).toBe(true);
     expect(toast.style.padding).toBe('12px 44px 12px 16px');
-    expect(toast.style.borderRadius).toBe('6px');
+    expect(toast.style.borderRadius).toBe('13px');
     expect(toast.style.getPropertyValue('--toast-duration')).toBe('8000ms');
     expect(message.getAttribute('data-preset')).toBe('regular-bold');
     expect(countdown.querySelector('.toast__countdown-progress')).not.toBeNull();

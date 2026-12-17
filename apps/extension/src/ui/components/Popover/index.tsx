@@ -1,5 +1,7 @@
 import React from 'react';
 
+import { useI18n } from '@qbit/wallet-state';
+import { useOverlayFocus } from '../KeyboardDialog/useOverlayFocus';
 import { colors } from '@/ui/theme/colors';
 import { Icon } from '../Icon';
 import { Row } from '../Row';
@@ -12,8 +14,11 @@ export const Popover = (props: {
   'data-testid'?: string;
 }) => {
   const { children, onClose, closeOnOverlayClick = false, contentStyle, 'data-testid': dataTestId, ...rest } = props;
+  const { t } = useI18n();
+  const focus = useOverlayFocus(onClose);
   return (
     <div
+      {...focus}
       className="popover-container"
       onClick={(event) => {
         if (closeOnOverlayClick && event.target === event.currentTarget) onClose?.();
@@ -26,11 +31,13 @@ export const Popover = (props: {
         style={{
           backgroundColor: colors.surface,
           width: 340,
+          maxWidth: 'calc(100vw - 24px)',
+          boxSizing: 'border-box',
           // Auto margins center the card while it fits and collapse to zero
           // when it outgrows the overlay, keeping both edges scrollable.
           margin: 'auto',
           padding: 20,
-          borderRadius: 12,
+          borderRadius: 14,
           border: `1px solid ${colors.border}`,
           boxShadow: `0 24px 54px rgba(7, 17, 11, 0.14)`,
           position: 'relative',
@@ -40,7 +47,8 @@ export const Popover = (props: {
       >
         {onClose && (
           <Row
-            style={{ position: 'absolute', top: 20, right: 20 }}
+            aria-label={t('close')}
+            style={{ position: 'absolute', top: 10, right: 10, padding: 10, borderRadius: 14 }}
             justifyEnd
             onClick={() => {
               onClose();

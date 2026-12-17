@@ -1,15 +1,19 @@
 import React, { CSSProperties, createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
+import { useOverlayFocus } from '../KeyboardDialog/useOverlayFocus';
 import { colors } from '@/ui/theme/colors';
+
+import './details.less';
 
 interface BottomModalProps {
   children: React.ReactNode;
+  ariaLabel?: string;
   onClose?: () => void;
   bodyStyle?: CSSProperties;
   /**
    * The widest the sheet gets. In a wider window it is centered, with the
-   * dimmed page on both sides; without it the sheet spans the window.
+   * dimmed page on both sides; defaulting to the width of the layout.
    */
   maxWidth?: number;
 }
@@ -35,7 +39,7 @@ const BottomModalContext = createContext<BottomModalControls>({ requestClose: ()
 /** The controls of the BottomModal the calling component is rendered in. */
 export const useBottomModal = () => useContext(BottomModalContext);
 
-export const BottomModal = ({ children, onClose, bodyStyle, maxWidth }: BottomModalProps) => {
+export const BottomModal = ({ children, onClose, bodyStyle, maxWidth, ariaLabel }: BottomModalProps) => {
   const [isVisible, setIsVisible] = useState(false);
   const [closing, setClosing] = useState(false);
   const [portalReady, setPortalReady] = useState(false);
@@ -77,12 +81,16 @@ export const BottomModal = ({ children, onClose, bodyStyle, maxWidth }: BottomMo
     bodyStyle
   );
 
+  const focus = useOverlayFocus(onClose ? handleClose : undefined, portalReady);
+
   if (!portalReady || typeof document === 'undefined' || !document.body) {
     return null;
   }
 
   return createPortal(
     <div
+      {...focus}
+      aria-label={ariaLabel}
       className="popover-container"
       style={{
         backgroundColor: colors.overlay,
@@ -108,8 +116,9 @@ export const BottomModal = ({ children, onClose, bodyStyle, maxWidth }: BottomMo
         style={{
           backgroundColor: colors.surface,
           width: '100%',
-          // Both edges pinned and auto margins: centered once narrower than the window.
-          ...(maxWidth === undefined ? {} : { maxWidth, left: 0, right: 0, marginLeft: 'auto', marginRight: 'auto' }),
+          maxWidth: maxWidth ?? 600,
+          insetInline: 0,
+          marginInline: 'auto',
           borderRadius: '18px 18px 0 0',
           borderTop: `1px solid ${colors.border}`,
           boxShadow: `0 -8px 24px ${colors.shadow}`,
@@ -118,7 +127,8 @@ export const BottomModal = ({ children, onClose, bodyStyle, maxWidth }: BottomMo
           maxHeight: '100vh',
           display: 'flex',
           flexDirection: 'column',
-          transform: isVisible ? 'translateY(0)' : 'translateY(100%)',
+          // A transform at rest would offset the balance tooltip's fixed viewport coordinates.
+          transform: isVisible ? 'none' : 'translateY(100%)',
           transition: 'transform 0.3s ease-out',
           overflow: 'hidden'
         }}
