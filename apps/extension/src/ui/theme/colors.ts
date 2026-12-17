@@ -1,14 +1,14 @@
 export const qbitColors = {
-  accent: '#1AB453',
+  accent: '#1AB552',
   accentHover: '#20C760',
-  accentDark: '#0F813B',
-  accentWash: '#E8F8EE',
+  accentDark: '#09652f',
+  accentWash: '#DFF5E7',
   canvas: '#F6FAF7',
   paper: '#FFFFFF',
   ink: '#101412',
   muted: '#4F6056',
   line: '#DCE7E0',
-  darkPanel: '#071007'
+  darkPanel: '#08110F'
 } as const;
 
 // Shared palette aliases resolve through the CSS custom properties declared in
@@ -118,7 +118,7 @@ export const colors = Object.assign({}, palette, {
 
   warning_content: '#F4B62CD9',
 
-  warning_bg: '#F4B62C59',
+  warning_bg: '#F4B62C19',
   line: 'var(--qbit-line)',
   line2: 'var(--qbit-line-strong)'
 });

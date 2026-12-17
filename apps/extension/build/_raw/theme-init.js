@@ -12,7 +12,7 @@
       (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
     if (dark && document.body) {
-      document.body.style.backgroundColor = '#131916';
+      document.body.style.backgroundColor = '#08110f';
     }
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'light');

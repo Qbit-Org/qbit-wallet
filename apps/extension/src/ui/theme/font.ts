@@ -6,7 +6,7 @@ export const fontSizes = {
   md: 16,
   sm: 14,
   xs: 12,
-  xxs: 10,
+  xxs: 12,
 
   banner: 30,
   title: 26,

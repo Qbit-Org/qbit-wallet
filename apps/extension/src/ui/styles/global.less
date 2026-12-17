@@ -1,13 +1,16 @@
 @import url('./font.css');
 
 :root {
+  --qbit-action: linear-gradient(110deg, #4cdd7b, #1ab552 75%);
+  --qbit-control: #78897f;
+  --qbit-divider: rgba(16, 20, 18, 0.08);
   color-scheme: light;
-  --qbit-accent: #1ab453;
+  --qbit-accent: #1ab552;
   --qbit-accent-hover: #20c760;
-  --qbit-accent-dark: #0f813b;
+  --qbit-accent-dark: #09652f;
   --qbit-accent-deep: #0b6d31;
-  --qbit-accent-wash: #e8f8ee;
-  --qbit-on-accent: #101412;
+  --qbit-accent-wash: #dff5e7;
+  --qbit-on-accent: #041a0c;
   --qbit-warning: #b54708;
   --qbit-warning-hover: #8e3505;
   --qbit-warning-fill: #ff7b21;
@@ -21,29 +24,31 @@
   --qbit-ink-soft: rgba(16, 20, 18, 0.82);
   --qbit-ink-65: rgba(16, 20, 18, 0.65);
   --qbit-muted: #4f6056;
-  --qbit-muted-soft: rgba(79, 96, 86, 0.72);
+  --qbit-muted-soft: #596b60;
   --qbit-line: #dce7e0;
   --qbit-line-strong: rgba(16, 20, 18, 0.22);
   --qbit-border-soft: rgba(16, 20, 18, 0.12);
   --qbit-surface-tint: #edf4ef;
   --qbit-overlay: rgba(7, 16, 7, 0.48);
   --qbit-shadow: rgba(7, 17, 11, 0.08);
-  --qbit-value-up: #4da474;
+  --qbit-value-up: #09652f;
   --qbit-value-down: #bf3f4d;
   --qbit-scrollbar-thumb: #b8c7be;
-  --qbit-switch-off: #b8c7be;
+  --qbit-switch-off: #758579;
 }
 
 // theme-init.js (build/_raw) sets data-theme before first paint from the
 // localStorage themeMode cache; ThemeProvider keeps it in sync afterwards.
 [data-theme='dark'] {
   color-scheme: dark;
-  --qbit-accent: #1ab453;
+  --qbit-control: #667e72;
+  --qbit-divider: rgba(255, 255, 255, 0.07);
+  --qbit-accent: #1ab552;
   --qbit-accent-hover: #20c760;
-  --qbit-accent-dark: #3ddc7a;
+  --qbit-accent-dark: #69ea99;
   --qbit-accent-deep: #63da93;
-  --qbit-accent-wash: #17281d;
-  --qbit-on-accent: #101412;
+  --qbit-accent-wash: #103421;
+  --qbit-on-accent: #041a0c;
   --qbit-warning: #eb9d5e;
   --qbit-warning-hover: #f3b27e;
   --qbit-warning-fill: #9c4408;
@@ -51,23 +56,23 @@
   --qbit-on-danger: #101412;
   --qbit-neutral-fill: #5f6368;
   --qbit-on-neutral-fill: #ffffff;
-  --qbit-canvas: #131916;
-  --qbit-paper: #101412;
-  --qbit-ink: #e9efeb;
+  --qbit-canvas: #08110f;
+  --qbit-paper: #13201c;
+  --qbit-ink: #f4fbf7;
   --qbit-ink-soft: rgba(233, 239, 235, 0.82);
   --qbit-ink-65: rgba(233, 239, 235, 0.65);
-  --qbit-muted: #a7b3ab;
-  --qbit-muted-soft: rgba(167, 179, 171, 0.72);
-  --qbit-line: #2c3530;
+  --qbit-muted: #a5b6ad;
+  --qbit-muted-soft: #91a69a;
+  --qbit-line: rgba(255, 255, 255, 0.11);
   --qbit-line-strong: rgba(233, 239, 235, 0.28);
   --qbit-border-soft: rgba(233, 239, 235, 0.14);
   --qbit-surface-tint: #1b2620;
   --qbit-overlay: rgba(0, 0, 0, 0.6);
   --qbit-shadow: rgba(0, 0, 0, 0.45);
-  --qbit-value-up: #56c78b;
+  --qbit-value-up: #53dc86;
   --qbit-value-down: #f57e8e;
   --qbit-scrollbar-thumb: #3a473f;
-  --qbit-switch-off: #3a473f;
+  --qbit-switch-off: #667e72;
 }
 
 html,
@@ -83,6 +88,8 @@ body,
 
 body {
   overscroll-behavior: none;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
 
 button,
@@ -102,7 +109,17 @@ textarea::placeholder {
 // the highlight reads clearly in both themes.
 ::selection {
   background: var(--qbit-accent);
-  color: #ffffff;
+  color: var(--qbit-on-accent);
+}
+
+.switcher-menu-backdrop {
+  background: var(--qbit-overlay);
+}
+
+.popover-container,
+.loading-container,
+.switcher-menu-backdrop {
+  backdrop-filter: blur(4px);
 }
 
 .popover-container {
@@ -122,6 +139,7 @@ textarea::placeholder {
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
+  &:focus-visible { outline: none; }
 }
 
 iframe {
@@ -175,10 +193,9 @@ div {
   background: #9aada1 !important;
 }
 
-input:focus,
-textarea:focus,
-select:focus {
-  outline: none !important;
+input:focus:not([type=checkbox]):not([type=radio]),
+textarea:focus {
+  outline: none;
   box-shadow: none !important;
 }
 
@@ -198,18 +215,32 @@ select:focus {
   box-sizing: border-box;
   background: var(--qbit-paper);
   border: 1px solid var(--qbit-line);
-  border-radius: 12px;
+  border-radius: 14px;
   padding: 0 4px;
   > div { border: 0 !important; border-radius: 0 !important; background: transparent !important; }
   > div + div { border-top: 1px solid var(--qbit-line) !important; }
+}
+.fee-options { display: flex; gap: 7px; justify-content: center; }
+// Long fee labels and rates need their own line on narrow side panels.
+@media (max-width: 340px) {
+  .fee-options {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 410px) {
+  .fee-options[data-long-labels='true'] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .quiet-send input:focus-visible,
 .quiet-send textarea:focus-visible { outline-offset: 2px; }
 
 .quiet-send .address-field,
 .quiet-send .quiet-send-amount {
-  border: 1px solid var(--qbit-line);
-  border-radius: 12px;
+  border: 1px solid var(--qbit-control);
+  border-radius: 14px;
   background: var(--qbit-paper);
   padding: 12px 14px;
 }
@@ -222,4 +253,57 @@ select:focus {
 .quiet-send .quiet-send-amount input {
   padding-left: 0 !important;
   padding-right: 0 !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--qbit-accent-dark);
+  outline-offset: 2px;
+}
+div:has(> input:not([type='checkbox']):not([type='radio']):focus-visible),
+div:has(> textarea:focus-visible),
+select:focus-visible {
+  outline: 2px solid var(--qbit-accent-dark);
+  outline-offset: -2px;
+}
+.prism-button {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  box-sizing: border-box;
+  &:hover:not([aria-disabled='true']) { filter: brightness(1.06); }
+  &:active:not([aria-disabled='true']) { filter: brightness(.9); }
+}
+.wallet-tab:hover {
+  --qbit-muted: color-mix(in srgb, var(--qbit-ink) 82%, var(--qbit-paper));
+  --qbit-accent-dark: color-mix(in srgb, var(--qbit-accent-deep) 84%, var(--qbit-ink));
+}
+.prism-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  color: var(--qbit-ink);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  &:hover, &:active {
+    background: var(--qbit-accent-wash);
+    color: var(--qbit-accent-dark);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .layout *, .popover-container, .popover-container * { transition-duration: 0s !important; }
+}
+
+.layout [role='button']:focus-visible { outline-offset: -2px; }
+.quiet-send .address-field:focus-within, .quiet-send .quiet-send-amount:focus-within {
+  outline: 2px solid var(--qbit-accent-dark);
+  outline-offset: -2px;
+  div:has(> input:focus-visible), div:has(> textarea:focus-visible) { outline: none; }
+}
+@media (max-width: 325px) {
+  .prism-button { padding-inline: 8px !important; }
 }

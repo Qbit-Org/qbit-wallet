@@ -20,6 +20,6 @@ export const typography = {
    * The primary font. Used in most places.
    */
   primary: fonts.Inter,
-  heading: fonts.Funnel,
+  heading: fonts.Inter,
   mono: fonts.Geist
 };
