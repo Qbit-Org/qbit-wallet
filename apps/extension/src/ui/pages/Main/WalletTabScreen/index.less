@@ -108,6 +108,11 @@
   overflow: hidden;
   overscroll-behavior: contain;
 
+  // Keep outside-click dismissal without dimming Home behind the dropdown.
+  .switcher-menu-backdrop {
+    background: transparent;
+    backdrop-filter: none;
+  }
   .switcher-menu {
     width: 184px;
   }

@@ -462,17 +462,35 @@ describe('WalletTabScreen header and account card', () => {
     const menu = screen.getByTestId('wallet-menu-button');
     fireEvent.click(menu);
     const items = screen.getAllByRole('menuitem');
-    expect(items.map((item) => item.dataset.testid)).toEqual([
-      'wallet-menu-sidebar',
-      'wallet-menu-settings',
-      'lock-wallet-button'
-    ]);
+    expect(items.map((item) => item.dataset.testid)).toEqual(['wallet-menu-settings', 'lock-wallet-button']);
     expect(document.activeElement).toBe(items[0]);
     fireEvent.keyDown(items[0], { key: 'ArrowDown' });
     expect(document.activeElement).toBe(items[1]);
     fireEvent.keyDown(items[1], { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(document.activeElement).toBe(menu);
+  });
+
+  it('keeps the menu open and focused when Chrome resizes the popup after a click', () => {
+    render(<WalletTabScreen />);
+    const trigger = screen.getByTestId('wallet-menu-button');
+    fireEvent.click(trigger);
+    const menu = screen.getByRole('menu');
+    const lock = screen.getByTestId('lock-wallet-button');
+    fireEvent.keyDown(screen.getByTestId('wallet-menu-settings'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(lock);
+
+    const layer = menu.parentElement;
+    if (!layer) throw new Error('Missing menu layer');
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(304, 9, 32, 32));
+    vi.spyOn(layer, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 357, 600));
+    fireEvent(window, new Event('resize'));
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.style.right).toBe('21px');
+    expect(document.activeElement).toBe(lock);
+    fireEvent.keyDown(lock, { key: 'Escape' });
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('names the wallet and the account on the account card, with the wallet tile', () => {

@@ -165,7 +165,7 @@ test('Home dialogs cover the account switcher, copy control and wallet actions',
   await expect(page.getByTestId('lock-wallet-button')).toHaveCount(0)
   const menu = page.getByTestId('wallet-menu-button')
   await menu.press('Enter')
-  await expect(page.getByRole('menuitem')).toHaveText(['Sidebar', 'Settings', 'Lock'])
+  await expect(page.getByRole('menuitem')).toHaveText(['Settings', 'Lock'])
   await page.keyboard.press('Escape')
   await expect(menu).toBeFocused()
 

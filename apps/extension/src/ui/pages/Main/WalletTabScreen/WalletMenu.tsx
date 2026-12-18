@@ -1,5 +1,5 @@
-import { Menu, PanelRight, Settings } from 'lucide-react';
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { Menu, Settings } from 'lucide-react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { ActionMenu } from '@/ui/components/AccountSwitcher/ActionMenu';
@@ -21,12 +21,6 @@ export function WalletMenu() {
     trigger.current?.focus({ preventScroll: true });
   }, []);
   const lock = useLockWalletAction(close);
-
-  useEffect(() => {
-    if (!open) return;
-    window.addEventListener('resize', close);
-    return () => window.removeEventListener('resize', close);
-  }, [open, close]);
 
   return (
     <>
@@ -61,15 +55,6 @@ export function WalletMenu() {
                 label={t('wallet_menu')}
                 onDismiss={close}
                 items={[
-                  {
-                    label: t('sidebar'),
-                    icon: <PanelRight size={18} />,
-                    'data-testid': 'wallet-menu-sidebar',
-                    onSelect: () => {
-                      close();
-                      void panel.toggleSidePanel();
-                    }
-                  },
                   {
                     label: t('settings'),
                     icon: <Settings size={18} />,
