@@ -16,7 +16,7 @@ export function NavTabBar({ tab }: { tab: TabOption }) {
 
   return (
     <Grid
-      columns={3}
+      columns={4}
       style={{
         width: '100%',
         minHeight: '62px',
@@ -28,6 +28,7 @@ export function NavTabBar({ tab }: { tab: TabOption }) {
       }}
     >
       <TabButton tabName="home" icon="qbitWallet" iconSize={26.45} isActive={tab === 'home'} data-testid="tab-home" />
+      <TabButton tabName="buy" icon="buy" isActive={tab === 'buy'} data-testid="tab-buy" />
       <TabButton
         tabName="mine"
         icon="mine"
@@ -67,6 +68,8 @@ function TabButton({
       onClick={(e) => {
         if (tabName === 'home') {
           nav.navigate('MainScreen');
+        } else if (tabName === 'buy') {
+          nav.navigate('BuyTabScreen');
         } else if (tabName === 'mine') {
           markMineTabSeen();
           nav.navigate('MineTabScreen');
@@ -99,11 +102,10 @@ function NewBadge() {
       style={{
         position: 'absolute',
         top: -7,
-        left: '100%',
-        marginLeft: 2,
+        right: 'clamp(-32px, calc(15px - 12vw), -14px)',
         padding: '1px 4px',
         borderRadius: 5,
-        fontSize: 9,
+        fontSize: 'clamp(8px, 2.5vw, 9px)',
         fontWeight: 700,
         lineHeight: 1.3,
         letterSpacing: 0.4,

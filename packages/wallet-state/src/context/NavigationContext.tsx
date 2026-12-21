@@ -26,6 +26,7 @@ export type RouteParamList = {
   WalletTabScreen: undefined
   AppTabScreen: undefined
   TabMainScreen: undefined
+  BuyTabScreen: undefined
   MineTabScreen: undefined
   DiscoverTabScreen: undefined
   SettingsTabScreen: undefined

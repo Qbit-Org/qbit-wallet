@@ -4,6 +4,7 @@ import {
   ArrowUp,
   BookUser,
   Check,
+  CreditCard,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -105,6 +106,7 @@ type LucideIconName =
   | 'wallet'
   | 'user'
   | 'compass'
+  | 'buy'
   | 'mine'
   | 'settings'
   | 'copy'
@@ -169,6 +171,7 @@ const lucideRegistry: Partial<Record<IconTypes, LucideIcon>> = {
   // tab
   user: User,
   compass: Compass,
+  buy: CreditCard,
   mine: Pickaxe,
   settings: Settings,
 

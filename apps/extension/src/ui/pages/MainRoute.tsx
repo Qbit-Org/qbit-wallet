@@ -14,6 +14,7 @@ import UnlockScreen from './Account/UnlockScreen';
 import ApprovalScreen from './Approval/ApprovalScreen';
 import ConnectedSitesScreen from './Approval/ConnectedSitesScreen';
 import BoostScreen from './Main/BoostScreen';
+import BuyTabScreen from './Main/BuyTabScreen';
 import DiscoverTabScreen from './Main/DiscoverTabScreen';
 import MineTabScreen from './Main/MineTabScreen';
 import SettingsTabScreen from './Main/SettingsTabScreen';
@@ -64,6 +65,10 @@ export const routes = {
   MainScreen: {
     path: '/main',
     element: <WalletTabScreen />
+  },
+  BuyTabScreen: {
+    path: '/buy',
+    element: <BuyTabScreen />
   },
   MineTabScreen: {
     path: '/mine',

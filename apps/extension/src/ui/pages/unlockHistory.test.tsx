@@ -240,6 +240,7 @@ vi.mock('./Account/CreateReadonlyWalletScreen', () => ({ default: () => null }))
 vi.mock('./Account/CreateWatchWalletScreen', () => ({ default: () => null }));
 vi.mock('./Approval/ApprovalScreen', () => ({ default: () => null }));
 vi.mock('./Approval/ConnectedSitesScreen', () => ({ default: () => null }));
+vi.mock('./Main/BuyTabScreen', () => ({ default: () => null }));
 vi.mock('./Main/DiscoverTabScreen', () => ({ default: () => null }));
 vi.mock('./Main/MineTabScreen', () => ({ default: () => null }));
 vi.mock('./Phishing/PhishingScreen', () => ({ default: () => null }));

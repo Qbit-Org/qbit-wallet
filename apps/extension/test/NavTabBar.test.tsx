@@ -22,6 +22,18 @@ describe('NavTabBar Mine badge', () => {
     navigate.mockClear();
   });
 
+  it('opens Buy independently of the existing Mine tab', () => {
+    render(<NavTabBar tab="home" />);
+    fireEvent.click(screen.getByTestId('tab-buy'));
+    expect(navigate).toHaveBeenCalledWith('BuyTabScreen');
+    expect(localStorage.getItem(MINE_TAB_SEEN_STORAGE_KEY)).toBeNull();
+
+    cleanup();
+    render(<NavTabBar tab="buy" />);
+    expect(screen.getByTestId('tab-buy').getAttribute('aria-current')).toBe('page');
+    expect(screen.getByTestId('tab-mine').getAttribute('aria-current')).toBeNull();
+  });
+
   it('shows NEW beside Mine until the Mine tab is first opened', () => {
     render(<NavTabBar tab="home" />);
 
