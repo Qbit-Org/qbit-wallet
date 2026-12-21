@@ -59,7 +59,7 @@ const EXPECTED_MV3_OPTIONAL_HOST_PERMISSIONS = Object.freeze([REGTEST_HOST_PERMI
 const EXPECTED_MV3_CSP = [
   "script-src 'self' 'wasm-unsafe-eval'",
   "object-src 'none'",
-  ["connect-src 'self'", 'https://mempool.qbit.org', 'https://mempool-testnet.qbit.org', REGTEST_ORIGIN].join(' ')
+  ["connect-src 'self'", 'https://mempool.qbit.org', 'https://mempool-testnet.qbit.org', 'https://qbit.org/wallet/buy.json', REGTEST_ORIGIN].join(' ')
 ].join('; ');
 // Host patterns that must never appear in any permission list or connect-src,
 // regardless of the exact-allowlist checks: wildcard schemes/hosts, unscoped

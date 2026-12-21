@@ -142,7 +142,7 @@ test('checked-in Chrome MV3 store manifest matches the reviewed release boundary
     .find((directive) => directive.startsWith('connect-src'))
     .split(/\s+/)
     .slice(1);
-  assert.deepEqual(connectSrc, ["'self'", 'https://mempool.qbit.org', 'https://mempool-testnet.qbit.org', REGTEST_ORIGIN]);
+  assert.deepEqual(connectSrc, ["'self'", 'https://mempool.qbit.org', 'https://mempool-testnet.qbit.org', 'https://qbit.org/wallet/buy.json', REGTEST_ORIGIN]);
   assert.equal(Object.prototype.hasOwnProperty.call(manifest, 'optional_permissions'), false);
   assert.doesNotThrow(() => assertSecureMv3Manifest(manifest));
 });
