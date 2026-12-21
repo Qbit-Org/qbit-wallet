@@ -2687,6 +2687,69 @@
   "nav_home": {
     "message": "錢包"
   },
+  "nav_buy": {
+    "message": "購買"
+  },
+  "buy_title": {
+    "message": "購買 QBT"
+  },
+  "buy_swap": {
+    "message": "兌換"
+  },
+  "buy_bridge": {
+    "message": "跨鏈橋"
+  },
+  "buy_swap_title": {
+    "message": "兌換 wQBT"
+  },
+  "buy_swap_info": {
+    "message": "以其他幣種支付，在 Ethereum 上收到 wQBT。使用跨鏈橋即可轉至 Qbit。"
+  },
+  "buy_bridge_title": {
+    "message": "跨網路轉移"
+  },
+  "buy_bridge_info": {
+    "message": "在 Ethereum 的 wQBT 和 Qbit 的 QBT 之間雙向轉換。可能會收取跨鏈橋與網路費用。"
+  },
+  "buy_pay": {
+    "message": "支付金額"
+  },
+  "buy_send": {
+    "message": "轉出金額"
+  },
+  "buy_receive": {
+    "message": "接收幣種"
+  },
+  "buy_asset": {
+    "message": "支付幣種與網路"
+  },
+  "buy_direction": {
+    "message": "切換跨鏈方向"
+  },
+  "buy_invalid": {
+    "message": "請輸入大於零的金額，最多 $1 位小數。請使用小數點，不要使用千位分隔符號。"
+  },
+  "buy_limit": {
+    "message": "上限為 210,000,000 QBT。"
+  },
+  "buy_on_site": {
+    "message": "請在 qbit.org 確認最終價格和費用。"
+  },
+  "buy_continue": {
+    "message": "前往 qbit.org 繼續"
+  },
+  "buy_open_error": {
+    "message": "無法開啟 qbit.org，請再試一次。"
+  },
+  "buy_mainnet": {
+    "message": "即使此錢包目前在測試網路，qbit.org 仍會使用主網上的真實資金。"
+  },
+  "buy_market_price": {
+    "message": "1 wQBT（未含費用）"
+  },
+  "buy_price_on_site": {
+    "message": "於 qbit.org 查看價格"
+  },
   "nav_mine": {
     "message": "挖礦"
   },

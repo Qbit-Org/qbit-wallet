@@ -2687,6 +2687,69 @@
   "nav_home": {
     "message": "Кошелёк"
   },
+  "nav_buy": {
+    "message": "Купить"
+  },
+  "buy_title": {
+    "message": "Купить QBT"
+  },
+  "buy_swap": {
+    "message": "Обмен"
+  },
+  "buy_bridge": {
+    "message": "Мост"
+  },
+  "buy_swap_title": {
+    "message": "Обмен на wQBT"
+  },
+  "buy_swap_info": {
+    "message": "Оплатите другой монетой и получите wQBT в сети Ethereum. Через мост их можно перевести в сеть Qbit."
+  },
+  "buy_bridge_title": {
+    "message": "Перевод между сетями"
+  },
+  "buy_bridge_info": {
+    "message": "Переводите wQBT из сети Ethereum в QBT в сети Qbit и обратно. Возможны комиссии моста и сети."
+  },
+  "buy_pay": {
+    "message": "Вы платите"
+  },
+  "buy_send": {
+    "message": "Вы отправляете"
+  },
+  "buy_receive": {
+    "message": "Вы получаете"
+  },
+  "buy_asset": {
+    "message": "Монета и сеть оплаты"
+  },
+  "buy_direction": {
+    "message": "Изменить направление перевода"
+  },
+  "buy_invalid": {
+    "message": "Введите сумму больше нуля, до $1 знаков после точки. Не используйте разделители разрядов."
+  },
+  "buy_limit": {
+    "message": "Максимум — 210 000 000 QBT."
+  },
+  "buy_on_site": {
+    "message": "Проверьте итоговую цену и комиссии на qbit.org."
+  },
+  "buy_continue": {
+    "message": "Продолжить на qbit.org"
+  },
+  "buy_open_error": {
+    "message": "Не удалось открыть qbit.org. Повторите попытку."
+  },
+  "buy_mainnet": {
+    "message": "На qbit.org используются реальные средства основной сети, даже если кошелёк в тестовой сети."
+  },
+  "buy_market_price": {
+    "message": "1 wQBT без комиссий"
+  },
+  "buy_price_on_site": {
+    "message": "Цена на qbit.org"
+  },
   "nav_mine": {
     "message": "Майнинг"
   },

@@ -2687,6 +2687,69 @@
   "nav_home": {
     "message": "Billetera"
   },
+  "nav_buy": {
+    "message": "Comprar"
+  },
+  "buy_title": {
+    "message": "Comprar QBT"
+  },
+  "buy_swap": {
+    "message": "Canjear"
+  },
+  "buy_bridge": {
+    "message": "Puente"
+  },
+  "buy_swap_title": {
+    "message": "Canjea por wQBT"
+  },
+  "buy_swap_info": {
+    "message": "Paga con otra moneda y recibe wQBT en Ethereum. Usa el puente para pasarlo a Qbit."
+  },
+  "buy_bridge_title": {
+    "message": "Transfiere entre redes"
+  },
+  "buy_bridge_info": {
+    "message": "Convierte wQBT en Ethereum a QBT en Qbit o viceversa. Puede haber comisiones de red y del puente."
+  },
+  "buy_pay": {
+    "message": "Pagas"
+  },
+  "buy_send": {
+    "message": "Envías"
+  },
+  "buy_receive": {
+    "message": "Recibes"
+  },
+  "buy_asset": {
+    "message": "Moneda y red de pago"
+  },
+  "buy_direction": {
+    "message": "Cambiar dirección del puente"
+  },
+  "buy_invalid": {
+    "message": "Introduce un importe positivo con hasta $1 decimales. Usa el punto decimal sin separar los miles."
+  },
+  "buy_limit": {
+    "message": "El máximo es 210.000.000 QBT."
+  },
+  "buy_on_site": {
+    "message": "Revisa el precio final y las comisiones en qbit.org."
+  },
+  "buy_continue": {
+    "message": "Continuar en qbit.org"
+  },
+  "buy_open_error": {
+    "message": "No se pudo abrir qbit.org. Vuelve a intentarlo."
+  },
+  "buy_mainnet": {
+    "message": "qbit.org usa fondos reales de la red principal aunque la billetera esté en una red de prueba."
+  },
+  "buy_market_price": {
+    "message": "1 wQBT sin comisiones"
+  },
+  "buy_price_on_site": {
+    "message": "Ver precio en qbit.org"
+  },
   "nav_mine": {
     "message": "Minar"
   },

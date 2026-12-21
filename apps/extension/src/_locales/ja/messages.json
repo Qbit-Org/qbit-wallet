@@ -2687,6 +2687,69 @@
   "nav_home": {
     "message": "ウォレット"
   },
+  "nav_buy": {
+    "message": "購入"
+  },
+  "buy_title": {
+    "message": "QBT を購入"
+  },
+  "buy_swap": {
+    "message": "スワップ"
+  },
+  "buy_bridge": {
+    "message": "ブリッジ"
+  },
+  "buy_swap_title": {
+    "message": "wQBT に交換"
+  },
+  "buy_swap_info": {
+    "message": "他の通貨で支払い、Ethereum 上で wQBT を受け取ります。Qbit に移すにはブリッジを使います。"
+  },
+  "buy_bridge_title": {
+    "message": "ネットワーク間で移動"
+  },
+  "buy_bridge_info": {
+    "message": "Ethereum 上の wQBT と Qbit 上の QBT を相互に変換できます。ブリッジやネットワークの手数料がかかる場合があります。"
+  },
+  "buy_pay": {
+    "message": "支払額"
+  },
+  "buy_send": {
+    "message": "送付額"
+  },
+  "buy_receive": {
+    "message": "受取通貨"
+  },
+  "buy_asset": {
+    "message": "支払通貨とネットワーク"
+  },
+  "buy_direction": {
+    "message": "ブリッジの方向を切り替え"
+  },
+  "buy_invalid": {
+    "message": "小数点以下 $1 桁以内の正の金額を入力してください。小数点はピリオドで、桁区切りは不要です。"
+  },
+  "buy_limit": {
+    "message": "上限は 210,000,000 QBT です。"
+  },
+  "buy_on_site": {
+    "message": "qbit.org で最終価格と手数料をご確認ください。"
+  },
+  "buy_continue": {
+    "message": "qbit.org で続ける"
+  },
+  "buy_open_error": {
+    "message": "qbit.org を開けませんでした。もう一度お試しください。"
+  },
+  "buy_mainnet": {
+    "message": "ウォレットがテストネットに接続されていても、qbit.org ではメインネットの実際の資金を使用します。"
+  },
+  "buy_market_price": {
+    "message": "1 wQBT（手数料別）"
+  },
+  "buy_price_on_site": {
+    "message": "qbit.org で価格を確認"
+  },
   "nav_mine": {
     "message": "マイニング"
   },
