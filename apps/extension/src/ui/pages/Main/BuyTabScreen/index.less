@@ -70,9 +70,6 @@
     color: var(--qbit-accent-dark);
     border-radius: 50%;
     margin: 0 auto;
-    @media (max-width: 335px) and (max-height: 630px) {
-      display: none;
-    }
   }
   .buy-order {
     background: var(--qbit-paper);
@@ -84,11 +81,14 @@
     font-size: 12px;
     color: var(--qbit-muted);
   }
-  .buy-route {
-    display: flex;
-    gap: 8px;
-    align-items: center;
-    justify-content: space-between;
+  @media (max-width: 335px) {
+    .buy-order {
+      padding: 8px 10px;
+    }
+    .buy-panel,
+    .buy-finish {
+      gap: 7px;
+    }
   }
   .buy-order:has(.buy-input-row input:focus-visible) {
     outline: 2px solid var(--qbit-accent-dark);
@@ -108,7 +108,10 @@
       grid-template-areas: 'label picker' 'amount amount';
     }
     @media (max-width: 335px) {
-      grid-template-areas: 'label picker' 'amount amount';
+      .buy-picker {
+        padding-inline: 6px;
+        gap: 4px;
+      }
     }
   }
   .buy-amount {
@@ -169,8 +172,36 @@
     padding-top: 10px;
     border-top: 1px solid var(--qbit-divider);
     font-size: 13px;
-    strong {
-      text-align: end;
+    .buy-warning {
+      margin-top: 6px;
+    }
+  }
+  .buy-result {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .buy-result > strong {
+    font: 21px/1.25 var(--buy-strong);
+    letter-spacing: -0.03em;
+    font-variant-numeric: tabular-nums;
+    color: var(--qbit-accent-dark);
+  }
+  .buy-destination {
+    margin-inline-start: auto;
+    display: grid;
+    text-align: end;
+    line-height: 1.3;
+    font-size: 14px;
+  }
+  @media (max-height: 640px) {
+    .buy-symbol {
+      display: none;
+    }
+    .buy-intro h2 {
+      margin-top: 0;
     }
   }
   strong {

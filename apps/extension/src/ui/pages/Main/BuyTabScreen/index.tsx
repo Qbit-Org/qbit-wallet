@@ -7,9 +7,10 @@ import { NavTabBar } from '@/ui/components/NavTabBar';
 import { useChainType, useI18n, useIsUnlocked } from '@qbit/wallet-state';
 import { ChainType } from '@qbit/wallet-types';
 
+import { BuyQuote } from './BuyQuote';
 import { BuyPrices } from './BuyPrices';
 import { useBuyPrices } from './pricing';
-import { buyTabs, buyUrl, coins, type BuyTab, type Coin, type Direction } from './links';
+import { buyTabs, buyUrl, coins, quoteBody, type Draft, type BuyTab, type Coin, type Direction } from './links';
 import './index.less';
 
 const icons = { swap: ArrowLeftRight, bridge: Repeat2 };
@@ -76,9 +77,10 @@ function BuyContent() {
   const swapping = method === 'swap';
   const wrapping = direction === 'deposit';
   const payUnit = swapping ? coin[1] : wrapping ? 'QBT' : 'wQBT';
-  const receive = swapping || wrapping ? 'wQBT · Ethereum' : 'QBT · Qbit';
   const amount = swapping ? swapAmount : bridgeAmount;
-  const url = swapping ? buyUrl({ tab: 'swap', amount, coin }) : buyUrl({ tab: 'bridge', amount, direction });
+  const draft: Draft = swapping ? { tab: 'swap', amount, coin } : { tab: 'bridge', amount, direction };
+  const url = buyUrl(draft);
+  const body = quoteBody(draft);
 
   async function openBuy() {
     if (opening || !url) return;
@@ -183,9 +185,8 @@ function BuyContent() {
                   : t('buy_invalid', [String(swapping ? coin[3] : 8)])}
               </p>
             )}
-            <div className="buy-route" aria-live="polite">
-              <span className="buy-caption">{t('buy_receive')}</span>
-              <strong>{receive}</strong>
+            <div className="buy-route" role="status" aria-atomic="true" data-testid="buy-quote">
+              <BuyQuote key={body} body={body} draft={draft} />
             </div>
           </div>
           <BuyPrices prices={prices} />

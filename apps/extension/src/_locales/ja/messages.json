@@ -2747,6 +2747,39 @@
   "buy_market_price": {
     "message": "1 wQBT（手数料別）"
   },
+  "buy_estimate": {
+    "message": "受取予定額"
+  },
+  "buy_min_receive": {
+    "message": "最小受取額"
+  },
+  "buy_quoting": {
+    "message": "見積もりを取得中…"
+  },
+  "buy_quote_minimum": {
+    "message": "最低金額：$1 $2"
+  },
+  "buy_quote_too_small": {
+    "message": "金額が小さすぎるため見積もれません。"
+  },
+  "buy_quote_too_large": {
+    "message": "金額が大きすぎます。金額を減らしてください。"
+  },
+  "buy_quote_paused": {
+    "message": "この方向のブリッジは一時停止中です。"
+  },
+  "buy_quote_busy": {
+    "message": "混み合っています。しばらくしてからお試しください。"
+  },
+  "buy_quote_unavailable": {
+    "message": "見積もりを取得できません。qbit.org でご確認ください。"
+  },
+  "buy_impact_high": {
+    "message": "価格への影響が大きいため、qbit.org でレートをご確認ください。"
+  },
+  "buy_impact_unknown": {
+    "message": "価格への影響は不明です。qbit.org でレートをご確認ください。"
+  },
   "buy_price_on_site": {
     "message": "qbit.org で価格を確認"
   },

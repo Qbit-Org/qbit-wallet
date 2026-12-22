@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { browserTabsCreate } from '@/background/webapi/browser';
 import BuyTabScreen from '@/ui/pages/Main/BuyTabScreen';
+import { parseQuote } from '@/ui/pages/Main/BuyTabScreen/quote';
 import { useIsUnlocked } from '@qbit/wallet-state';
 import { ChainType } from '@qbit/wallet-types';
 
@@ -48,9 +49,11 @@ describe('Buy tab', () => {
   afterEach(() => {
     cleanup();
     vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
   });
 
-  it('only retrieves public prices, keeps drafts separate, and hands off just the active form', async () => {
+  it('keeps drafts separate and hands off only the active form before the quote delay', async () => {
     const request = vi.fn().mockResolvedValue(Response.json({ asOf: Date.now(), wqbtUsd: 0.125 }));
     vi.stubGlobal('fetch', request);
     render(<BuyTabScreen />);
@@ -103,5 +106,142 @@ describe('Buy tab', () => {
     await screen.findByText('buy_price_on_site');
     expect((screen.getByTestId('buy-amount') as HTMLInputElement).value).toBe('');
     expect(screen.queryByText('buy_open_error')).toBeNull();
+  });
+
+  const advance = async (ms: number) => {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(ms);
+    });
+  };
+  const quoteUrl = 'https://qbit.org/wallet/quote.json';
+  const start = () => {
+    vi.useFakeTimers();
+    const request = vi.fn().mockResolvedValueOnce(Response.json({ asOf: Date.now(), wqbtUsd: 0.125 }));
+    vi.stubGlobal('fetch', request);
+    const view = render(<BuyTabScreen />);
+    return { request, ...view };
+  };
+
+  it('debounces valid amounts, sends only the active draft and ignores superseded quotes', async () => {
+    const { request } = start();
+    let resolveFirst!: (response: Response) => void;
+    request
+      .mockReturnValueOnce(
+        new Promise<Response>((resolve) => {
+          resolveFirst = resolve;
+        })
+      )
+      .mockResolvedValueOnce(Response.json({ receive: '720.00000001', impact: 'high' }));
+    await advance(1000);
+    enter('1.0000001');
+    await advance(1000);
+    expect(request).toHaveBeenCalledTimes(1);
+    enter('2');
+    await advance(300);
+    enter(' 025.50 ');
+    await advance(549);
+    expect(request).toHaveBeenCalledTimes(1);
+    await advance(1);
+    expect(request).toHaveBeenLastCalledWith(quoteUrl, {
+      method: 'POST',
+      body: JSON.stringify({ coin: 'sol', amount: '25.50' }),
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'omit',
+      cache: 'no-store',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
+      signal: expect.any(AbortSignal)
+    });
+    fireEvent.change(screen.getByTestId('buy-coin'), { target: { value: 'usdc-ethereum' } });
+    expect(request.mock.calls[1][1].signal.aborted).toBe(true);
+    await advance(550);
+    expect(JSON.parse(request.mock.calls[2][1].body)).toEqual({ coin: 'usdc-ethereum', amount: '25.50' });
+    expect(screen.getByText('buy_impact_high')).toBeTruthy();
+    await act(async () => resolveFirst(Response.json({ receive: '99', impact: 'low' })));
+    expect(screen.getByTestId('buy-receive-amount').textContent).toBe('720.00000001');
+    expect(screen.getByText('$0.125')).toBeTruthy();
+    enter('0');
+    expect(screen.queryByTestId('buy-receive-amount')).toBeNull();
+    await advance(31000);
+    expect(request).toHaveBeenCalledTimes(3);
+  });
+
+  it('quotes the two bridge directions separately and keeps the handoff usable on failure', async () => {
+    const { request } = start();
+    request
+      .mockResolvedValueOnce(Response.json({ receive: '2.54221001' }))
+      .mockResolvedValueOnce(Response.json({ receive: '2.54321001' }))
+      .mockResolvedValueOnce(Response.json({ problem: 'too_small', minimum: '0.025' }))
+      .mockResolvedValueOnce(new Response('offline', { status: 503 }));
+    click('buy-bridge');
+    enter('2.54321001');
+    await advance(550);
+    expect(JSON.parse(request.mock.calls[1][1].body)).toEqual({ direction: 'withdraw', amount: '2.54321001' });
+    expect(screen.getByText('buy_min_receive')).toBeTruthy();
+    expect(screen.getByText('2.54221001')).toBeTruthy();
+    click('buy-direction');
+    expect(screen.queryByTestId('buy-receive-amount')).toBeNull();
+    await advance(550);
+    expect(JSON.parse(request.mock.calls[2][1].body)).toEqual({ direction: 'deposit', amount: '2.54321001' });
+    expect(screen.getByText('buy_estimate')).toBeTruthy();
+    expect(screen.getByText('2.54321001')).toBeTruthy();
+    enter('.001');
+    await advance(550);
+    expect(screen.getByText('buy_quote_minimum')).toBeTruthy();
+    enter('4');
+    await advance(550);
+    expect(screen.getByText('buy_quote_unavailable')).toBeTruthy();
+    expect(screen.queryByTestId('buy-receive-amount')).toBeNull();
+    await act(async () => {
+      proceed();
+    });
+    expect(browserTabsCreate).toHaveBeenLastCalledWith({
+      url: 'https://qbit.org/bridge?direction=deposit&amount=4',
+      active: true
+    });
+  });
+
+  it('expires estimates, stops when hidden or locked and recovers from a stalled response', async () => {
+    const { request, rerender } = start();
+    request
+      .mockResolvedValueOnce(Response.json({ receive: '100', impact: 'low' }))
+      .mockImplementation(() => new Promise(() => {}));
+    enter('1');
+    await advance(550);
+    expect(screen.getByText('100')).toBeTruthy();
+    await advance(30000);
+    expect(screen.queryByText('100')).toBeNull();
+    expect(screen.getByText('buy_quoting')).toBeTruthy();
+    await advance(10000);
+    expect(request.mock.calls[2][1].signal.aborted).toBe(true);
+    expect(screen.getByText('buy_quote_unavailable')).toBeTruthy();
+    const hidden = vi.spyOn(document, 'hidden', 'get').mockReturnValue(true);
+    fireEvent(document, new Event('visibilitychange'));
+    await advance(60000);
+    expect(request).toHaveBeenCalledTimes(3);
+    hidden.mockReturnValue(false);
+    fireEvent(document, new Event('visibilitychange'));
+    await advance(550);
+    expect(request.mock.calls[4][0]).toBe(quoteUrl);
+    vi.mocked(useIsUnlocked).mockReturnValueOnce(false);
+    rerender(<BuyTabScreen />);
+    expect(request.mock.calls[4][1].signal.aborted).toBe(true);
+    await advance(60000);
+    expect(request).toHaveBeenCalledTimes(5);
+    expect(screen.queryByTestId('buy-quote')).toBeNull();
+  });
+
+  it('rejects malformed, out-of-range and mismatched quote responses', () => {
+    for (const receive of ['0', '-1', '1e2', '3.000000001', '210000000.00000001', '01', '1 wQBT', 1, null]) {
+      expect(parseQuote({ receive }, false)).toEqual({ problem: 'unavailable' });
+    }
+    expect(parseQuote({ receive: '1' }, true)).toEqual({ problem: 'unavailable' });
+    expect(parseQuote({ receive: '1', impact: 'blocked' }, true)).toEqual({ problem: 'unavailable' });
+    expect(parseQuote({ receive: '1', impact: 'high' }, false)).toEqual({ problem: 'unavailable' });
+    expect(parseQuote({ problem: 'untrusted', receive: '1' }, false)).toEqual({ problem: 'unavailable' });
+    expect(parseQuote({ receive: '209999999.99999999', impact: 'unknown' }, true)).toEqual({
+      receive: '209999999.99999999',
+      impact: 'unknown'
+    });
   });
 });

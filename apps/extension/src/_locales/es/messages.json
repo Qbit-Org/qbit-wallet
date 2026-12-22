@@ -2747,6 +2747,39 @@
   "buy_market_price": {
     "message": "1 wQBT sin comisiones"
   },
+  "buy_estimate": {
+    "message": "Recibirás aprox."
+  },
+  "buy_min_receive": {
+    "message": "Mínimo a recibir"
+  },
+  "buy_quoting": {
+    "message": "Consultando…"
+  },
+  "buy_quote_minimum": {
+    "message": "Importe mínimo: $1 $2"
+  },
+  "buy_quote_too_small": {
+    "message": "Importe insuficiente para una cotización."
+  },
+  "buy_quote_too_large": {
+    "message": "Importe demasiado alto. Prueba con uno menor."
+  },
+  "buy_quote_paused": {
+    "message": "El puente está en pausa en esta dirección."
+  },
+  "buy_quote_busy": {
+    "message": "Servicio ocupado. Inténtalo en breve."
+  },
+  "buy_quote_unavailable": {
+    "message": "Cotización no disponible. Consulta qbit.org."
+  },
+  "buy_impact_high": {
+    "message": "Alto impacto en el precio. Revisa la tasa en qbit.org."
+  },
+  "buy_impact_unknown": {
+    "message": "Impacto en el precio desconocido. Revisa la tasa en qbit.org."
+  },
   "buy_price_on_site": {
     "message": "Ver precio en qbit.org"
   },

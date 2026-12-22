@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-// The only Buy request. Its URL and body never depend on the account or form.
+// The public market snapshot is independent of the amount-specific quote.
 const URL = 'https://qbit.org/wallet/buy.json';
 const MINUTE = 60_000;
 

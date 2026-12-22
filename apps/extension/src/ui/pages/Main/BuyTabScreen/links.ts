@@ -39,11 +39,13 @@ export const coins = [
 
 export type Coin = (typeof coins)[number];
 
-type Draft = { tab: 'swap'; coin: Coin; amount: string } | { tab: 'bridge'; direction: Direction; amount: string };
+export type Draft =
+  | { tab: 'swap'; coin: Coin; amount: string }
+  | { tab: 'bridge'; direction: Direction; amount: string };
 
 // Keep amounts as decimal strings all the way to the site's form.
 // An empty amount lets someone continue straight to that tab.
-function parseAmount(raw: string, decimals: number, bridge: boolean): string | null {
+export function parseAmount(raw: string, decimals: number, bridge: boolean): string | null {
   const value = raw.trim();
   if (!value) return '';
   if (!/^\d*(?:\.\d*)?$/.test(value) || !/[1-9]/.test(value)) return null;
@@ -55,17 +57,28 @@ function parseAmount(raw: string, decimals: number, bridge: boolean): string | n
   return fraction ? `${integer}.${fraction}` : integer;
 }
 
+function draftAmount(draft: Draft) {
+  return draft.tab === 'swap' ? parseAmount(draft.amount, draft.coin[3], false) : parseAmount(draft.amount, 8, true);
+}
+
+// Serialize only the same validated input that can be handed off to the site.
+export function quoteBody(draft: Draft): string | null {
+  const amount = draftAmount(draft);
+  if (!amount) return null;
+  return JSON.stringify(
+    draft.tab === 'swap' ? { coin: draft.coin[0], amount } : { direction: draft.direction, amount }
+  );
+}
+
 export function buyUrl(draft: Draft): string | null {
+  const amount = draftAmount(draft);
+  if (amount === null) return null;
   const paths = { swap: '/buy', bridge: '/bridge' };
   const url = new URL(paths[draft.tab], 'https://qbit.org');
   if (draft.tab === 'swap') {
-    const amount = parseAmount(draft.amount, draft.coin[3], false);
-    if (amount === null) return null;
     url.searchParams.set('coin', draft.coin[0]);
     if (amount) url.searchParams.set('send', amount);
   } else {
-    const amount = parseAmount(draft.amount, 8, true);
-    if (amount === null) return null;
     url.searchParams.set('direction', draft.direction);
     if (amount) url.searchParams.set('amount', amount);
   }

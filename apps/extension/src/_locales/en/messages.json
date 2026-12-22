@@ -2747,6 +2747,39 @@
   "buy_market_price": {
     "message": "1 wQBT before fees"
   },
+  "buy_estimate": {
+    "message": "You receive (estimated)"
+  },
+  "buy_min_receive": {
+    "message": "You receive at least"
+  },
+  "buy_quoting": {
+    "message": "Getting quote…"
+  },
+  "buy_quote_minimum": {
+    "message": "Minimum amount: $1 $2"
+  },
+  "buy_quote_too_small": {
+    "message": "Amount too small for a quote."
+  },
+  "buy_quote_too_large": {
+    "message": "Amount too large. Try a smaller amount."
+  },
+  "buy_quote_paused": {
+    "message": "This bridge direction is paused."
+  },
+  "buy_quote_busy": {
+    "message": "Quotes are busy. Try again shortly."
+  },
+  "buy_quote_unavailable": {
+    "message": "Quote unavailable. Check on qbit.org."
+  },
+  "buy_impact_high": {
+    "message": "High price impact. Review the rate on qbit.org."
+  },
+  "buy_impact_unknown": {
+    "message": "Price impact is unknown. Check the rate on qbit.org."
+  },
   "buy_price_on_site": {
     "message": "See price on qbit.org"
   },

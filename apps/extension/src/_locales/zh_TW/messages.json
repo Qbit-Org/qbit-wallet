@@ -2747,6 +2747,39 @@
   "buy_market_price": {
     "message": "1 wQBT（未含費用）"
   },
+  "buy_estimate": {
+    "message": "預估收到"
+  },
+  "buy_min_receive": {
+    "message": "最低收到"
+  },
+  "buy_quoting": {
+    "message": "正在取得報價…"
+  },
+  "buy_quote_minimum": {
+    "message": "最低金額：$1 $2"
+  },
+  "buy_quote_too_small": {
+    "message": "金額太小，無法報價。"
+  },
+  "buy_quote_too_large": {
+    "message": "金額過大，請降低金額。"
+  },
+  "buy_quote_paused": {
+    "message": "此方向的跨鏈橋已暫停服務。"
+  },
+  "buy_quote_busy": {
+    "message": "報價服務忙碌中，請稍後再試。"
+  },
+  "buy_quote_unavailable": {
+    "message": "無法取得報價，請前往 qbit.org 查看。"
+  },
+  "buy_impact_high": {
+    "message": "價格影響較大，請前往 qbit.org 確認匯率。"
+  },
+  "buy_impact_unknown": {
+    "message": "價格影響未知，請前往 qbit.org 確認匯率。"
+  },
   "buy_price_on_site": {
     "message": "於 qbit.org 查看價格"
   },

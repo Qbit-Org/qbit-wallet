@@ -2747,6 +2747,39 @@
   "buy_market_price": {
     "message": "1 wQBT без комиссий"
   },
+  "buy_estimate": {
+    "message": "Примерно получите"
+  },
+  "buy_min_receive": {
+    "message": "Получите не менее"
+  },
+  "buy_quoting": {
+    "message": "Расчёт…"
+  },
+  "buy_quote_minimum": {
+    "message": "Минимальная сумма: $1 $2"
+  },
+  "buy_quote_too_small": {
+    "message": "Сумма слишком мала для расчёта."
+  },
+  "buy_quote_too_large": {
+    "message": "Сумма слишком велика. Уменьшите её."
+  },
+  "buy_quote_paused": {
+    "message": "Переводы в этом направлении приостановлены."
+  },
+  "buy_quote_busy": {
+    "message": "Сервис занят. Повторите попытку чуть позже."
+  },
+  "buy_quote_unavailable": {
+    "message": "Расчёт недоступен. Проверьте на qbit.org."
+  },
+  "buy_impact_high": {
+    "message": "Сильное влияние на цену. Проверьте курс на qbit.org."
+  },
+  "buy_impact_unknown": {
+    "message": "Влияние на цену неизвестно. Проверьте курс на qbit.org."
+  },
   "buy_price_on_site": {
     "message": "Цена на qbit.org"
   },
