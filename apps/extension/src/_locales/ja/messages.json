@@ -2732,9 +2732,6 @@
   "buy_limit": {
     "message": "上限は 210,000,000 QBT です。"
   },
-  "buy_on_site": {
-    "message": "qbit.org で最終価格と手数料をご確認ください。"
-  },
   "buy_continue": {
     "message": "qbit.org で続ける"
   },

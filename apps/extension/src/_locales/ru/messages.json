@@ -2732,9 +2732,6 @@
   "buy_limit": {
     "message": "Максимум — 210 000 000 QBT."
   },
-  "buy_on_site": {
-    "message": "Проверьте итоговую цену и комиссии на qbit.org."
-  },
   "buy_continue": {
     "message": "Продолжить на qbit.org"
   },

@@ -2732,9 +2732,6 @@
   "buy_limit": {
     "message": "上限為 210,000,000 QBT。"
   },
-  "buy_on_site": {
-    "message": "請在 qbit.org 確認最終價格和費用。"
-  },
   "buy_continue": {
     "message": "前往 qbit.org 繼續"
   },

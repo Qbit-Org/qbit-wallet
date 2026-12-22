@@ -2732,9 +2732,6 @@
   "buy_limit": {
     "message": "Le maximum est de 210 000 000 QBT."
   },
-  "buy_on_site": {
-    "message": "Vérifiez le prix final et les frais sur qbit.org."
-  },
   "buy_continue": {
     "message": "Continuer sur qbit.org"
   },

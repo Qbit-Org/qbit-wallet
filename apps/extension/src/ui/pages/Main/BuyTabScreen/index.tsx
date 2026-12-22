@@ -197,7 +197,6 @@ function BuyContent() {
                 {t('buy_open_error')}
               </p>
             )}
-            <p className="buy-caption">{t('buy_on_site')}</p>
             <Button
               preset="primary"
               data-testid="buy-continue"
