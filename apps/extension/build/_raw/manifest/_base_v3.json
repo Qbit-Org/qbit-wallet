@@ -54,7 +54,7 @@
     }
   ],
   "content_security_policy": {
-    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' https://mempool.qbit.org https://mempool-testnet.qbit.org https://qbit.org/wallet/buy.json http://127.0.0.1:3002"
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; connect-src 'self' https://mempool.qbit.org https://mempool-testnet.qbit.org https://qbit.org/wallet/buy.json https://qbit.org/wallet/quote.json http://127.0.0.1:3002"
   },
   "side_panel": {
     "default_path": "sidepanel.html"
