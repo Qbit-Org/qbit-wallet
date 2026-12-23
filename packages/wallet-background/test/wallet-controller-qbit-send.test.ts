@@ -5859,11 +5859,80 @@ describe('WalletController qbit P2MR send path', () => {
     expect(paired.planned()[1]).toMatchObject({ destinationIndex: 0 })
   })
 
+  it('plans the sources that need no choice when that activity cannot be read', async () => {
+    const { wallet, planned, holdDestination, plannedBefore } = gapAllocationFixture('c5', 3)
+    await holdDestination(46, [0, 30])
+    await plannedBefore(0)
+    const read = getAddressStatsMock.getMockImplementation()!
+    getAddressStatsMock.mockRejectedValue(new Error('offline'))
+
+    await wallet.prepareQbitRecoveryMigration(2, 1)
+
+    // The first source keeps its destination. The others wait for the next
+    // pass, and ask the explorer only once in this one.
+    expect(planned().map((plan: any) => [plan.sourceIndex, plan.destinationIndex])).toEqual([
+      [0, 0],
+      [0, 0],
+    ])
+    expect(getAddressStatsMock).toHaveBeenCalledTimes(46)
+
+    planned()[1].status = 'confirmed'
+    getAddressStatsMock.mockImplementation(read)
+    await wallet.prepareQbitRecoveryMigration(2, 1)
+    expect(
+      planned()
+        .slice(2)
+        .map((plan: any) => [plan.sourceIndex, plan.destinationIndex])
+    ).toEqual([
+      [0, 0],
+      [1, 1],
+      [2, 2],
+    ])
+  })
+
+  it('reads no activity of the new wallet for a source with nothing to sweep', async () => {
+    const { wallet, sourceAccounts, holdDestination } = gapAllocationFixture('c6')
+    await holdDestination(46, [0, 30])
+    vi.spyOn(wallet, 'getQbitRecoveryState').mockResolvedValue({ status: 'migrating' } as any)
+    // A recent payment spends its one output.
+    vi.mocked(qbitSendGuardService.getReservedOutpointKeys).mockResolvedValue(
+      new Set([`${'01'.repeat(32)}:0`])
+    )
+    getAddressStatsMock.mockImplementation(async address => {
+      if (address !== sourceAccounts[0]!.address) throw new Error('offline')
+      return quietAddressStats(address)
+    })
+
+    await expect(wallet.prepareQbitRecoveryMigration(2, 1)).resolves.toMatchObject({
+      state: { status: 'migrating' },
+      toSignDatas: [],
+    })
+  })
+
+  it('does not let a payment only the explorer shows carry a sweep further out', async () => {
+    const { wallet, planned, holdDestination } = gapAllocationFixture('c7')
+    // If the payment at index 19 is unconfirmed and drops out, a restore stops
+    // at index 20 and misses a sweep to the next new index, 25.
+    await holdDestination(25, [0], [0, 19])
+
+    await wallet.prepareQbitRecoveryMigration(2, 1)
+
+    expect(planned()).toHaveLength(1)
+    expect(planned()[0]).toMatchObject({ sourceIndex: 0, destinationIndex: 1 })
+  })
+
   it.each([
     // A restore stops at index 20 and never sees index 46.
     ['moves', 'past the reach of a restore', 47, [0, 30, 46], undefined, 1],
-    // The ledger alone shows index 46 past the reach.
-    ['keeps', 'that live activity brings within reach', 47, [0, 46], [0, 20, 40, 46], 46],
+    // Index 20 is the lowest unpaid one, though the ledger does not show why.
+    [
+      'moves',
+      'past addresses paid since',
+      47,
+      [46],
+      [...Array.from({ length: 20 }, (_, index) => index), 46],
+      20,
+    ],
     // Another index would be past the reach as well.
     [
       'keeps',

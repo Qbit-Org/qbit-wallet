@@ -174,21 +174,23 @@ destination's receive ledger already handed out or already carrying on-chain
 activity are skipped so a sweep never reuses a presented receive address. The
 ledger learns of activity only when Receive is opened on the destination, so
 before a pass allocates an index it also reads the activity of the
-destination's accounts live, and a failed read fails the pass. The skip is
+destination's accounts live. When that read fails, a source that needs a new
+index is not planned, while one that keeps its own is. The skip is
 bounded by discoverability: handed-out-but-unfunded intents leave no
 on-chain trace for a restore scan to extend past, so allocation only skips
 while the sweep's landing index stays within the reach of a standard restore,
 which starts at index 0 and stops at the first full gap in the funded set
-(observed activity plus every planned sweep, all of which confirm before a
-migration completes), even when a funded index lies beyond that gap. When a
+(recorded activity plus every planned sweep, all of which confirm before a
+migration completes; activity only the live read shows does not count, as an
+unconfirmed payment can still drop out), even when a funded index lies beyond that gap. When a
 full gap of unfunded receive intents would push the sweep past that reach, the
 oldest such index is funded instead — reusing a presented address costs single-use
 hygiene once, while an undiscoverable sweep forfeits the funds in every later
 seed-only restore of the fresh seed. For the same reason a source paired with an
 index past that reach, by a plan older than this rule, gets a new index when it
 sweeps again: the second destination links two of the fresh wallet's addresses,
-but a restore finds the funds. It keeps the old index only when every index
-within reach is funded, and its earlier plans stay as they are. Once all 100
+but a restore finds the funds. It keeps the old index only when no lower one is
+unfunded, and its earlier plans stay as they are. Once all 100
 indexes a restore scans are funded, no index within reach is left, and a sweep
 funds the oldest unfunded index after them. The destination indexes a sweep will
 pay are activated in the destination wallet up front, and their receive-ledger

@@ -482,6 +482,27 @@ describe('Add Account on a restored wallet', () => {
   })
 })
 
+it('stops looking further on once the wallet locks', async () => {
+  const keyring = await createWallet(100)
+  const read = getAddressStats.getMockImplementation()!
+  let release!: () => void
+  const held = new Promise<void>(resolve => {
+    release = resolve
+  })
+  getAddressStats.mockImplementation(async address => {
+    await held
+    return read(address)
+  })
+
+  const outcome = expect(wallet.deriveNewAccountFromMnemonic(keyring)).rejects.toThrow()
+  await vi.waitFor(() => expect(getAddressStats).toHaveBeenCalledTimes(20))
+  await wallet.lockWallet()
+  release()
+  await outcome
+
+  expect(getAddressStats).toHaveBeenCalledTimes(20)
+})
+
 it('holds other queued changes back until the account it checked is added', async () => {
   const keyring = await createWallet(20)
   markUsed(keyring, 0)

@@ -12,9 +12,9 @@ repository.
 - From 100 accounts on, Add Account looks for older funds in the next 100
   addresses, not in the next 20 (#282). A restore from the seed phrase
   stops at 100 addresses and says to add accounts for more, and before, funds
-  more than 20 addresses further on could not be reached. The look takes
-  several seconds when it finds nothing, and the message then says that the
-  next 100 addresses are unused.
+  more than 20 addresses further on could not be reached. The look can take
+  several seconds. When it finds nothing, the message says that the next 100
+  addresses are unused.
 - When Add Account asks to receive funds in an account first, it names one
   whose address Receive shows (#282). Before, it could name an account
   whose address waits for funds moved from another wallet. When there is no
@@ -30,10 +30,11 @@ repository.
 
 ### Moving funds to a new wallet
 
-- Moving funds no longer picks an address of the new wallet that someone has
-  paid since Receive was last opened there (#282). Paying it would link the
-  two payments. When the new wallet's activity cannot be read, no movement
-  is planned, and trying again continues.
+- Moving funds no longer picks an account of the new wallet that has been
+  paid since Receive was last opened there (#282). Paying it again would
+  link the two payments. When the new wallet's activity cannot be read, only
+  accounts that already have an address there are moved, and trying again
+  moves the others.
 - An account that receives more funds after an earlier movement goes to the
   same address of the new wallet as before, unless a restore of the new
   wallet would not find that address (#282). It then goes to one that a

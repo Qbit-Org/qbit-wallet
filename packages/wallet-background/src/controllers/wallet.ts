@@ -5617,6 +5617,9 @@ export class WalletController extends BaseController {
     // a scan of the bare seed to extend past.
     const fundedDestinationIndexes = (): Set<number> =>
       new Set([...paidDestinationIndexes, ...pairedDestinationIndexes.values()])
+    // Indexes whose activity the explorer shows. None is paid again, but they
+    // do not extend the reach: an unconfirmed payment can still drop out.
+    const activeDestinationIndexes = new Set<number>()
     for (const plan of keptPlans) {
       // Version-1 consolidated plans without a recorded index paid the anchor,
       // so their source is already publicly linked to destination index 0.
@@ -5650,41 +5653,41 @@ export class WalletController extends BaseController {
       // contiguously. Prefer not to pay the address currently presented on
       // screen.
       const reusable = [...occupiedDestinationIndexes]
-        .filter(index => !funded.has(index))
+        .filter(index => !funded.has(index) && !activeDestinationIndexes.has(index))
         .sort((left, right) => left - right)
-      // None is within reach only once all 100 indexes a restore scans are
-      // funded: the sweep then goes past them, to the oldest unpaid index, the
+      // With none within reach, as once all 100 indexes a restore scans are
+      // funded, the sweep goes past them, to the oldest unpaid index, the
       // nearest one to where Add Account looks after a restore.
       const reachable = reusable.filter(index => index <= lastRestorable)
       const choices = reachable.length > 0 ? reachable : reusable
       const preferred = choices.find(index => index !== receiveLedger?.currentIndex)
       return preferred ?? choices[0] ?? candidate
     }
-    let destinationActivityRead = false
+    let destinationActivity: Promise<void> | undefined
     const destinationIndexFor = async (sourcePubkey: string): Promise<number> => {
       const paired = pairedDestinationIndexes.get(sourcePubkey)
-      const restorable = (index: number) =>
-        index <= lastQbitRestoreIndex(fundedDestinationIndexes())
-      if (paired !== undefined && restorable(paired)) return paired
-      // The ledger learns of a payment only when Receive is opened on the
-      // destination. Without its live activity an index paid since would be
-      // taken for unpaid, so a failed read fails the pass.
-      if (!destinationActivityRead) {
-        for (const index of await this.readQbitUsedIndexes(destination.accounts, network)) {
-          occupiedDestinationIndexes.add(index)
-          paidDestinationIndexes.add(index)
-        }
-        destinationActivityRead = true
-        if (paired !== undefined && restorable(paired)) return paired
+      if (paired !== undefined && paired <= lastQbitRestoreIndex(fundedDestinationIndexes())) {
+        return paired
       }
+      // The ledger learns of a payment only when Receive is opened on the
+      // destination, so an index paid since would be taken for unpaid.
+      destinationActivity ??= this.readQbitUsedIndexes(destination.accounts, network).then(
+        indexes => {
+          for (const index of indexes) {
+            occupiedDestinationIndexes.add(index)
+            activeDestinationIndexes.add(index)
+          }
+        }
+      )
+      await destinationActivity
       // A plan made before the restore's reach was checked can have paired the
       // source with an index past it. Paying a second destination links the
       // two; paying that one again would hide the funds from every restore of
-      // the fresh seed. The pairing stays when no index within reach is left.
-      const next = nextDestinationIndex()
-      return paired !== undefined && !restorable(next) ? paired : next
+      // the fresh seed. The pairing stays when no lower index is left.
+      return Math.min(paired ?? Infinity, nextDestinationIndex())
     }
     let hasDeferredFunds = false
+    let destinationActivityError: unknown
     const deferredSources: QbitRecoveryDeferredSource[] = []
     for (const account of sourceKeyring.accounts) {
       if (!account.p2mr) continue
@@ -5724,13 +5727,6 @@ export class WalletController extends BaseController {
       }
       const confirmedUtxos = classifiedUtxos.confirmedSpendable
       if (confirmedUtxos.length === 0) continue
-      const destinationIndex = await destinationIndexFor(sourcePubkey)
-      const destinationAccount = await destinationRawKeyring.getQbitReceiveAccount(destinationIndex)
-      const destinationAddress = destinationAccount?.addresses?.[network]
-      const destinationPubkey = destinationAccount?.pubkey?.toLowerCase()
-      if (typeof destinationAddress !== 'string' || typeof destinationPubkey !== 'string') {
-        throw new Error('Fresh Qbit migration wallet has no destination account')
-      }
       const utxos = this.toQbitRecoveryUnspentOutputs(account, confirmedUtxos)
       const availableUtxos = await this.excludeGuardedQbitUtxos(
         utxoChain,
@@ -5739,19 +5735,37 @@ export class WalletController extends BaseController {
       )
       // One plan per batch: an account holding more outputs than one standard
       // transaction can spend is swept by several plans to the same destination.
+      // Every destination's script is as long as the anchor's, so the batches
+      // are known before the source needs a destination of its own.
       const batches = this.selectQbitRecoverySweepBatches(
         account,
         availableUtxos,
-        destinationAddress,
+        state.migration!.destinationAddress,
         resolvedFeeRate
       )
       if (batches.length === 0) {
         hasDeferredFunds ||= this.qbitRecoveryUtxosNeedMigration(
           account,
           utxos,
-          destinationAddress
+          state.migration!.destinationAddress
         )
         continue
+      }
+      let destinationIndex: number
+      try {
+        destinationIndex = await destinationIndexFor(sourcePubkey)
+      } catch (error) {
+        // Its choice would be a guess, so the source waits for a later pass.
+        // The ones that need no choice are planned as usual.
+        log.warn('[WalletController] Qbit migration could not read the new wallet', error)
+        destinationActivityError = error
+        continue
+      }
+      const destinationAccount = await destinationRawKeyring.getQbitReceiveAccount(destinationIndex)
+      const destinationAddress = destinationAccount?.addresses?.[network]
+      const destinationPubkey = destinationAccount?.pubkey?.toLowerCase()
+      if (typeof destinationAddress !== 'string' || typeof destinationPubkey !== 'string') {
+        throw new Error('Fresh Qbit migration wallet has no destination account')
       }
       for (const selectedUtxos of batches) {
         const toSignData = await this.createSendAllQbitPsbtForAccount(
@@ -5821,6 +5835,7 @@ export class WalletController extends BaseController {
     }
 
     if (newPlans.length === 0) {
+      if (destinationActivityError !== undefined) throw destinationActivityError
       const client = this.getQbitApiClient(this.getChainType())
       const hasPendingSpenders = (
         await Promise.all(
@@ -7593,6 +7608,8 @@ export class WalletController extends BaseController {
         if (nextIndex <= lastIndex) return
       }
       for (let ahead = 0; ahead < lookahead; ahead += DEFAULT_QBIT_RESTORE_GAP_LIMIT) {
+        // A lock detaches the keyring, and the next unlock waits for this look.
+        if (!keyringService.keyrings.includes(raw)) throw new Error('The wallet was locked')
         if (await this.hasQbitActivityFrom(raw, nextIndex + ahead, network)) return
       }
     } catch (error) {
