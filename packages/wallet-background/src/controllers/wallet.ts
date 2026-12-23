@@ -267,6 +267,7 @@ import {
   QbitWalletMempoolClient,
   qbitReadOutput,
   qbitTxSpendersFromOutspends,
+  readQbitAddressActivity,
   readQbitAddressUtxos,
   readQbitAddressUtxosRidingOut,
   type QbitAccountHistoryRevision,
@@ -5615,11 +5616,11 @@ export class WalletController extends BaseController {
     // receive intents deliberately stay out: they leave no on-chain trace for
     // a scan of the bare seed to extend past.
     const fundedDestinationIndexes = new Set<number>(receiveLedger?.usedIndexes ?? [])
-    // Indexes no other source is paid at, but which extend no reach: those
-    // with activity only the explorer shows, as an unconfirmed payment can
-    // still drop out, and those a dropped oversized plan had reserved, as its
-    // source may not pay them.
+    // Neither of these extends the reach. An index a dropped oversized plan had
+    // reserved is paid from no other source, but its own may not pay it. An
+    // unconfirmed payment can still drop out.
     const reservedDestinationIndexes = new Set<number>()
+    const unconfirmedDestinationIndexes = new Set<number>()
     for (const plan of keptPlans) {
       // Version-1 consolidated plans without a recorded index paid the anchor,
       // so their source is already publicly linked to destination index 0.
@@ -5651,7 +5652,7 @@ export class WalletController extends BaseController {
       // funded the following allocations anchor on it and proceed
       // contiguously. Prefer not to pay the address currently presented on
       // screen.
-      const reusable = [...occupiedDestinationIndexes]
+      const unpaid = [...occupiedDestinationIndexes]
         .filter(
           index => !fundedDestinationIndexes.has(index) && !reservedDestinationIndexes.has(index)
         )
@@ -5659,12 +5660,31 @@ export class WalletController extends BaseController {
       // With none within reach, as once all 100 indexes a restore scans are
       // funded, the sweep goes past them, to the lowest unpaid index, issued
       // or not, the nearest one to where Add Account looks after a restore.
-      const reachable = reusable.filter(index => index <= lastRestorable)
+      const reachable = unpaid.filter(index => index <= lastRestorable)
       const choices =
         reachable.length > 0
           ? reachable
-          : [...reusable, candidate].sort((left, right) => left - right)
-      return choices.find(index => index !== receiveLedger?.currentIndex) ?? choices[0]!
+          : [...unpaid, candidate].sort((left, right) => left - right)
+      // An index with an unconfirmed payment comes last, as a second one links
+      // the two, but still before any past the reach: if the payments within
+      // it dropped out, a restore would stop there.
+      const unused = choices.filter(index => !unconfirmedDestinationIndexes.has(index))
+      return unused.find(index => index !== receiveLedger?.currentIndex) ?? unused[0] ?? choices[0]!
+    }
+    const readDestinationActivity = async (): Promise<void> => {
+      const client = this.getQbitApiClient(this.getChainType())
+      const activities = await Promise.all(
+        destination.accounts.map(async ({ p2mr }) => ({
+          index: p2mr!.hkdf.index,
+          activity: await readQbitAddressActivity(client, p2mr!.addresses[network]),
+        }))
+      )
+      for (const { index, activity } of activities) {
+        if (activity === 'none') continue
+        occupiedDestinationIndexes.add(index)
+        if (activity === 'confirmed') fundedDestinationIndexes.add(index)
+        else unconfirmedDestinationIndexes.add(index)
+      }
     }
     let destinationActivity: Promise<void> | undefined
     const destinationIndexFor = async (sourcePubkey: string): Promise<number> => {
@@ -5681,14 +5701,7 @@ export class WalletController extends BaseController {
       if (keepsPaired()) return paired!
       // The ledger learns of a payment only when Receive is opened on the
       // destination, so an index paid since would be taken for unpaid.
-      destinationActivity ??= this.readQbitUsedIndexes(destination.accounts, network).then(
-        indexes => {
-          for (const index of indexes) {
-            occupiedDestinationIndexes.add(index)
-            reservedDestinationIndexes.add(index)
-          }
-        }
-      )
+      destinationActivity ??= readDestinationActivity()
       await destinationActivity
       return keepsPaired() ? paired! : nextDestinationIndex()
     }

@@ -180,13 +180,14 @@ bounded by discoverability: handed-out-but-unfunded intents leave no
 on-chain trace for a restore scan to extend past, so allocation only skips
 while the sweep's landing index stays within the reach of a standard restore,
 which starts at index 0 and stops at the first full gap in the funded set
-(recorded activity plus every planned sweep, all of which confirm before a
-migration completes; activity only the live read shows does not count, as an
-unconfirmed payment can still drop out), even when a funded index lies beyond
+(observed activity plus every planned sweep, all of which confirm before a
+migration completes; a payment the live read shows as unconfirmed does not
+count, as it can still drop out), even when a funded index lies beyond
 that gap. When a full gap of unfunded receive intents would push the sweep past
 that reach, the oldest such index is funded instead — reusing a presented address
 costs single-use hygiene once, while an undiscoverable sweep forfeits the funds
-in every later seed-only restore of the fresh seed. For the same reason a source
+in every later seed-only restore of the fresh seed. An index with an unconfirmed
+payment is funded only when no other one within reach is left. For the same reason a source
 paired with an index past that reach, by a plan older than this rule, gets a new
 index when it sweeps again: the second destination links two of the fresh
 wallet's addresses, but a restore finds the funds. It keeps the old index only

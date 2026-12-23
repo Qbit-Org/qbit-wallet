@@ -5660,9 +5660,15 @@ describe('WalletController qbit P2MR send path', () => {
     }))
     /**
      * The new wallet has `issued` accounts, all handed out by Receive. Its
-     * ledger has `recorded` as used, and the explorer shows `live`.
+     * ledger has `recorded` as used. The explorer shows `live`, of which only
+     * the ones in `unconfirmed` are not in a block yet.
      */
-    const holdDestination = async (issued: number, recorded: number[], live = recorded) => {
+    const holdDestination = async (
+      issued: number,
+      recorded: number[],
+      live = recorded,
+      unconfirmed: number[] = []
+    ) => {
       const indexes = Array.from({ length: issued }, (_, index) => index)
       const raw = fixture.destinationRawKeyring
       raw.activeIndexes.splice(0, raw.activeIndexes.length, ...indexes)
@@ -5680,12 +5686,16 @@ describe('WalletController qbit P2MR send path', () => {
         })
       )
       fixture.destinationKeyring.accounts = accounts
-      const unused = new Set(
-        accounts.filter((_, index) => !live.includes(index)).map(account => account.address)
-      )
-      getAddressStatsMock.mockImplementation(async address =>
-        unused.has(address) ? unusedAddressStats(address) : quietAddressStats(address)
-      )
+      getAddressStatsMock.mockImplementation(async address => {
+        const index = accounts.findIndex(account => account.address === address)
+        const stats = quietAddressStats(address)
+        if (index < 0) return stats
+        const { chain_stats: none, mempool_stats } = unusedAddressStats(address)
+        if (!live.includes(index)) return { address, chain_stats: none, mempool_stats }
+        return unconfirmed.includes(index)
+          ? { address, chain_stats: none, mempool_stats: stats.chain_stats }
+          : stats
+      })
     }
     /** A plan that paid the new wallet's `destinationIndex` from the first source. */
     const plannedBefore = async (destinationIndex: number, plan = {}) => {
@@ -5940,16 +5950,25 @@ describe('WalletController qbit P2MR send path', () => {
     expect(planned()[1]).toMatchObject({ sourceIndex: 0, destinationIndex: 100 })
   })
 
-  it('does not let a payment only the explorer shows carry a sweep further out', async () => {
+  const upTo = (count: number) => Array.from({ length: count }, (_, index) => index)
+
+  it.each([
+    // If the payment at index 19 drops out, a restore stops at index 20 and
+    // misses a sweep to the next new index, 25.
+    ['the oldest unpaid index while a payment is unconfirmed', 25, [0], [0, 19], [19], 1],
+    ['the next new index once that payment is confirmed', 25, [0], [0, 19], [], 25],
+    ['an index with no payment before one with an unconfirmed one', 25, [0], [0, 1, 2], [1, 2], 3],
+    // Within reach, but every one may drop out: a restore then stops at 19.
+    ['the oldest index when each has an unconfirmed payment', 20, [], upTo(20), upTo(20), 0],
+    ['the next new index when payments fill all within reach', 20, [], upTo(20), [], 20],
+  ])('pays %s', async (_case, issued, recorded, live, unconfirmed, expected) => {
     const { wallet, planned, holdDestination } = gapAllocationFixture('c7')
-    // If the payment at index 19 is unconfirmed and drops out, a restore stops
-    // at index 20 and misses a sweep to the next new index, 25.
-    await holdDestination(25, [0], [0, 19])
+    await holdDestination(issued, recorded, live, unconfirmed)
 
     await wallet.prepareQbitRecoveryMigration(2, 1)
 
     expect(planned()).toHaveLength(1)
-    expect(planned()[0]).toMatchObject({ sourceIndex: 0, destinationIndex: 1 })
+    expect(planned()[0]).toMatchObject({ sourceIndex: 0, destinationIndex: expected })
   })
 
   it.each([
@@ -5964,6 +5983,8 @@ describe('WalletController qbit P2MR send path', () => {
       [...Array.from({ length: 20 }, (_, index) => index), 46],
       20,
     ],
+    // The ledger alone shows index 46 past the reach.
+    ['keeps', 'that recent payments bring within reach', 47, [0, 46], [0, 20, 40, 46], 46],
     // Index 104 is lower, but no restore scans it either.
     [
       'keeps',
