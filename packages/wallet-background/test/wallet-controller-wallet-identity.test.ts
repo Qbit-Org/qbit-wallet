@@ -21,6 +21,7 @@ const keyrings = vi.hoisted(() => {
     type: string
     addressType: number
     accounts: string[]
+    activeIndexes: number[]
     getAccounts(): Promise<string[]>
   }
   const QBIT_HD = 'Qbit HD Key Tree'
@@ -35,6 +36,9 @@ const keyrings = vi.hoisted(() => {
     type,
     addressType,
     accounts,
+    get activeIndexes() {
+      return accounts.map((_account, index) => index)
+    },
     getAccounts: async () => accounts,
   })
   const nextId = () => (++ids).toString(16).padStart(2, '0').repeat(32)
