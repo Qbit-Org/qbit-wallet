@@ -5687,6 +5687,27 @@ describe('WalletController qbit P2MR send path', () => {
     })
   })
 
+  it.each([
+    // A restore stops at index 20 and never sees index 30, nor 46 after it.
+    ['a full gap lies below the last funded index', 46, [0, 30], 1],
+    // Every index a restore scans is funded: only a new one is left.
+    ['a restore can reach no unpaid index', 100, Array.from({ length: 100 }, (_, i) => i), 100],
+  ])('picks a destination when %s', async (_case, issued, usedIndexes, expected) => {
+    const { wallet, fixture, planned } = gapAllocationFixture('6a')
+    const issuedIndexes = Array.from({ length: issued }, (_, index) => index)
+    fixture.destinationRawKeyring.receiveIssuedIndexes.push(...issuedIndexes)
+    fixture.destinationRawKeyring.getQbitReceiveState.mockImplementation(() => ({
+      currentIndex: null,
+      issuedIndexes: [...issuedIndexes],
+      usedIndexes: [...usedIndexes],
+    }))
+
+    await wallet.prepareQbitRecoveryMigration(2, 1)
+
+    expect(planned()).toHaveLength(1)
+    expect(planned()[0]).toMatchObject({ sourceIndex: 0, destinationIndex: expected })
+  })
+
   it('never pays a destination index that already carries on-chain activity', async () => {
     const { wallet, fixture, planned } = gapAllocationFixture('69')
     // Index 0 saw a deposit without ever being issued (another copy of the
