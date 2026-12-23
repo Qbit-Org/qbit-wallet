@@ -14,6 +14,9 @@
   "add_account_activity_check_failed": {
     "message": "無法確認以助記詞還原時能否找到其他帳戶，因此未新增帳戶。請檢查連線後再試一次。"
   },
+  "add_account_funds_moved": {
+    "message": "此錢包接下來的 $1 個地址都未曾使用，因此未新增帳戶。若需要新帳戶，請在接收此錢包資金的新錢包中新增。"
+  },
   "add_account_limit_reached": {
     "message": "此錢包已達 $1 個帳戶，這是以助記詞還原時所能找到的上限。若需要更多帳戶，請新增另一個錢包。"
   },

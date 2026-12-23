@@ -174,11 +174,12 @@ destination's receive ledger already handed out or already carrying on-chain
 activity are skipped so a sweep never reuses a presented receive address. The
 skip is bounded by discoverability: handed-out-but-unfunded intents leave no
 on-chain trace for a restore scan to extend past, so allocation only skips
-while the sweep's landing index stays within the trailing gap a standard
-restore scans beyond the funded set (observed activity plus every planned
-sweep, all of which confirm before a migration completes). When a full gap of
-unfunded receive intents would push the sweep past that window, the oldest
-such index is funded instead — reusing a presented address costs single-use
+while the sweep's landing index stays within the reach of a standard restore,
+which starts at index 0 and stops at the first full gap in the funded set
+(observed activity plus every planned sweep, all of which confirm before a
+migration completes), even when a funded index lies beyond that gap. When a
+full gap of unfunded receive intents would push the sweep past that reach, the
+oldest such index is funded instead — reusing a presented address costs single-use
 hygiene once, while an undiscoverable sweep forfeits the funds in every later
 seed-only restore of the fresh seed. The destination indexes a sweep will pay
 are activated in the destination wallet up front, and their receive-ledger
