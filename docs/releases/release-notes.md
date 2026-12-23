@@ -81,6 +81,12 @@ repository.
   behave as before, as do the returns to the send form and to a send plan's
   screens after an unlock, apart from the change to Back above. The store
   ZIP grows by 12,177 bytes, to 1,701,984, all of it in the UI's script.
+- The build and test tooling's `vite` is held at 6.4.6, `parse5` at 8.1.1,
+  `probe-image-size` at 7.5.0 and `domutils` at 4.1.2, with `css-select` 7.0.0
+  and `htmlparser2` 12.0.0, for the advisories GHSA-p4f5-76q4-ffq7,
+  GHSA-wp8c-jm64-5g84, GHSA-gvwc-5hr5-44p8, GHSA-42h4-gpjh-8xhf and
+  GHSA-67qx-9g9r-35qr (#275). The packaged extension is byte-identical with
+  and without the change.
 
 ## 1.0.13
 
