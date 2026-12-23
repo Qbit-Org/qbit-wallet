@@ -14,7 +14,7 @@ import {
 } from '@qbit/wallet-state';
 
 import { RecentActivity } from '@/ui/pages/Main/WalletTabScreen/components/RecentActivity';
-import HistoryScreen from './index';
+import HistoryScreen, { type HistoryItem } from './index';
 
 const preview = vi.hoisted(() => ({ hidden: false, navigate: vi.fn() }));
 
@@ -68,7 +68,11 @@ vi.mock('@/ui/components/Pagination', () => ({
 }));
 
 vi.mock('@/ui/pages/Wallet/HistoryScreen/HistoryDetail', () => ({
-  HistoryDetail: ({ hidden }: { hidden: boolean }) => <div role="dialog">{hidden ? 'private' : 'details'}</div>
+  HistoryDetail: ({ hidden, detail, close }: { hidden: boolean; detail: HistoryItem; close: () => void }) => (
+    <div role="dialog" data-txid={detail.txid} data-confirmations={detail.confirmations} onClick={close}>
+      {hidden ? 'private' : 'details'}
+    </div>
+  )
 }));
 
 vi.mock('@/ui/utils', () => ({
@@ -186,6 +190,36 @@ describe('HistoryScreen lifecycle badges', () => {
     expect(view.container.innerHTML).not.toContain('12345');
     open();
     expect(screen.getByRole('dialog').textContent).toBe('private');
+  });
+
+  it('keeps the open transaction, up to date, once newer ones push it out of the rows or the list', () => {
+    const listed = (...list: ReturnType<typeof historyItem>[]) =>
+      vi.mocked(useHistory).mockReturnValue({ list, expired: false } as any);
+    const [a, b] = [historyItem({ txid: 'a' }), historyItem({ txid: 'b' })];
+    listed(a, b, historyItem({ txid: 'read' }));
+    const view = render(<RecentActivity />);
+    const shown = () => {
+      const { txid, confirmations } = screen.getByRole('dialog').dataset;
+      return [txid, confirmations];
+    };
+    fireEvent.click(screen.getAllByTestId('recent-activity-row')[2]);
+    expect(shown()).toEqual(['read', '0']);
+
+    listed(historyItem({ txid: 'new' }), a, b, historyItem({ txid: 'read', confirmations: 2 }));
+    view.rerender(<RecentActivity />);
+    expect(screen.getAllByTestId('recent-activity-row')).toHaveLength(3);
+    expect(shown()).toEqual(['read', '2']);
+
+    // No longer listed at all: as it was last listed.
+    listed(historyItem({ txid: 'new' }), a, b);
+    view.rerender(<RecentActivity />);
+    expect(shown()).toEqual(['read', '2']);
+
+    fireEvent.click(screen.getByRole('dialog'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    listed(historyItem({ txid: 'read', confirmations: 3 }));
+    view.rerender(<RecentActivity />);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it.each([

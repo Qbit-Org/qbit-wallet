@@ -95,13 +95,15 @@ function createBackground() {
   const heldVaultReads: Array<() => void> = [];
   // Restores the page starts, returned or failed when the test says.
   const restores: Restore[] = [];
+  const underWay: Array<Promise<unknown>> = [];
   const wallet = {
-    restoreQbitKeyringWithFloors: vi.fn(
-      () =>
-        new Promise((resolve, reject) => {
-          restores.push({ finish: resolve, fail: reject });
-        })
-    ),
+    restoreQbitKeyringWithFloors: vi.fn(() => {
+      const restore = new Promise((resolve, reject) => {
+        restores.push({ finish: resolve, fail: reject });
+      });
+      underWay.push(restore);
+      return restore;
+    }),
     hasVault: vi.fn(
       () =>
         new Promise<boolean>((resolve) => {
@@ -114,6 +116,11 @@ function createBackground() {
     ),
     isBooted: vi.fn(async () => true),
     boot: vi.fn(async () => undefined),
+    // Answered once a restore under way has ended, as the background does.
+    getOnboardingState: vi.fn(async () => {
+      await Promise.allSettled(underWay);
+      return state.vault ? 'saved' : state.unlocked ? 'active' : 'gone';
+    }),
     // The id of the wallet set up, which the page reads as it starts: none
     // before a wallet is saved.
     getWalletId: vi.fn(async (): Promise<string | null> => (state.vault ? 'wallet-1' : null)),
@@ -407,7 +414,7 @@ describe('the page a first wallet is restored in', () => {
     });
     fireEvent.click(continueButton);
     await screen.findByTestId('restore-scanning');
-    expect(background.restores).toHaveLength(1);
+    await waitFor(() => expect(background.restores).toHaveLength(1));
   }
 
   // A lock lands while the restore saves the wallet, and the read at the lock

@@ -334,6 +334,33 @@ describe('BalanceCard', () => {
     }
   });
 
+  it.each([
+    ['nothing could be loaded', failedEmpty, 'balance_load_error'],
+    ['the balance could not be updated', failedOverShown, 'balance_refresh_error'],
+    ['the outputs could not be read', failedOverTotal, 'balance_outputs_incomplete']
+  ])('shows the refresh control at once when it asks for a refresh: %s', (_name, status, message) => {
+    vi.mocked(useIsUnlocked).mockReturnValue(true);
+    const logic = renderCard(
+      { status, balanceErrorText: status === failedOverTotal ? undefined : message },
+      BalanceRefreshDelay
+    );
+    expect(screen.getByRole('alert').textContent).toBe(message);
+    // What each of the three says.
+    expect(en[message as keyof typeof en].message).toContain('Try refreshing the balance.');
+    fireEvent.click(screen.getByTestId('balance-refresh'));
+    expect(logic.refreshBalance).toHaveBeenCalledTimes(1);
+
+    // The delay stands once the failure is over.
+    vi.mocked(useBalanceCardLogic).mockReturnValue({
+      ...logic,
+      status: ready,
+      balanceErrorText: undefined,
+      outputsUnreadText: undefined
+    } as unknown as ReturnType<typeof useBalanceCardLogic>);
+    lastView.rerender(<BalanceCard {...props} />);
+    expect(screen.queryByTestId('balance-refresh')).toBeNull();
+  });
+
   it('labels the balance visibility toggle and the refresh control', () => {
     renderCard({ isBalanceHidden: false });
     expect(screen.getByTestId('tooltip:hide_balance').contains(screen.getByTestId('balance-visibility-toggle'))).toBe(

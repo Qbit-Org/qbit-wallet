@@ -93,11 +93,17 @@ export interface WalletProxy {
 /**
  * The controller calls a page sends without the id of the wallet it shows:
  * the questions by which it learns whether it is out of date, whether a
- * wallet is set up, its id, and whether the background has started, which it
- * must get answered even when it is. They read nothing of a wallet's data
- * and write nothing.
+ * wallet is set up, its id, what became of its first-run setup, which has an
+ * id too once its password is set, and whether the background has started,
+ * which it must get answered even when it is. They read nothing of a wallet's
+ * data and write nothing.
  */
-export const UNJUDGED_CONTROLLER_METHODS: readonly string[] = ['isBooted', 'getWalletId', 'getBackgroundStartupStatus'];
+export const UNJUDGED_CONTROLLER_METHODS: readonly string[] = [
+  'isBooted',
+  'getWalletId',
+  'getOnboardingState',
+  'getBackgroundStartupStatus'
+];
 
 /**
  * The reads a page that shows wallet content but holds no id still sends,

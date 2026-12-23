@@ -2483,6 +2483,27 @@ export class WalletController extends BaseController {
   isBooted = async () => keyringService.isBooted()
 
   /**
+   * What became of the first-run setup that the calling page began with boot:
+   * - 'active': its password still stands, for this page to finish with;
+   * - 'saved': a wallet is in the vault, this page's or another's;
+   * - 'gone': no wallet is saved, and this page has nothing to finish. The
+   *   port it began on dropped (onUiPortDisconnected), another page chose a
+   *   password since, the wallet locked, or the background started again.
+   * It answers once the discard a dropped port queued and the additions under
+   * way have ended: a wallet the page had sent before its port dropped may
+   * still be being saved, and only then is it known whether it was.
+   */
+  getOnboardingState = async (): Promise<'active' | 'saved' | 'gone'> => {
+    const port = this.callingUiPort
+    await this.chainStateChangeTail
+    await this.walletAdditionsSettled()
+    if (keyringService.hasVault()) return 'saved'
+    return port !== undefined && port === this.onboardingPort && this.isUnlocked()
+      ? 'active'
+      : 'gone'
+  }
+
+  /**
    * The identity of the wallet set up in this browser, by which a page that
    * missed a reset can tell, when it connects again, that the background now
    * holds another wallet. Null while nothing is booted: no wallet, or a
