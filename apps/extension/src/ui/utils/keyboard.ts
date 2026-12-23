@@ -65,3 +65,10 @@ export function keepTabInside(event: React.KeyboardEvent<HTMLElement>, container
     first.focus();
   }
 }
+
+/** Give a non-native click target keyboard activation without replaying a child's keystroke. */
+export function clickOnKey(event: React.KeyboardEvent<HTMLElement>) {
+  if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+  event.preventDefault();
+  if (!event.repeat) event.currentTarget.click();
+}

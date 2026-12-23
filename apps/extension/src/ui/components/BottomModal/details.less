@@ -1,0 +1,44 @@
+.wallet-detail-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--qbit-ink);
+  overflow-wrap: anywhere;
+  header,
+  dl > div,
+  dt {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  header {
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  h2 {
+    margin: 0;
+    font:
+      21px Inter-Bold,
+      sans-serif;
+    letter-spacing: -0.035em;
+  }
+  dl {
+    margin: 4px 0 0;
+  }
+  dl > div {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding: 13px 0;
+    border-bottom: 1px solid var(--qbit-line);
+  }
+  dd {
+    margin: 0 0 0 auto;
+    font:
+      14px Inter-Bold,
+      sans-serif;
+    small {
+      white-space: nowrap;
+      font-size: 12px;
+    }
+  }
+}

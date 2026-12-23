@@ -17,10 +17,14 @@ export function KeyboardDialog({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const previous = document.activeElement;
     const node = ref.current;
     if (node && !node.contains(document.activeElement)) {
       node.focus({ preventScroll: true });
     }
+    return () => {
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <div

@@ -23,7 +23,7 @@ function ChainItem(props: {
       style={Object.assign(
         {},
         {
-          borderRadius: 0,
+          borderRadius: 12,
           borderColor: colors.gold,
           borderWidth: selected ? 1 : 0
         },
@@ -76,7 +76,7 @@ function ChainGroup(props: {
         <Card
           style={{
             backgroundColor: colors.surface,
-            borderRadius: 0,
+            borderRadius: 12,
             borderColor: colors.gold,
             borderWidth: 0
           }}
@@ -165,7 +165,7 @@ export const ContactChainModal = ({
           {!hideAllNetworks && (
             <Card
               style={{
-                borderRadius: 0,
+                borderRadius: 12,
                 borderColor: colors.gold,
                 borderWidth: selectedChainType === null ? 1 : 0,
                 backgroundColor: colors.surface,

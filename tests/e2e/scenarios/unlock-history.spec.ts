@@ -123,6 +123,7 @@ test('G3 unlock history: Home’s lock button leaves one unlock entry, and the u
   const home = new WalletHomePage(page)
   await home.waitUntilReady()
   const settings = new SettingsPage(page)
+  await page.getByTestId('wallet-menu-button').click()
   await page.getByTestId('lock-wallet-button').click()
   await settings.waitForUnlock()
   // The unlock screen took Home's place. Soft, so that a failure also shows

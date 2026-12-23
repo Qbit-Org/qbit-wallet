@@ -30,6 +30,7 @@ vi.mock('./Account/UnlockScreen', () => ({ default: () => null }));
 vi.mock('./Approval/ApprovalScreen', () => ({ default: () => null }));
 vi.mock('./Approval/ConnectedSitesScreen', () => ({ default: () => null }));
 vi.mock('./Main/BoostScreen', () => ({ default: () => null }));
+vi.mock('./Main/BuyTabScreen', () => ({ default: () => null }));
 vi.mock('./Main/DiscoverTabScreen', () => ({ default: () => null }));
 vi.mock('./Main/MineTabScreen', () => ({ default: () => null }));
 vi.mock('./Main/SettingsTabScreen', () => ({ default: () => null }));

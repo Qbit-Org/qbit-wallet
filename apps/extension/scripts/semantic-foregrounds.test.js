@@ -93,6 +93,17 @@ test('semantic warning and danger foregrounds remain readable on both theme surf
 
     assert.ok(contrast(onAccent, accent) >= 4.5, `${theme}: ${onAccent} must meet 4.5:1 on ${accent}`);
 
+    assert.ok(contrast(onAccent, '#4cdd7b') >= 4.5);
+    for (const surface of surfaces.slice(0, 2)) {
+      for (const token of ['ink', 'accent-dark', 'value-up', 'muted-soft']) {
+        assert.ok(contrast(extractCustomProperty(block, 'qbit-' + token), surface) >= 4.5, theme + ' ' + token);
+      }
+      for (const token of ['control', 'switch-off']) {
+        assert.ok(contrast(extractCustomProperty(block, 'qbit-' + token), surface) >= 3, theme + ' ' + token);
+      }
+    }
+    assert.ok(contrast(extractCustomProperty(block, 'qbit-accent-dark'), surfaces[2]) >= 4.5);
+
     // The balance card swaps the accent for this fill when no balance loads.
     const neutralFill = extractCustomProperty(block, 'qbit-neutral-fill');
     const onNeutralFill = extractCustomProperty(block, 'qbit-on-neutral-fill');

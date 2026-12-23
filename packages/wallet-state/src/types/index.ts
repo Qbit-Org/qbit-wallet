@@ -1,1 +1,1 @@
-export type TabOption = 'home' | 'mine' | 'discover' | 'settings'
+export type TabOption = 'home' | 'buy' | 'mine' | 'discover' | 'settings'

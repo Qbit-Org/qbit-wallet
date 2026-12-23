@@ -74,6 +74,7 @@ export function Step1_Import(params: {
             return (
               <Row key={index}>
                 <Card
+                  role="presentation"
                   gap="zero"
                   style={
                     invalid
@@ -145,7 +146,7 @@ export function Step1_Import(params: {
         />
       ) : null}
 
-      <FooterButtonContainer>
+      <FooterButtonContainer compact>
         <Button
           disabled={disabled}
           text={t('continue')}

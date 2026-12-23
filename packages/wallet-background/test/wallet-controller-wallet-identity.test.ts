@@ -241,7 +241,7 @@ beforeEach(async () => {
 })
 
 describe('default wallet names', () => {
-  it('names every wallet a path adds "Wallet N", N counting the wallets once it is added', async () => {
+  it('names the first new wallet Main Wallet and numbers later wallets', async () => {
     await createWallet()
     await wallet.restoreQbitKeyringWithFloors(MNEMONIC, "m/87'/0'/0'/0", '', AddressType.P2MR)
     await wallet.createKeyringWithPublicKey(READONLY_PUBKEY, AddressType.P2WPKH)
@@ -262,7 +262,7 @@ describe('default wallet names', () => {
       KeyringType.QbitHdKeyring,
     ])
     expect(await namesAndColors()).toEqual([
-      { index: 0, alianName: 'Wallet 1', color: WALLET_COLOR_KEYS[0] },
+      { index: 0, alianName: 'Main Wallet', color: WALLET_COLOR_KEYS[0] },
       { index: 1, alianName: 'Wallet 2', color: WALLET_COLOR_KEYS[1] },
       { index: 2, alianName: 'Wallet 3', color: WALLET_COLOR_KEYS[2] },
       { index: 3, alianName: 'Wallet 4', color: WALLET_COLOR_KEYS[3] },
@@ -271,7 +271,7 @@ describe('default wallet names', () => {
     // Stored when each wallet was added, not on a later read.
     expect(stored()).toEqual({
       names: {
-        keyring_0: 'Wallet 1',
+        keyring_0: 'Main Wallet',
         keyring_1: 'Wallet 2',
         keyring_2: 'Wallet 3',
         keyring_3: 'Wallet 4',
@@ -362,11 +362,11 @@ describe('default wallet names', () => {
 
     // Each addition stored its own wallet's name and color.
     expect(stored()).toEqual({
-      names: { keyring_0: 'Wallet 1', keyring_1: 'Wallet 2' },
+      names: { keyring_0: 'Main Wallet', keyring_1: 'Wallet 2' },
       colors: { keyring_0: WALLET_COLOR_KEYS[0], keyring_1: WALLET_COLOR_KEYS[1] },
     })
     expect(await namesAndColors()).toEqual([
-      { index: 0, alianName: 'Wallet 1', color: WALLET_COLOR_KEYS[0] },
+      { index: 0, alianName: 'Main Wallet', color: WALLET_COLOR_KEYS[0] },
       { index: 1, alianName: 'Wallet 2', color: WALLET_COLOR_KEYS[1] },
     ])
   })
@@ -381,7 +381,7 @@ describe('default wallet names', () => {
     await createWallet()
 
     expect(await namesAndColors()).toEqual([
-      { index: 0, alianName: 'Wallet 1', color: WALLET_COLOR_KEYS[0] },
+      { index: 0, alianName: 'Main Wallet', color: WALLET_COLOR_KEYS[0] },
     ])
   })
 })
@@ -543,7 +543,7 @@ describe('renaming a wallet', () => {
     })
 
     expect((await namesAndColors()).map(keyring => keyring.alianName)).toEqual([
-      'Wallet 1',
+      'Main Wallet',
       'Travel',
     ])
   })
@@ -574,7 +574,7 @@ describe('renaming a wallet', () => {
 
     await wallet.removeKeyring(second)
     const afterRemoval = stored()
-    expect(afterRemoval.names).toEqual({ keyring_0: 'Wallet 1' })
+    expect(afterRemoval.names).toEqual({ keyring_0: 'Main Wallet' })
 
     await expect(wallet.setKeyringAlianName(second, 'Travel')).rejects.toThrow(
       'The selected wallet is no longer available'
@@ -812,7 +812,7 @@ describe('wallet colors', () => {
 
     await wallet.removeKeyring(second)
     expect(stored()).toEqual({
-      names: { keyring_0: 'Wallet 1' },
+      names: { keyring_0: 'Main Wallet' },
       colors: { keyring_0: WALLET_COLOR_KEYS[0] },
     })
 
@@ -854,7 +854,7 @@ describe('adding an account to a wallet that is not current', () => {
     expect(announced).toEqual([expect.objectContaining({ key: 'keyring_0#1', alianName: 'Spending' })])
     expect(await wallet.getCurrentKeyring()).toMatchObject({
       index: 0,
-      alianName: 'Wallet 1',
+      alianName: 'Main Wallet',
       color: WALLET_COLOR_KEYS[0],
     })
   })

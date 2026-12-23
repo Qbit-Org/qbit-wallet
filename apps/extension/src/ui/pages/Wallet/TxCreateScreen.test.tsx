@@ -25,6 +25,7 @@ vi.mock('@/ui/components', async () => {
     Card: View,
     Column: View,
     Content: View,
+    Footer: View,
     Header: View,
     Icon: View,
     Image: View,

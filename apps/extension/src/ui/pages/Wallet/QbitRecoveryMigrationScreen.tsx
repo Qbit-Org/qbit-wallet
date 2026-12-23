@@ -7,6 +7,7 @@ import { SigningProgress } from '@/ui/components/SigningProgress';
 import { colors } from '@/ui/theme/colors';
 import { spacing } from '@/ui/theme/spacing';
 import { copyToClipboard, shortAddress } from '@/ui/utils';
+import { useCopyAddress } from '@/ui/utils/useCopyAddress';
 import { Step1_Confirm } from '@/ui/pages/Account/createHDWalletComponents/Step1_Confirm';
 import { Step1_Create } from '@/ui/pages/Account/createHDWalletComponents/Step1_Create';
 import { ContextData, TabType, UpdateContextDataParams } from '@/ui/pages/Account/createHDWalletComponents/types';
@@ -32,7 +33,9 @@ import {
   formatQbitRecoveryErrorReport
 } from './qbitRecoveryErrorReport';
 
-type MigrationStage = 'loading' | 'seed' | 'review' | 'pending' | 'complete' | 'error';
+// `blocked`: the source cannot sign yet (its restore floor scan is pending),
+// so nothing starts; the screen says why and offers only Back.
+type MigrationStage = 'loading' | 'seed' | 'review' | 'pending' | 'complete' | 'error' | 'blocked';
 
 // Errors cross the background→UI port as plain { message, code?, data? }
 // objects, so the stable code is the only safe way to recognize a condition.
@@ -82,6 +85,12 @@ function isMigrationReviewInterruptedError(error: unknown): boolean {
 // between. The review was interrupted too.
 const REVIEW_INTERRUPTED = { code: ErrorCodes.QBIT_RECOVERY_REVIEW_INTERRUPTED };
 
+// The source wallet cannot sign yet: its restore floor scan is pending, and
+// the background refuses to start a migration whose plans could not sign.
+function isFloorsPendingError(error: unknown): boolean {
+  return !!error && typeof error === 'object' && (error as { code?: unknown }).code === 'PQC_FLOORS_PENDING';
+}
+
 function isMigrationDestinationUnavailableError(error: unknown): boolean {
   return (
     !!error &&
@@ -100,6 +109,7 @@ export default function QbitRecoveryMigrationScreen() {
   const navigate = useNavigate();
   const wallet = useWallet();
   const tools = useTools();
+  const copyAddress = useCopyAddress();
   const { t } = useI18n();
   const qbitUnit = useQbitUnit();
   const chainType = useChainType();
@@ -192,6 +202,22 @@ export default function QbitRecoveryMigrationScreen() {
     [wallet]
   );
 
+  // Whether the source wallet still waits for its restore floor scan, read
+  // fresh from the wallets the background lists. A failed read counts as
+  // not pending: the background refuses the start anyway.
+  const sourceFloorsPending = useCallback(async (): Promise<boolean> => {
+    try {
+      const keyrings = await wallet.getKeyrings();
+      const anchor = sourceAnchorPubkey?.toLowerCase();
+      const source = anchor
+        ? keyrings.find((keyring) => keyring.accounts[0]?.pubkey?.toLowerCase() === anchor)
+        : keyrings.find((keyring) => keyring.index === sourceKeyringIndex);
+      return source?.qbitFloorsPending === true;
+    } catch {
+      return false;
+    }
+  }, [sourceAnchorPubkey, sourceKeyringIndex, wallet]);
+
   const resumeMigration = useCallback(async () => {
     if (!Number.isSafeInteger(sourceKeyringIndex) || sourceKeyringIndex! < 0) {
       showError('source', new Error('Source wallet index is missing'), t('qbit_recovery_source_unavailable'));
@@ -224,12 +250,16 @@ export default function QbitRecoveryMigrationScreen() {
         setStage('pending');
       }
     } catch (error) {
+      // A migration under way whose gate re-armed (a network switch) resumes
+      // once the scan completes, so its resume button stays.
       showError(
         step,
         error,
         isProtectedAssetMigrationError(error)
           ? t('qbit_recovery_protected_assets_error')
-          : t('qbit_recovery_error_body')
+          : isFloorsPendingError(error)
+            ? t('qbit_recovery_floors_pending')
+            : t('qbit_recovery_error_body')
       );
     }
   }, [showError, sourceAnchorPubkey, sourceKeyringIndex, t, wallet]);
@@ -252,6 +282,12 @@ export default function QbitRecoveryMigrationScreen() {
         const current = await wallet.getQbitRecoveryState(sourceKeyringIndex, sourceAnchorPubkey);
         setRecoveryState(current);
         if (current.status === 'seed-only-restored') {
+          // Before any seed is shown: a phrase backed up now would be thrown
+          // away when the background refuses the start.
+          if (await sourceFloorsPending()) {
+            setStage('blocked');
+            return;
+          }
           if (current.migrationDestinationReusable) {
             // A prior network's migration already created the fresh
             // destination wallet; sweep to it instead of minting another
@@ -282,11 +318,16 @@ export default function QbitRecoveryMigrationScreen() {
           await resumeMigration();
         }
       } catch (error) {
+        if (isFloorsPendingError(error)) {
+          // Refused before anything was written: nothing to resume.
+          setStage('blocked');
+          return;
+        }
         showError(step, error, t('qbit_recovery_error_body'));
       }
     };
     void load();
-  }, [resumeMigration, showError, sourceAnchorPubkey, sourceKeyringIndex, t, wallet]);
+  }, [resumeMigration, showError, sourceAnchorPubkey, sourceFloorsPending, sourceKeyringIndex, t, wallet]);
 
   useEffect(() => {
     if (
@@ -310,8 +351,14 @@ export default function QbitRecoveryMigrationScreen() {
         });
         setContextData((previous) => ({ ...previous, mnemonics: '' }));
         await resumeMigration();
-      } catch {
+      } catch (createError) {
         setContextData((previous) => ({ ...previous, mnemonics: '' }));
+        if (isFloorsPendingError(createError)) {
+          // Refused before anything was written: the source stays restored,
+          // and there is nothing to resume.
+          setStage('blocked');
+          return;
+        }
         try {
           const current = await wallet.getQbitRecoveryState(sourceKeyringIndex!, sourceAnchorPubkey);
           if (current.status === 'migrating' || current.status === 'migrated') {
@@ -436,12 +483,6 @@ export default function QbitRecoveryMigrationScreen() {
         ))}
       </Column>
     ) : null;
-
-  const copyAddress = (address: string) => {
-    void copyToClipboard(address).then(() => {
-      tools.toastSuccess(t('copied'));
-    });
-  };
 
   let body;
   if (stage === 'seed') {
@@ -640,11 +681,7 @@ export default function QbitRecoveryMigrationScreen() {
                   <Icon
                     icon="copy"
                     color="textDim"
-                    onClick={() => {
-                      void copyToClipboard(destination.address).then(() => {
-                        tools.toastSuccess(t('copied'));
-                      });
-                    }}
+                    onClick={() => void copyAddress(destination.address)}
                     data-testid="qbit-recovery-copy-destination"
                   />
                 </Row>
@@ -654,6 +691,12 @@ export default function QbitRecoveryMigrationScreen() {
         </Card>
         <Text text={t('qbit_recovery_complete_archived_body')} color="textDim" />
         <Text text={t('qbit_recovery_complete_switch_wallet_hint')} color="textDim" />
+      </Column>
+    );
+  } else if (stage === 'blocked') {
+    body = (
+      <Column gap="lg" data-testid="qbit-recovery-floors-pending">
+        <Text text={t('qbit_recovery_floors_pending')} wrap />
       </Column>
     );
   } else if (stage === 'error') {

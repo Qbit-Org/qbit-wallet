@@ -113,6 +113,7 @@ function createBackground() {
         })
     ),
     isBooted: vi.fn(async () => true),
+    boot: vi.fn(async () => undefined),
     // The id of the wallet set up, which the page reads as it starts: none
     // before a wallet is saved.
     getWalletId: vi.fn(async (): Promise<string | null> => (state.vault ? 'wallet-1' : null)),
@@ -390,6 +391,10 @@ describe('the page a first wallet is restored in', () => {
     await loadPageAt('/welcome');
     await announce(BUS_METHODS.UNLOCKED);
     fireEvent.click(await screen.findByTestId('import-wallet-button'));
+    fireEvent.change(await screen.findByTestId('create-password-input'), { target: { value: 'Test-password42' } });
+    fireEvent.click(screen.getByTestId('create-password-continue-button'));
+    fireEvent.change(await screen.findByTestId('create-password-confirm-input'), { target: { value: 'Test-password42' } });
+    fireEvent.click(screen.getByTestId('create-password-continue-button'));
     fireEvent.paste(await screen.findByTestId('mnemonic-import-word-0'), {
       clipboardData: { getData: () => MNEMONIC }
     });
@@ -478,21 +483,23 @@ describe('the page a first wallet is restored in', () => {
     }
   );
 
-  it('goes to the unlock screen when the wallet locks after the report is shown', async () => {
+  it('goes to the unlock screen when the wallet locks after the report and the page after it', async () => {
     await startRestore();
     background.state.vault = true;
     await act(async () => {
       background.restores[0]!.finish(REPORT);
     });
     await screen.findByTestId('restore-report-page');
-    expect(screen.getByTestId('restore-report-warning-counters')).toBeTruthy();
+    // On to the page about restored wallets that follows the report.
+    fireEvent.click(screen.getByTestId('restore-report-continue'));
+    await screen.findByTestId('restore-about-page');
 
     await lock();
 
     await waitFor(() => expect(window.location.hash).toBe('#/account/unlock'));
     await screen.findByTestId('unlock-password-input');
-    // The report, and its notices, are not shown again.
+    // Neither the report nor the page after it is shown again.
     expect(screen.queryByTestId('restore-report-page')).toBeNull();
-    expect(screen.queryByTestId('restore-report-warning-counters')).toBeNull();
+    expect(screen.queryByTestId('restore-about-page')).toBeNull();
   });
 });

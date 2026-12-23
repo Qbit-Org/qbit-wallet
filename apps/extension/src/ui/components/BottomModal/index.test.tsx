@@ -98,15 +98,15 @@ describe('BottomModal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
-  it('spans the window unless given a width, and is centered at that width when given one', () => {
+  it('centers at the layout width or the supplied maximum', () => {
     const { unmount } = render(
       <BottomModal onClose={vi.fn()}>
         <CloseButton />
       </BottomModal>
     );
     expect(sheet().style.width).toBe('100%');
-    expect(sheet().style.maxWidth).toBe('');
-    expect(sheet().style.marginLeft).toBe('');
+    expect(sheet().style.maxWidth).toBe('600px');
+    expect(sheet().style.marginInline).toBe('auto');
     unmount();
 
     render(
@@ -116,8 +116,28 @@ describe('BottomModal', () => {
     );
     expect(sheet().style.width).toBe('100%');
     expect(sheet().style.maxWidth).toBe('560px');
-    expect([sheet().style.left, sheet().style.right]).toEqual(['0px', '0px']);
-    expect([sheet().style.marginLeft, sheet().style.marginRight]).toEqual(['auto', 'auto']);
+    expect(sheet().style.insetInline).toBe('0');
+    expect(sheet().style.marginInline).toBe('auto');
+  });
+
+  it('keeps focus inside a sheet, dismisses once on Escape and restores the opener', () => {
+    vi.useFakeTimers();
+    const onClose = vi.fn();
+    const trigger = render(<button>open</button>);
+    const opener = screen.getByText('open');
+    opener.focus();
+    const view = render(<BottomModal onClose={onClose}><CloseButton /></BottomModal>);
+    expect(document.activeElement).toBe(overlay());
+    const close = screen.getByTestId('close');
+    close.focus();
+    fireEvent.keyDown(close, { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
+    fireEvent.keyDown(close, { key: 'Escape' });
+    act(() => { vi.advanceTimersByTime(300); });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    view.unmount();
+    expect(document.activeElement).toBe(opener);
+    trigger.unmount();
   });
 
   it('calls nothing after it unmounted mid-close', () => {

@@ -29,18 +29,31 @@ const STORAGE_KEY = 'biometricUnlock'
 export class BiometricUnlockService {
   private storage: BiometricUnlockServiceConfig['storage'] = undefined as any
   private logger: any
+  private pendingRecord: BiometricUnlockRecord | null = null
+  private generation = 0
+  private recordWriteTail: Promise<void> = Promise.resolve()
 
   async init(config: BiometricUnlockServiceConfig): Promise<void> {
     this.storage = config.storage
     this.logger = config.logger
+    this.pendingRecord = null
+    this.generation += 1
 
     // Any password mutation makes a previously wrapped password stale. For
     // password changes the hook runs while the mutation still holds its
     // keyring mutex, so a queued biometric unlock can never race a change
     // against the old blob; boot/reset fire unmutexed and lean on the unlock
     // path's fail-safe (an undecryptable or unverifiable blob is discarded).
-    keyringService.setPasswordLifecycleHook(async () => {
-      await this.clearRecord()
+    keyringService.setPasswordLifecycleHook(async event => {
+      if (event === 'vaultCreated') {
+        const record = this.pendingRecord
+        const generation = this.generation
+        if (!record) return
+        await this.writeRecord(record, generation)
+        if (this.pendingRecord === record) this.pendingRecord = null
+      } else {
+        await this.clearRecord()
+      }
     })
   }
 
@@ -55,6 +68,7 @@ export class BiometricUnlockService {
    * also guarantees the record was wrapped for the current vault.
    */
   async saveRecord(record: BiometricUnlockRecord, password: string): Promise<void> {
+    const generation = this.generation
     const isValidPassword = await keyringService.verifyPassword(password)
     if (!isValidPassword) {
       throw new Error('biometric enrollment requires a valid wallet password')
@@ -62,7 +76,16 @@ export class BiometricUnlockService {
     if (!this.isWellFormed(record)) {
       throw new Error('malformed biometric unlock record')
     }
-    await this.storage.set(STORAGE_KEY, record)
+    if (generation !== this.generation) {
+      throw new Error('wallet password changed during biometric enrollment')
+    }
+    if (!keyringService.hasVault()) {
+      // Touch ID setup precedes seed confirmation. Keep its wrapped password
+      // only in memory until the first vault has been durably committed.
+      this.pendingRecord = structuredClone(record)
+    } else {
+      await this.writeRecord(record, generation)
+    }
 
     // Close the verify→write race against a concurrent password change: the
     // change's lifecycle hook clears this key inside the keyring mutex, so
@@ -70,6 +93,9 @@ export class BiometricUnlockService {
     // after the new password committed — in which case this re-verify sees
     // the new verifier, fails, and discards the stale record.
     const stillValid = await keyringService.verifyPassword(password).catch(() => false)
+    if (generation !== this.generation) {
+      throw new Error('wallet password changed during biometric enrollment')
+    }
     if (!stillValid) {
       await this.clearRecord()
       throw new Error('wallet password changed during biometric enrollment')
@@ -82,11 +108,25 @@ export class BiometricUnlockService {
   }
 
   async clearRecord(): Promise<void> {
-    await this.storage.set(STORAGE_KEY, null)
+    this.generation += 1
+    this.pendingRecord = null
+    await this.writeRecord(null, this.generation)
+  }
+
+  private writeRecord(record: BiometricUnlockRecord | null, generation: number): Promise<void> {
+    // A late save must neither resurrect an invalidated password nor erase
+    // an enrollment made by the replacement onboarding session.
+    const write = this.recordWriteTail.then(async () => {
+      if (generation === this.generation) await this.storage.set(STORAGE_KEY, record)
+    })
+    this.recordWriteTail = write.catch(() => undefined)
+    return write
   }
 
   private async readRecord(): Promise<BiometricUnlockRecord | null> {
     try {
+      if (this.pendingRecord) return structuredClone(this.pendingRecord)
+      if (!keyringService.hasVault()) return null
       const value = await this.storage.get(STORAGE_KEY)
       if (!this.isWellFormed(value)) {
         return null

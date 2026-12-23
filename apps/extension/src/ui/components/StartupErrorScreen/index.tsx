@@ -107,7 +107,7 @@ export function StartupErrorScreen({
             <Button
               preset="primary"
               text={t('startup_error_retry')}
-              style={{ width: '280px', height: '48px', flexShrink: 0 }}
+              style={{ width: 'min(280px, 100%)', height: '48px', flexShrink: 0 }}
               onClick={() => (onRetry ? onRetry() : browserRuntimeReload())}
             />
             {onRetry ? null : <Text preset="sub" text={t('startup_error_retry_hint')} color="textDim" textCenter />}

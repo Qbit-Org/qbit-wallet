@@ -159,7 +159,7 @@ export function Tooltip({
     fontSize: '14px',
     lineHeight: '20px',
     fontFamily: 'Inter-Regular',
-    borderRadius: 0,
+    borderRadius: 13,
     padding: '12px 16px',
     boxShadow: '0px 12px 20px 0px rgba(0, 0, 0, 0.25)',
     boxSizing: 'border-box',
@@ -177,6 +177,9 @@ export function Tooltip({
     <>
       <div
         ref={triggerRef}
+        onFocus={handleMouseEnter}
+        onBlur={handleMouseLeave}
+        onKeyDown={(event) => { if (event.key === 'Escape') setVisible(false); }}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         style={{ display: 'inline-block' }}
@@ -184,12 +187,12 @@ export function Tooltip({
         {children}
       </div>
       {visible && !destroyTooltipOnHide && (
-        <div ref={tooltipRef} style={defaultTooltipStyle}>
+        <div role="tooltip" ref={tooltipRef} style={defaultTooltipStyle}>
           {title}
         </div>
       )}
       {visible && destroyTooltipOnHide && (
-        <div ref={tooltipRef} style={defaultTooltipStyle}>
+        <div role="tooltip" ref={tooltipRef} style={defaultTooltipStyle}>
           {title}
         </div>
       )}

@@ -67,8 +67,6 @@ vi.mock('@/ui/components/Input', async () => {
   };
 });
 
-vi.mock('@/ui/components/Logo', () => ({ Logo: () => null }));
-
 vi.mock('@/ui/components/Text', () => ({ Text: () => null }));
 
 vi.mock('@/ui/web', () => ({ getUiType: vi.fn() }));

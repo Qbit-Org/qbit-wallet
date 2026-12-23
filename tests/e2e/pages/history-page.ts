@@ -11,7 +11,7 @@ export class HistoryPage extends ExtensionPageObject {
 
   async waitUntilReady(): Promise<void> {
     await this.waitForHashRoute('/wallet/history')
-    await expect(this.page.getByText('History', { exact: true })).toBeVisible()
+    await expect(this.page.getByText('Activity', { exact: true })).toBeVisible()
   }
 
   transaction(txid: string): Locator {

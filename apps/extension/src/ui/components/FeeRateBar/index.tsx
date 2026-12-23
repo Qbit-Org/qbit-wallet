@@ -1,5 +1,6 @@
 import { CSSProperties, ReactNode } from 'react';
 
+import { clickOnKey } from '@/ui/utils/keyboard';
 import { colors } from '@/ui/theme/colors';
 import { useFeeRateBarLogic, useI18n } from '@qbit/wallet-state';
 
@@ -19,7 +20,6 @@ export function FeeRateBar({
     setFeeOptionIndex,
     isSpecialLocale,
     isCustomOption,
-    fontSize,
     feeRateInputVal,
     adjustFeeRateInput,
     minFeeRate,
@@ -41,7 +41,7 @@ export function FeeRateBar({
         {headerRight}
       </Row>
 
-      <Row justifyCenter>
+      <div className="fee-options" data-long-labels={isSpecialLocale}>
         {feeOptions.map((v) => {
           const index = v.index;
           let selected = index === feeOptionIndex;
@@ -52,6 +52,11 @@ export function FeeRateBar({
           return (
             <div
               key={v.title}
+              role="button"
+              aria-pressed={selected}
+              aria-disabled={readonly}
+              tabIndex={readonly ? -1 : 0}
+              onKeyDown={readonly ? undefined : clickOnKey}
               onClick={() => {
                 if (readonly) {
                   return;
@@ -64,19 +69,20 @@ export function FeeRateBar({
               style={Object.assign(
                 {},
                 {
-                  border: `1px solid ${colors.border}`,
+                  border: '1px solid var(--qbit-control)',
                   backgroundColor: colors.surface,
-                  height: 75,
-                  width: 75,
+                  minHeight: 68,
+                  flex: 1,
+                  minWidth: 0,
                   textAlign: 'center',
                   padding: 4,
-                  borderRadius: 0,
+                  borderRadius: 13,
                   display: 'flex',
                   flexDirection: 'column',
                   justifyContent: 'center',
                   cursor: 'pointer'
                 } as CSSProperties,
-                selected ? { border: `1px solid ${colors.accent}`, backgroundColor: colors.accentWash } : {}
+                selected ? { border: `1px solid ${colors.accentDark}`, backgroundColor: colors.accentWash } : {}
               )}
               data-selected={selected}
               data-testid={`fee-rate-option-${index}`}
@@ -86,13 +92,13 @@ export function FeeRateBar({
                 textCenter
                 style={{
                   color: selected ? colors.accentDark : colors.text,
-                  fontSize: isSpecialLocale ? (isCustomOption(v) ? '7px' : '12px') : '14px'
+                  fontSize: 12
                 }}
               />
               {!isCustomOption(v) && (
                 <Text
                   text={`${v.feeRate} bits/vB`}
-                  size={fontSize as any}
+                  size="xs"
                   textCenter
                   style={{ color: selected ? colors.accentDark : colors.text }}
                 />
@@ -100,7 +106,7 @@ export function FeeRateBar({
               {!isCustomOption(v) && (
                 <Text
                   text={`${v.desc}`}
-                  size={fontSize as any}
+                  size="xs"
                   textCenter
                   style={{ color: selected ? colors.accentDark : colors.textDim }}
                 />
@@ -108,7 +114,7 @@ export function FeeRateBar({
             </div>
           );
         })}
-      </Row>
+      </div>
 
       {feeEstimateUnavailable ? (
         <Text
