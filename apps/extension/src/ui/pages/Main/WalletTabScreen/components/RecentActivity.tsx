@@ -1,10 +1,11 @@
 import { ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { HistoryItem, toHistoryGroups } from '@/ui/pages/Wallet/HistoryScreen';
 import { ActivityIcon } from '@/ui/pages/Wallet/HistoryScreen/ActivityIcon';
 import { HistoryDetail } from '@/ui/pages/Wallet/HistoryScreen/HistoryDetail';
 import { isMixedFundingTransaction } from '@/ui/pages/Wallet/HistoryScreen/historyOwnership';
+import { TxHistoryItem } from '@qbit/wallet-shared';
 import {
   useAppSelector,
   useAccountAddress,
@@ -68,9 +69,9 @@ export function RecentActivity() {
   const history = useHistory();
   const retry = useHistoryAutoRefresh();
   const hidden = useAppSelector((state) => state.ui.isBalanceHidden);
-  const rows = history.expired
-    ? []
-    : toHistoryGroups(history.list.slice(0, 3), address, t('date_unavailable')).flatMap((group) => group.historyItems);
+  const toItems = (list: TxHistoryItem[]) =>
+    toHistoryGroups(list, address, t('date_unavailable')).flatMap((group) => group.historyItems);
+  const rows = history.expired ? [] : toItems(history.list.slice(0, 3));
   const message = history.error
     ? rows.length
       ? 'history_stale'
@@ -103,6 +104,8 @@ export function RecentActivity() {
       <ActivityRows
         key={JSON.stringify([keyring.key, chain.enum, scope, address, hidden])}
         rows={rows}
+        list={history.list}
+        toItems={toItems}
         hidden={hidden}
       />
     </section>
@@ -110,15 +113,31 @@ export function RecentActivity() {
 }
 
 // A selection belongs only to the currently visible account, network and privacy mode.
-function ActivityRows({ rows, hidden }: { rows: HistoryItem[]; hidden: boolean }) {
-  const [txid, setTxid] = useState<string>();
-  const detail = rows.find((row) => row.txid === txid);
+function ActivityRows({
+  rows,
+  list,
+  toItems,
+  hidden
+}: {
+  rows: HistoryItem[];
+  list: TxHistoryItem[];
+  toItems: (list: TxHistoryItem[]) => HistoryItem[];
+  hidden: boolean;
+}) {
+  // The open transaction as the history last listed it. It stays open once
+  // newer ones push it out of the rows, or a refresh out of the list.
+  const [opened, setOpened] = useState<TxHistoryItem>();
+  const listed = opened && list.find((item) => item.txid === opened.txid);
+  useEffect(() => {
+    if (listed) setOpened(listed);
+  }, [listed]);
+  const [detail] = opened ? toItems([listed ?? opened]) : [];
   return (
     <>
       {rows.map((item) => (
-        <ActivityRow key={item.txid} item={item} hidden={hidden} onOpen={() => setTxid(item.txid)} />
+        <ActivityRow key={item.txid} item={item} hidden={hidden} onOpen={() => setOpened(item.transaction)} />
       ))}
-      {detail && <HistoryDetail detail={detail} hidden={hidden} close={() => setTxid(undefined)} />}
+      {detail && <HistoryDetail detail={detail} hidden={hidden} close={() => setOpened(undefined)} />}
     </>
   );
 }
