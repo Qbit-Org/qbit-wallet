@@ -175,7 +175,7 @@ activity are skipped so a sweep never reuses a presented receive address. The
 ledger learns of activity only when Receive is opened on the destination, so
 before a pass allocates an index it also reads the activity of the
 destination's accounts live. When that read fails, a source that needs a new
-index is not planned, while one that keeps its own is. The skip is
+index is reported as not moved yet, while one that keeps its own is planned. The skip is
 bounded by discoverability: handed-out-but-unfunded intents leave no
 on-chain trace for a restore scan to extend past, so allocation only skips
 while the sweep's landing index stays within the reach of a standard restore,

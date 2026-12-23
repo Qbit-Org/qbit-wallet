@@ -5838,8 +5838,9 @@ describe('WalletController qbit P2MR send path', () => {
   })
 
   it('plans no sweep when the activity of the new wallet cannot be read', async () => {
-    const { wallet, fixture, planned, holdDestination } = gapAllocationFixture('c2')
+    const { wallet, fixture, sourceAccounts, planned, holdDestination } = gapAllocationFixture('c2')
     await holdDestination(46, [0, 30])
+    vi.spyOn(wallet, 'getQbitRecoveryState').mockResolvedValue({ status: 'migrating' } as any)
     const read = getAddressStatsMock.getMockImplementation()!
     const unreadable = fixture.destinationKeyring.accounts[1]!.address
     getAddressStatsMock.mockImplementation(async address => {
@@ -5847,9 +5848,15 @@ describe('WalletController qbit P2MR send path', () => {
       return read(address)
     })
 
-    await expect(wallet.prepareQbitRecoveryMigration(2, 1)).rejects.toThrow('offline')
+    // The review screen names the account, whose funds stay where they are.
+    await expect(wallet.prepareQbitRecoveryMigration(2, 1)).resolves.toEqual({
+      state: { status: 'migrating' },
+      toSignDatas: [],
+      deferredSources: [{ address: sourceAccounts[0]!.address, reason: 'destination_unread' }],
+    })
 
     expect(planned()).toEqual([])
+    expect(keyringService.markQbitRecoveryMigrated).not.toHaveBeenCalled()
     expect(
       keyringService.replaceQbitRecoveryMigrationPlansWithDestinationReservations
     ).not.toHaveBeenCalled()
@@ -5864,16 +5871,20 @@ describe('WalletController qbit P2MR send path', () => {
   })
 
   it('plans the sources that need no choice when that activity cannot be read', async () => {
-    const { wallet, planned, holdDestination, plannedBefore } = gapAllocationFixture('c5', 3)
+    const { wallet, sourceAccounts, planned, holdDestination, plannedBefore } =
+      gapAllocationFixture('c5', 3)
     await holdDestination(46, [0, 30])
     await plannedBefore(0)
     const read = getAddressStatsMock.getMockImplementation()!
     getAddressStatsMock.mockRejectedValue(new Error('offline'))
 
-    await wallet.prepareQbitRecoveryMigration(2, 1)
+    const { deferredSources } = await wallet.prepareQbitRecoveryMigration(2, 1)
 
     // The first source keeps its destination. The others wait for the next
     // pass, and ask the explorer only once in this one.
+    expect(deferredSources).toEqual(
+      sourceAccounts.slice(1).map(({ address }) => ({ address, reason: 'destination_unread' }))
+    )
     expect(planned().map((plan: any) => [plan.sourceIndex, plan.destinationIndex])).toEqual([
       [0, 0],
       [0, 0],
@@ -5882,7 +5893,8 @@ describe('WalletController qbit P2MR send path', () => {
 
     planned()[1].status = 'confirmed'
     getAddressStatsMock.mockImplementation(read)
-    await wallet.prepareQbitRecoveryMigration(2, 1)
+    const next = await wallet.prepareQbitRecoveryMigration(2, 1)
+    expect(next.deferredSources).toEqual([])
     expect(
       planned()
         .slice(2)
@@ -5911,6 +5923,21 @@ describe('WalletController qbit P2MR send path', () => {
       state: { status: 'migrating' },
       toSignDatas: [],
     })
+  })
+
+  it('reads no activity of the new wallet for a source whose address it cannot change', async () => {
+    const { wallet, planned, holdDestination, plannedBefore } = gapAllocationFixture('c8')
+    // All 100 indexes a restore scans are funded, so none is better than 100.
+    await holdDestination(
+      101,
+      Array.from({ length: 101 }, (_, index) => index)
+    )
+    await plannedBefore(100)
+    getAddressStatsMock.mockRejectedValue(new Error('offline'))
+
+    await wallet.prepareQbitRecoveryMigration(2, 1)
+
+    expect(planned()[1]).toMatchObject({ sourceIndex: 0, destinationIndex: 100 })
   })
 
   it('does not let a payment only the explorer shows carry a sweep further out', async () => {
@@ -5984,20 +6011,51 @@ describe('WalletController qbit P2MR send path', () => {
     }
   )
 
+  /** An unsigned plan over the standard size, from before sweeps were batched. */
+  const oversizedPlanOf = (source: ReturnType<typeof p2mrAccount>) => ({
+    status: 'prepared',
+    signedPsbtHex: undefined,
+    txid: undefined,
+    psbtHex: psbtHexWithDataOutputs(
+      source,
+      [],
+      Array.from({ length: 107 }, (_, index) => (index + 1).toString(16).padStart(64, '0'))
+    ),
+  })
+
+  it.each([
+    // Nothing pays index 15 in this pass, and maybe never. Counted as funded,
+    // it would let a sweep go to index 20, and a restore stops at 19.
+    ['counts as funded', 20, [], 0],
+    // Index 15 is the lowest unpaid one.
+    ['pays from another account', 36, Array.from({ length: 15 }, (_, index) => index), 16],
+  ])(
+    '%s no index whose oversized plan is not replaced yet',
+    async (_case, issued, recorded, expected) => {
+      const { wallet, sourceAccounts, planned, holdDestination, plannedBefore } =
+        gapAllocationFixture('ca', 2)
+      await holdDestination(issued, recorded)
+      await plannedBefore(15, oversizedPlanOf(sourceAccounts[0]!))
+      // A recent payment spends the first source's output.
+      vi.mocked(qbitSendGuardService.getReservedOutpointKeys).mockImplementation(
+        async (_chain, address) =>
+          new Set(address === sourceAccounts[0]!.address ? [`${'01'.repeat(32)}:0`] : [])
+      )
+
+      await wallet.prepareQbitRecoveryMigration(2, 1)
+
+      expect(planned().map((plan: any) => [plan.sourceIndex, plan.destinationIndex])).toEqual([
+        [0, 15],
+        [1, expected],
+      ])
+    }
+  )
+
   it('does not count an index a dropped oversized plan had reserved past the reach as funded', async () => {
     const { wallet, sourceAccounts, planned, holdDestination, plannedBefore } =
-      gapAllocationFixture('c4', 12)
+      gapAllocationFixture('c9', 12)
     await holdDestination(51, [0, 30])
-    await plannedBefore(46, {
-      status: 'prepared',
-      signedPsbtHex: undefined,
-      txid: undefined,
-      psbtHex: psbtHexWithDataOutputs(
-        sourceAccounts[0]!,
-        [],
-        Array.from({ length: 107 }, (_, index) => (index + 1).toString(16).padStart(64, '0'))
-      ),
-    })
+    await plannedBefore(46, oversizedPlanOf(sourceAccounts[0]!))
 
     await wallet.prepareQbitRecoveryMigration(2, 1)
 

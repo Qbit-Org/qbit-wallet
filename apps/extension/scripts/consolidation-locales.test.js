@@ -21,7 +21,8 @@ const KEYS = {
   utxo_limit_exceeded_send: [],
   utxo_limit_exceeded_balance: [],
   qbit_recovery_deferred_history_too_large: ['$1'],
-  qbit_recovery_deferred_history_incomplete: []
+  qbit_recovery_deferred_history_incomplete: [],
+  qbit_recovery_deferred_destination_unread: []
 };
 
 const placeholders = (message) => (message.match(/\$\d+/g) || []).sort();

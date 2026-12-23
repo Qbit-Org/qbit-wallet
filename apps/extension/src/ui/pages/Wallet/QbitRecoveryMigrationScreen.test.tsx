@@ -677,7 +677,8 @@ describe('QbitRecoveryMigrationScreen', () => {
       toSignDatas: [],
       deferredSources: [
         { address: 'qbrt1zminerpayout', reason: 'history_too_large', maxTransactions: 10_000 },
-        { address: 'qbrt1zbusypayout', reason: 'history_incomplete' }
+        { address: 'qbrt1zbusypayout', reason: 'history_incomplete' },
+        { address: 'qbrt1zwaitingpayout', reason: 'destination_unread' }
       ]
     });
 
@@ -689,6 +690,7 @@ describe('QbitRecoveryMigrationScreen', () => {
     // Each source keeps its own reason.
     expect(notice.textContent).toContain(`qbit_recovery_deferred_history_too_large:${(10_000).toLocaleString()}`);
     expect(notice.textContent?.match(/qbit_recovery_deferred_history_/g)).toHaveLength(2);
+    expect(notice.textContent).toContain('qbrt1zwaitingpayoutqbit_recovery_deferred_destination_unread');
   });
 
   it('reviews a source swept in several batches as one account mapping', async () => {

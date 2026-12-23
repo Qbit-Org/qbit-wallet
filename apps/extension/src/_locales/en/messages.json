@@ -1706,6 +1706,9 @@
   "qbit_recovery_deferred_history_too_large": {
     "message": "The explorer does not list this account's outputs, and the account has more than $1 transactions, too many for the wallet to read its outputs from its history, so its funds have not been moved. Consolidating does not change that. They can be moved here once the explorer's operator raises its limit and the explorer lists the outputs again."
   },
+  "qbit_recovery_deferred_destination_unread": {
+    "message": "The wallet could not check which addresses of the new wallet have already been used, so this account's funds have not been moved yet. Choose Check status and resume later to try again."
+  },
   "qbit_recovery_deferred_history_incomplete": {
     "message": "The explorer does not list this account's outputs, and the wallet could not read its whole history from the explorer to find them, so its funds have not been moved yet. This can clear once its pending transactions change, for example when one confirms. Choose Check status and resume later to try again."
   },

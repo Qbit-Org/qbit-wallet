@@ -92,6 +92,15 @@ export type QbitRecoveryDeferredSource =
        */
       reason: 'history_incomplete'
     }
+  | {
+      address: string
+      /**
+       * It needs an address in the new wallet, and the activity of that
+       * wallet's accounts, which tells the unpaid ones apart, could not be
+       * read. A later pass reads it again.
+       */
+      reason: 'destination_unread'
+    }
 
 /**
  * One way removing a wallet would touch an active recovery migration.

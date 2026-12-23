@@ -33,8 +33,8 @@ repository.
 - Moving funds no longer picks an account of the new wallet that has been
   paid since Receive was last opened there (#283). Paying it again would
   link the two payments. When the new wallet's activity cannot be read, only
-  accounts that already have an address there are moved. The others follow
-  once those movements have confirmed.
+  accounts that already have an address there are moved. The others are
+  listed under "Not moved yet", and a later try moves them.
 - An account that receives more funds after an earlier movement goes to the
   same address of the new wallet as before, unless a restore of the new
   wallet would not find that address (#283). It then goes to one that a

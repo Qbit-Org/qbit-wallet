@@ -473,7 +473,9 @@ export default function QbitRecoveryMigrationScreen() {
                 text={
                   source.reason === 'history_too_large'
                     ? t('qbit_recovery_deferred_history_too_large', source.maxTransactions.toLocaleString())
-                    : t('qbit_recovery_deferred_history_incomplete')
+                    : source.reason === 'destination_unread'
+                      ? t('qbit_recovery_deferred_destination_unread')
+                      : t('qbit_recovery_deferred_history_incomplete')
                 }
                 color="textDim"
                 wrap
