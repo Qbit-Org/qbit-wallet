@@ -5795,6 +5795,33 @@ describe('WalletController qbit P2MR send path', () => {
     expect(planned()[0]).toMatchObject({ sourceIndex: 0, destinationIndex: expected })
   })
 
+  it.each([
+    // Add Account looks from index 100 on after a restore.
+    ['the oldest unpaid index', 100, null, 100],
+    ['the next one while the oldest is on screen', 100, 100, 101],
+    // Within reach even the one on screen comes before any past it.
+    ['the last index within reach', 99, 99, 99],
+  ])(
+    'pays %s when %i of the 100 indexes a restore scans are funded',
+    async (_case, funded, currentIndex, expected) => {
+      const { wallet, fixture, planned, holdDestination } = gapAllocationFixture('c0')
+      await holdDestination(
+        120,
+        Array.from({ length: funded }, (_, index) => index)
+      )
+      const ledger = fixture.destinationRawKeyring.getQbitReceiveState()
+      fixture.destinationRawKeyring.getQbitReceiveState.mockReturnValue({
+        ...ledger,
+        currentIndex,
+      } as any)
+
+      await wallet.prepareQbitRecoveryMigration(2, 1)
+
+      expect(planned()).toHaveLength(1)
+      expect(planned()[0]).toMatchObject({ sourceIndex: 0, destinationIndex: expected })
+    }
+  )
+
   it('passes over a destination address paid since Receive last recorded its activity', async () => {
     const { wallet, planned, holdDestination } = gapAllocationFixture('c1')
     // Index 1, the oldest one the ledger has as unpaid, was paid meanwhile.

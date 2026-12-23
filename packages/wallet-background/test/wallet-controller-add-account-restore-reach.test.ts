@@ -137,7 +137,13 @@ beforeEach(async () => {
     chain_stats: counts(used.has(address) ? 1 : 0),
     mempool_stats: counts(0),
   }))
-  vi.spyOn(wallet as any, 'getQbitApiClient').mockReturnValue({ getAddressStats })
+  vi.spyOn(wallet as any, 'getQbitApiClient').mockReturnValue({
+    getAddressStats,
+    // For the floor scan of a restored wallet, whose addresses spent nothing.
+    getTipHash: async () => 'ab'.repeat(32),
+    getAddressHistory: async () => ({ confirmed: [], mempool: [] }),
+    getAddressMempoolTxs: async () => [],
+  })
   vi.stubGlobal(
     'fetch',
     vi.fn(async () => {
@@ -408,6 +414,37 @@ describe('Add Account on a restored wallet', () => {
     }
   )
 
+  // The lock is stored before the account is added, and only a scan lifts it.
+  it.each([
+    ['unlocks signing again', async () => {}, false],
+    [
+      'keeps signing locked while the scan fails',
+      async () => {
+        getAddressStats.mockRejectedValue(new Error('offline'))
+      },
+      true,
+    ],
+  ])('%s when an account cannot be stored', async (_case, prepare, locked) => {
+    const keyring = await createRestoredWallet(5)
+    const write = storage.set.bind(storage)
+    vi.spyOn(storage, 'set').mockImplementation(async (key, value) => {
+      // The write that adds the account, not the ones of the lock and the scan.
+      if (raw().activeIndexes.length > 5) throw new Error('disk full')
+      await write(key, value)
+    })
+    await prepare()
+
+    await expect(wallet.deriveNewAccountFromMnemonic(keyring)).rejects.toThrow('disk full')
+
+    expect(keyringService.rearmQbitRestoreFloorsForKeyring).toHaveBeenCalledTimes(1)
+    expect(raw().activeIndexes).toHaveLength(5)
+    expect(raw().pqcFloorsPending).toBe(locked)
+    // What a restart would read is the same.
+    const [stored] = JSON.parse(storage.values.get('keyringState').vault).data
+    expect(stored.data.pqcFloorsPending === true).toBe(locked)
+    expect(stored.data.activeIndexes).toHaveLength(5)
+  })
+
   it('names no account while the signature scan is pending, as Receive offers none', async () => {
     const keyring = await createRestoredWallet(20)
     raw().pqcFloorsPending = true
@@ -415,7 +452,7 @@ describe('Add Account on a restored wallet', () => {
     await expectRefused(keyring, 'add_account_receive_unavailable')
 
     // The pending scan does not keep an account within reach from being added.
-    markUsed(keyring, 0)
+    await recordUsed(keyring, 0)
     await wallet.deriveNewAccountFromMnemonic(keyring)
     expect(raw().activeIndexes).toHaveLength(21)
   })

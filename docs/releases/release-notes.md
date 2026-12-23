@@ -23,6 +23,10 @@ repository.
 - Add Account also counts the activity the wallet has recorded when the
   explorer leaves it out (#282). Before, it could then refuse an account
   that a restore finds, or name one that was already used.
+- When Add Account fails on a wallet restored from its seed phrase, the
+  wallet runs its signature scan at once, so it can sign again (#282).
+  Before, signing stayed locked until the next unlock or network switch, or
+  until Add Account succeeded.
 
 ### Moving funds to a new wallet
 
@@ -34,6 +38,9 @@ repository.
   same address of the new wallet as before, unless a restore of the new
   wallet would not find that address (#282). It then goes to one that a
   restore finds. Movements already planned keep their address.
+- Once a migration has paid all 100 addresses that a restore finds, it goes
+  on with the oldest unpaid address after them (#282). Before, it could skip
+  addresses that Receive had already shown and pay one further out.
 
 ## 1.0.14
 

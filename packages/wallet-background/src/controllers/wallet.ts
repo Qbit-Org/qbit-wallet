@@ -5650,12 +5650,15 @@ export class WalletController extends BaseController {
       // contiguously. Prefer not to pay the address currently presented on
       // screen.
       const reusable = [...occupiedDestinationIndexes]
-        .filter(index => !funded.has(index) && index <= lastRestorable)
+        .filter(index => !funded.has(index))
         .sort((left, right) => left - right)
-      const preferred = reusable.find(index => index !== receiveLedger?.currentIndex)
-      // None is left only once all 100 indexes a restore scans are funded: the
-      // sweep then goes past them, as there is no other unpaid index.
-      return preferred ?? reusable[0] ?? candidate
+      // None is within reach only once all 100 indexes a restore scans are
+      // funded: the sweep then goes past them, to the oldest unpaid index, the
+      // nearest one to where Add Account looks after a restore.
+      const reachable = reusable.filter(index => index <= lastRestorable)
+      const choices = reachable.length > 0 ? reachable : reusable
+      const preferred = choices.find(index => index !== receiveLedger?.currentIndex)
+      return preferred ?? choices[0] ?? candidate
     }
     let destinationActivityRead = false
     const destinationIndexFor = async (sourcePubkey: string): Promise<number> => {
@@ -7684,10 +7687,23 @@ export class WalletController extends BaseController {
     // until the floor scan below reconstructs and persists its real floor.
     const rearmRestoredFloors =
       resolved.type === KeyringType.QbitHdKeyring && _keyring.pqcRestoredFromMnemonic === true
-    if (rearmRestoredFloors) {
-      await keyringService.rearmQbitRestoreFloorsForKeyring(resolved.accounts[0]!.address)
+    try {
+      if (rearmRestoredFloors) {
+        await keyringService.rearmQbitRestoreFloorsForKeyring(resolved.accounts[0]!.address)
+      }
+      await keyringService.addNewAccount(_keyring)
+    } catch (error) {
+      // No account was added, but signing is locked by now. Only a completed
+      // floor scan unlocks it, so try one here, not at the next unlock.
+      if (rearmRestoredFloors) {
+        try {
+          await this.performQbitRestoreFloorScan()
+        } catch (scanError) {
+          log.warn('qbit floor scan failed after a failed derive; signing stays locked', scanError)
+        }
+      }
+      throw error
     }
-    await keyringService.addNewAccount(_keyring)
 
     const displayedKeyring = await keyringService.displayForKeyring(
       _keyring,
