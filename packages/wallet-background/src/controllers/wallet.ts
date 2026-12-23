@@ -309,6 +309,7 @@ import {
 } from '../utils/qbit-explorer-spend-check'
 import {
   QBIT_RECEIVE_GAP_LIMIT,
+  lastQbitRestoreIndex,
   planQbitReceiveIntent,
   type QbitReceiveGapPlan,
 } from '../utils/qbit-receive'
@@ -6277,6 +6278,27 @@ export class WalletController extends BaseController {
     }).then(() => result!)
   }
 
+  /** The derivation indexes of a Qbit wallet's accounts that have activity, read live. */
+  private readQbitUsedIndexes = async (
+    accounts: Account[],
+    network: QbitReceiveNetworkName
+  ): Promise<number[]> => {
+    const [activeGroup] = await this.findActiveAddressGroups([
+      {
+        type: AddressType.P2MR,
+        address_arr: accounts.map(account => account.p2mr?.addresses[network] || ''),
+        pubkey_arr: accounts.map(account => account.pubkey),
+      },
+    ])
+    const activeAddresses = new Set(activeGroup?.address_arr || [])
+    return accounts
+      .filter(account => {
+        const address = account.p2mr?.addresses[network]
+        return Boolean(address && activeAddresses.has(address))
+      })
+      .map(account => account.p2mr!.hkdf.index)
+  }
+
   private loadQbitReceiveContext = async (
     refreshActivity: boolean,
     previousActivityStatus: QbitReceiveState['activityStatus'] = 'cached'
@@ -6305,16 +6327,9 @@ export class WalletController extends BaseController {
     )) as QbitReceiveIntentLedger
     let activityStatus = previousActivityStatus
     if (refreshActivity) {
-      let activeAddresses: Set<string> | undefined
+      let observedUsedIndexes: number[] | undefined
       try {
-        const [activeGroup] = await this.findActiveAddressGroups([
-          {
-            type: AddressType.P2MR,
-            address_arr: keyring.accounts.map(account => account.p2mr?.addresses[network] || ''),
-            pubkey_arr: keyring.accounts.map(account => account.pubkey),
-          },
-        ])
-        activeAddresses = new Set(activeGroup?.address_arr || [])
+        observedUsedIndexes = await this.readQbitUsedIndexes(keyring.accounts, network)
         activityStatus = 'live'
       } catch (error) {
         log.warn('[WalletController] Qbit receive activity refresh failed; using vault cache', error)
@@ -6323,13 +6338,7 @@ export class WalletController extends BaseController {
       if (this.getChainType() !== chainType) {
         throw new Error('Qbit network changed while preparing the receive screen')
       }
-      if (activeAddresses) {
-        const observedUsedIndexes = keyring.accounts
-          .filter(account => {
-            const address = account.p2mr?.addresses[network]
-            return Boolean(address && activeAddresses!.has(address))
-          })
-          .map(account => account.p2mr!.hkdf.index)
+      if (observedUsedIndexes) {
         const newlyObserved = observedUsedIndexes.filter(
           index => !ledger.usedIndexes.includes(index)
         )
@@ -7469,12 +7478,61 @@ export class WalletController extends BaseController {
     }
   }
 
+  /**
+   * Refuse Add Account on a Qbit wallet when the account it would add lies past
+   * the last index a restore from the seed phrase reaches on the active
+   * network: a restore would not find funds sent to it, and Receive would not
+   * show its address. Runs inside the queued derivation, so no network switch
+   * or other derivation comes between this check and the new account.
+   */
+  private assertNextQbitAccountRestorable = async (
+    keyring: WalletKeyring,
+    activeIndexes: readonly number[]
+  ): Promise<void> => {
+    // The index the keyring's addAccounts activates: the lowest inactive one.
+    let nextIndex = 0
+    while (activeIndexes.includes(nextIndex)) nextIndex += 1
+    if (nextIndex >= DEFAULT_QBIT_RESTORE_MAX_INDEXES) {
+      throw new Error(t('add_account_limit_reached', [`${DEFAULT_QBIT_RESTORE_MAX_INDEXES}`]))
+    }
+    // Within reach even of a wallet with no activity at all.
+    if (nextIndex <= lastQbitRestoreIndex([])) return
+
+    const network = chainTypeToQbitNetworkName(this.getChainType())
+    const ledger = (await keyringService.getQbitReceiveState(
+      keyring.accounts[0]!.pubkey,
+      network
+    )) as QbitReceiveIntentLedger
+    if (nextIndex <= lastQbitRestoreIndex(ledger.usedIndexes)) return
+
+    let usedIndexes: number[]
+    try {
+      usedIndexes = await this.readQbitUsedIndexes(keyring.accounts, network)
+    } catch (error) {
+      log.warn('[WalletController] Add Account could not read account activity', error)
+      throw new Error(t('add_account_activity_check_failed'))
+    }
+    const lastIndex = lastQbitRestoreIndex(usedIndexes)
+    if (nextIndex <= lastIndex) return
+    // Every index below the next one has an account, so the last one within
+    // reach has too. It is unused, or the reach would go past it, and
+    // receiving there extends the reach the furthest.
+    const receiver = keyring.accounts.find(account => account.p2mr?.hkdf.index === lastIndex)
+    throw new Error(t('add_account_receive_first', [receiver?.alianName ?? '']))
+  }
+
   private performDeriveNewAccountFromMnemonic = async (
     keyring: WalletKeyring,
     alianName?: string
   ): Promise<DeriveAccountResult> => {
     const resolved = this.resolveQueuedWalletKeyring(await this.getKeyrings(), keyring)
     const _keyring = keyringService.keyrings[resolved.index]!
+    // Before the re-arm below, which locks signing until a floor scan
+    // completes: a refused Add Account changes nothing.
+    if (resolved.type === KeyringType.QbitHdKeyring) {
+      const { activeIndexes } = _keyring as Keyring & { activeIndexes: number[] }
+      await this.assertNextQbitAccountRestorable(resolved, activeIndexes)
+    }
     // A mnemonic-restored Qbit keyring seeds a manually derived account with a
     // zero counter floor even though its address may carry spent history.
     // Sign-lock the keyring before activation so the new account cannot sign

@@ -57,6 +57,7 @@ const mnemonic = 'finish oppose decorate face calm tragic certain desk hour urge
 function pendingQbitKeyring(pubkey: string, pending = true) {
   return {
     type: KeyringType.QbitHdKeyring,
+    activeIndexes: [0],
     pqcFloorsPending: pending,
     getAccounts: vi.fn(async () => [pubkey]),
   }
