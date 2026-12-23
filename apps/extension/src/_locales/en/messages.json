@@ -14,6 +14,9 @@
   "add_account_activity_check_failed": {
     "message": "Couldn't check whether a restore from your seed phrase would find another account, so none was added. Check your connection and try again."
   },
+  "add_account_funds_moved": {
+    "message": "This wallet's funds are moving, or have moved, to a new wallet. Add accounts to the new wallet instead."
+  },
   "add_account_limit_reached": {
     "message": "This wallet has reached $1 accounts, the most a restore from your seed phrase can find. To get more accounts, add another wallet."
   },

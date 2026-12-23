@@ -75,10 +75,17 @@ repository.
   account is refused. The message names the account to receive funds in
   first, after which more accounts can be added. The first 20 accounts can
   still be added offline.
-- Receive uses the same limit for an address it has not shown before
-  (#154). Before, with 46 accounts of which only the first and the 31st
-  were used, it could offer the 46th's address, although a restore stops at
-  the 21st.
+- Add Account still reaches older funds that a restore stopped before
+  (#279). Past the limit it also looks at the next 20 addresses, and adds
+  the account when one of them has activity.
+- Receive uses the same limit for an address with no activity (#154): past
+  it, the address is neither offered nor listed. Before, with 46 accounts
+  of which only the first and the 31st were used, it could offer the
+  46th's address, although a restore stops at the 21st.
+- Moving funds to a new wallet uses the same limit for the addresses it
+  pays in that wallet. Before, it could pay one that a restore of the new
+  wallet would not find, if the wallet had handed out 20 or more addresses
+  in a row that never received funds.
 
 ### Repository and release
 

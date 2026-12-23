@@ -494,6 +494,15 @@ type QbitReceiveIntentLedger = {
   usedIndexes: number[]
 }
 
+/** What a Qbit HD keyring derives its accounts from, and the indexes it has accounts at. */
+type QbitSeedKeyring = Keyring & {
+  mnemonic?: string
+  xpriv?: string
+  passphrase?: string
+  hdPath: string
+  activeIndexes: number[]
+}
+
 const QBIT_RECEIVE_ACCOUNT_CHANGED = 'Qbit account changed while preparing the receive screen'
 
 type QbitReceiveControllerContext = {
@@ -5621,31 +5630,24 @@ export class WalletController extends BaseController {
     const nextDestinationIndex = (): number => {
       let candidate = 0
       while (occupiedDestinationIndexes.has(candidate)) candidate += 1
-      let previousFunded = -1
-      for (const funded of fundedDestinationIndexes) {
-        if (funded < candidate && funded > previousFunded) previousFunded = funded
-      }
-      if (candidate <= previousFunded + QBIT_RECEIVE_GAP_LIMIT) return candidate
-      // Every index between the last funded predecessor and the candidate is
-      // issued but unfunded, so a sweep at the candidate would sit past the
-      // trailing gap a standard restore of the fresh seed scans. Fund the
+      const lastRestorable = lastQbitRestoreIndex(fundedDestinationIndexes)
+      if (candidate <= lastRestorable) return candidate
+      // A full gap of issued but unfunded indexes lies below the candidate, so
+      // a restore of the fresh seed would stop before a sweep there. Fund the
       // oldest such index instead: reusing a handed-out receive address costs
       // single-use hygiene once, an undiscoverable sweep forfeits the funds
       // in every later restore. The lowest unfunded index always sits within
-      // the window (everything below it is funded), and once it is funded the
-      // following allocations anchor on it and proceed contiguously. Prefer
-      // not to pay the address currently presented on screen.
+      // the restore's reach (everything below it is funded), and once it is
+      // funded the following allocations anchor on it and proceed
+      // contiguously. Prefer not to pay the address currently presented on
+      // screen.
       const reusable = [...occupiedDestinationIndexes]
-        .filter(index => !fundedDestinationIndexes.has(index))
+        .filter(index => !fundedDestinationIndexes.has(index) && index <= lastRestorable)
         .sort((left, right) => left - right)
       const preferred = reusable.find(index => index !== receiveLedger?.currentIndex)
-      const fallback = preferred ?? reusable[0]
-      if (fallback === undefined) {
-        // Unreachable: a candidate past the funded window implies unfunded
-        // occupied indexes exist below it.
-        throw new Error('Qbit migration destination allocation is unavailable')
-      }
-      return fallback
+      // None is left only once all 100 indexes a restore scans are funded: the
+      // sweep then goes past them, as there is no other unpaid index.
+      return preferred ?? reusable[0] ?? candidate
     }
     let hasDeferredFunds = false
     const deferredSources: QbitRecoveryDeferredSource[] = []
@@ -6456,9 +6458,9 @@ export class WalletController extends BaseController {
    * Receive state with the address at `shownIndex` as current: the selected
    * account's unless a caller passes another index. A used address stays
    * current and is marked used. An exhausted address cannot authorize
-   * spending what it receives, a never-issued one past the restore gap would
-   * not be found by a standard restore, so neither is current. A recovery
-   * migration records the addresses it pays as issued; until the sweep's
+   * spending what it receives, and an unused one past the reach of a restore,
+   * issued or not, would not be found by it, so neither is current, nor is
+   * the latter listed. A recovery migration records the addresses it pays as issued; until the sweep's
    * activity shows, such an address is reserved for it and is not listed at
    * all.
    */
@@ -6472,11 +6474,13 @@ export class WalletController extends BaseController {
     const shouldHideAddresses = context.floorsPending || context.activityStatus !== 'live'
     const reservedForSweep = (address: QbitReceiveAddressState) =>
       !address.used && context.sweepIndexes.has(address.index)
+    const restorable = (address: QbitReceiveAddressState) =>
+      address.used || address.index <= gapPlan.lastDiscoverableIndex
     const offerable =
       shown !== undefined &&
       shown.signatureCounter.state !== 'exhausted' &&
       !reservedForSweep(shown) &&
-      (shown.used || issuedIndexes.has(shown.index) || shown.index <= gapPlan.lastDiscoverableIndex)
+      restorable(shown)
     const current = !shouldHideAddresses && offerable ? shown : null
     const previous = shouldHideAddresses
       ? []
@@ -6485,7 +6489,8 @@ export class WalletController extends BaseController {
             address =>
               (issuedIndexes.has(address.index) || address.used) &&
               address.index !== current?.index &&
-              !reservedForSweep(address)
+              !reservedForSweep(address) &&
+              restorable(address)
           )
           .sort((left, right) => right.index - left.index)
 
@@ -7503,19 +7508,19 @@ export class WalletController extends BaseController {
    * Refuse Add Account on a Qbit wallet when the account it would add lies past
    * the last index a restore from the seed phrase reaches on the active
    * network: a restore would not find funds sent to it, and Receive would not
-   * show its address. Runs inside the queued derivation, so no network switch
-   * or other derivation comes between this check and the new account.
+   * show its address. One of the next addresses having activity allows it all
+   * the same: a restore that stopped at a gap left those funds behind, and
+   * adding accounts is how the user gets to them. Runs inside the queued
+   * derivation, so no network switch or other derivation comes between this
+   * check and the new account.
    */
   private assertNextQbitAccountRestorable = async (
     keyring: WalletKeyring,
-    activeIndexes: readonly number[]
+    raw: QbitSeedKeyring
   ): Promise<void> => {
     // The index the keyring's addAccounts activates: the lowest inactive one.
     let nextIndex = 0
-    while (activeIndexes.includes(nextIndex)) nextIndex += 1
-    if (nextIndex >= DEFAULT_QBIT_RESTORE_MAX_INDEXES) {
-      throw new Error(t('add_account_limit_reached', [`${DEFAULT_QBIT_RESTORE_MAX_INDEXES}`]))
-    }
+    while (raw.activeIndexes.includes(nextIndex)) nextIndex += 1
     // Within reach even of a wallet with no activity at all.
     if (nextIndex <= lastQbitRestoreIndex([])) return
 
@@ -7526,20 +7531,65 @@ export class WalletController extends BaseController {
     )) as QbitReceiveIntentLedger
     if (nextIndex <= lastQbitRestoreIndex(ledger.usedIndexes)) return
 
-    let usedIndexes: number[]
+    let lastIndex = DEFAULT_QBIT_RESTORE_MAX_INDEXES - 1
     try {
-      usedIndexes = await this.readQbitUsedIndexes(keyring.accounts, network)
+      if (nextIndex <= lastIndex) {
+        lastIndex = lastQbitRestoreIndex(await this.readQbitUsedIndexes(keyring.accounts, network))
+        if (nextIndex <= lastIndex) return
+      }
+      if (await this.hasQbitActivityFrom(raw, nextIndex, network)) return
     } catch (error) {
       log.warn('[WalletController] Add Account could not read account activity', error)
       throw new Error(t('add_account_activity_check_failed'))
     }
-    const lastIndex = lastQbitRestoreIndex(usedIndexes)
-    if (nextIndex <= lastIndex) return
+    // Neither text below suits a wallet whose funds go to a new one: what it
+    // receives can only be moved on by the migration.
+    const recoveryStatus = raw.effectiveQbitRecoveryStatus?.(network)
+    if (recoveryStatus === 'migrating' || recoveryStatus === 'migrated') {
+      throw new Error(t('add_account_funds_moved'))
+    }
+    if (nextIndex >= DEFAULT_QBIT_RESTORE_MAX_INDEXES) {
+      throw new Error(t('add_account_limit_reached', [`${DEFAULT_QBIT_RESTORE_MAX_INDEXES}`]))
+    }
     // Every index below the next one has an account, so the last one within
     // reach has too. It is unused, or the reach would go past it, and
     // receiving there extends the reach the furthest.
     const receiver = keyring.accounts.find(account => account.p2mr?.hkdf.index === lastIndex)
     throw new Error(t('add_account_receive_first', [receiver?.alianName ?? '']))
+  }
+
+  /**
+   * Whether a Qbit wallet's address at `firstIndex`, or at one of the indexes
+   * after it up to a restore's gap, has activity, read live. They are derived
+   * on a temporary keyring: the wallet's own would keep them, and resolve
+   * addresses it has no account for.
+   */
+  private hasQbitActivityFrom = async (
+    raw: QbitSeedKeyring,
+    firstIndex: number,
+    network: QbitReceiveNetworkName
+  ): Promise<boolean> => {
+    const tmpKeyring = keyringService.createTmpKeyring(KeyringType.QbitHdKeyring, {
+      ...(raw.mnemonic
+        ? { mnemonic: raw.mnemonic, passphrase: raw.passphrase }
+        : { xpriv: raw.xpriv }),
+      activeIndexes: Array.from(
+        { length: DEFAULT_QBIT_RESTORE_GAP_LIMIT },
+        (_value, offset) => firstIndex + offset
+      ),
+      hdPath: raw.hdPath,
+    }) as Keyring & {
+      getQbitAccounts(): Promise<{ pubkey: string; addresses: Record<string, string> }[]>
+    }
+    const accounts = await tmpKeyring.getQbitAccounts()
+    const [activeGroup] = await this.findActiveAddressGroups([
+      {
+        type: AddressType.P2MR,
+        address_arr: accounts.map(account => account.addresses[network]!),
+        pubkey_arr: accounts.map(account => account.pubkey),
+      },
+    ])
+    return Boolean(activeGroup?.address_arr.length)
   }
 
   private performDeriveNewAccountFromMnemonic = async (
@@ -7551,8 +7601,7 @@ export class WalletController extends BaseController {
     // Before the re-arm below, which locks signing until a floor scan
     // completes: a refused Add Account changes nothing.
     if (resolved.type === KeyringType.QbitHdKeyring) {
-      const { activeIndexes } = _keyring as Keyring & { activeIndexes: number[] }
-      await this.assertNextQbitAccountRestorable(resolved, activeIndexes)
+      await this.assertNextQbitAccountRestorable(resolved, _keyring as QbitSeedKeyring)
     }
     // A mnemonic-restored Qbit keyring seeds a manually derived account with a
     // zero counter floor even though its address may carry spent history.
