@@ -2823,7 +2823,7 @@
     "message": "La configuración se interrumpió antes de guardar tu billetera. Vuelve a crear la contraseña para empezar de nuevo. Esto ocurre tras 10 minutos, si la página se recarga o pierde la conexión con la extensión, o si la configuración se inicia en otra ventana."
   },
   "setup_interrupted_phrase": {
-    "message": "Si anotaste una frase semilla durante la configuración, deséchala. Recibirás una nueva."
+    "message": "Si anotaste la frase semilla que mostró esta ventana durante la configuración, deséchala. Recibirás una nueva."
   },
   "confirm_wallet_details": {
     "message": "Confirma los datos de tu billetera"
