@@ -118,6 +118,12 @@ export interface WalletController {
    */
   boot(password: string): Promise<void>
   isBooted(): Promise<boolean>
+  /**
+   * What became of the first-run setup this page began with `boot`: it can
+   * go on ('active'), a wallet is saved ('saved'), or no wallet is and its
+   * password is gone ('gone').
+   */
+  getOnboardingState(): Promise<'active' | 'saved' | 'gone'>
 
   /** The pending approval with the id that settles it, or undefined. */
   getApproval(): Promise<PendingApproval | undefined>

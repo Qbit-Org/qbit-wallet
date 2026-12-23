@@ -143,7 +143,8 @@ function BalancePanel({
           <span aria-live="polite" data-testid="balance-live" style={VISUALLY_HIDDEN}>
             {liveText ?? ''}
           </span>
-          {showRefresh && (
+          {/* A failure asks for a refresh, so it shows the control at once. */}
+          {(showRefresh || failing) && (
             <Tooltip title={statusText ?? t('refresh_balance')} overlayStyle={{ fontSize: fontSizes.xs }}>
               <BalanceRefreshControl
                 busy={status.busy}

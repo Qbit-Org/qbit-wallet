@@ -214,6 +214,19 @@ describe('Step1_Create mnemonic generation lifecycle', () => {
     expect(updateContextData).not.toHaveBeenCalled();
   });
 
+  it('says why no phrase could be made, instead of a blank one, and makes one on a retry', async () => {
+    // As the wallet proxy rejects it: a plain object.
+    generatePreMnemonic.mockRejectedValueOnce({ message: 'encryption failed' }).mockResolvedValueOnce(WORDS_24);
+    render(<StatefulStep1 initialContext={createContext(WordsType.WORDS_24, '')} />);
+
+    expect((await screen.findByTestId('mnemonic-error')).textContent).toContain('encryption failed');
+    expect((screen.getByTestId('mnemonic-continue-button') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('mnemonic-retry-button'));
+
+    await screen.findByTestId('mnemonic-word-23');
+    expect(screen.queryByTestId('mnemonic-error')).toBeNull();
+  });
+
   it('disables acknowledgement and continuation until the initial phrase is ready', async () => {
     const pending = deferred<string>();
     generatePreMnemonic.mockReturnValue(pending.promise);

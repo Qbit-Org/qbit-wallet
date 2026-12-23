@@ -6,6 +6,8 @@ import { FooterButtonContainer } from '@/ui/components/FooterButtonContainer';
 import { ContextData, TabType, UpdateContextDataParams } from '@/ui/pages/Account/createHDWalletComponents/types';
 import { SetupConfirmation } from './SetupConfirmation';
 import { fontSizes } from '@/ui/theme/font';
+import { walletErrorMessage } from '@/ui/utils';
+import { firstRunSetupStays } from '@/ui/utils/firstRunSetupCheck';
 import { WordsType } from '@qbit/wallet-shared';
 import { useI18n, useWallet } from '@qbit/wallet-state';
 import './Step1_Create.less';
@@ -22,6 +24,9 @@ export function Step1_Create({
   const [checked, setChecked] = useState(false);
   const [pendingWordsType, setPendingWordsType] = useState<WordsType | null>(null);
   const [confirmationVisible, setConfirmationVisible] = useState(true);
+  // Why no phrase could be made, and the tries asked for after that.
+  const [failure, setFailure] = useState<string>();
+  const [retries, setRetries] = useState(0);
   const confirmation = useRef<HTMLDivElement>(null);
   const { t } = useI18n();
   const wallet = useWallet();
@@ -40,7 +45,15 @@ export function Step1_Create({
         return;
       }
       setChecked(false);
-      const _mnemonics = await wallet.generatePreMnemonic(mnemonicStrength);
+      setFailure(undefined);
+      let _mnemonics: string;
+      try {
+        _mnemonics = await wallet.generatePreMnemonic(mnemonicStrength);
+      } catch (error) {
+        // A setup that lost its password leaves this screen, and says why.
+        if ((await firstRunSetupStays()) && active) setFailure(walletErrorMessage(error, t('unknown_error')));
+        return;
+      }
       if (!active) {
         return;
       }
@@ -54,7 +67,7 @@ export function Step1_Create({
     return () => {
       active = false;
     };
-  }, [mnemonicStrength, mnemonicWordCount]);
+  }, [mnemonicStrength, mnemonicWordCount, retries]);
 
   useEffect(() => {
     const target = confirmation.current;
@@ -95,6 +108,15 @@ export function Step1_Create({
           <Radio value={WordsType.WORDS_24}>{t('mnemonics_24_words')}</Radio>
         </RadioGroup>
       </Row>
+
+      {failure !== undefined && !mnemonicReady && (
+        <div role="alert" data-testid="mnemonic-error">
+          <Column gap="lg">
+            <Text text={failure} color="error" textCenter />
+            <Button text={t('try_again')} onClick={() => setRetries(retries + 1)} data-testid="mnemonic-retry-button" />
+          </Column>
+        </div>
+      )}
 
       <div
         className="seed-phrase-panel notranslate"

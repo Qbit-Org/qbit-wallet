@@ -1,11 +1,15 @@
 import { ArrowLeft, Fingerprint, Lock } from 'lucide-react';
 import { CSSProperties, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 
 import { Button, Column, Content, Input, Layout, Text } from '@/ui/components';
 import { colors } from '@/ui/theme/colors';
+import { useFirstRunSetup } from '@/ui/utils/firstRunSetup';
 import { activateOnKey } from '@/ui/utils/keyboard';
 import { getUiType } from '@/ui/web';
-import { useCreatePasswordScreenLogic, useI18n } from '@qbit/wallet-state';
+import { useBooted, useCreatePasswordScreenLogic, useI18n } from '@qbit/wallet-state';
+
+import { useNavigate } from '../MainRoute';
 
 const onboardingContentStyle: CSSProperties = {
   justifyContent: 'flex-start',
@@ -24,6 +28,15 @@ const onboardingActionsStyle: CSSProperties = {
 };
 
 export default function CreatePasswordScreen() {
+  const navigate = useNavigate();
+  const { isNewAccount, setupInterrupted } = (useLocation().state ?? {}) as {
+    isNewAccount?: boolean;
+    setupInterrupted?: boolean;
+  };
+  // Back can return here once the setup was started over and its wallet saved:
+  // no word then of a phrase to discard, which could be that wallet's.
+  const saved = useBooted();
+  const interrupted = setupInterrupted === true && !saved;
   const {
     strongTextRenderData,
     onClickConfirm,
@@ -39,6 +52,9 @@ export default function CreatePasswordScreen() {
     // surfaces; popup users enable it later in Settings → Security.
   } = useCreatePasswordScreenLogic({ offerBiometrics: !getUiType().isPop });
   const { t } = useI18n();
+  useFirstRunSetup(biometricStepVisible, () => {
+    navigate('CreatePasswordScreen', { isNewAccount, setupInterrupted: true }, undefined, { replace: true });
+  });
 
   const [step, setStep] = useState<'password' | 'confirm'>('password');
   const [password, setPassword] = useState('');
@@ -134,7 +150,17 @@ export default function CreatePasswordScreen() {
               textCenter
               data-testid="create-password-title"
             />
-            {!confirming && <Text text={t('create_password_subtitle')} preset="sub" textCenter />}
+            {!confirming &&
+              (interrupted ? (
+                <div role="alert" data-testid="setup-interrupted">
+                  <Text text={t('setup_interrupted')} preset="sub" color="warning" textCenter />
+                  {isNewAccount && (
+                    <Text text={t('setup_interrupted_phrase')} preset="sub" color="warning" textCenter mt="md" />
+                  )}
+                </div>
+              ) : (
+                <Text text={t('create_password_subtitle')} preset="sub" textCenter />
+              ))}
           </Column>
 
           <Column gap="md">

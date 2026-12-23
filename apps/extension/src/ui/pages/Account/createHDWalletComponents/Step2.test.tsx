@@ -277,6 +277,7 @@ describe('Step2 restore flow', () => {
     const continueButton = await screen.findByTestId('address-type-continue-button');
     fireEvent.click(continueButton);
     fireEvent.click(continueButton);
+    await act(async () => undefined);
 
     expect(restoreQbitWallet).toHaveBeenCalledTimes(1);
     resolveRestore(completedReport());
@@ -345,6 +346,7 @@ describe('Step2 restore flow', () => {
     updateContextData.mockClear();
 
     fireEvent.click(await screen.findByTestId('address-type-continue-button'));
+    await waitFor(() => expect(restoreQbitWallet).toHaveBeenCalledTimes(1));
 
     // The mirror effect only runs after paint; during that gap the parent's
     // back/tab controls would stay interactive while the uncancellable
