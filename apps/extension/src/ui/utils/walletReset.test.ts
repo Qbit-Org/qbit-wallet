@@ -28,6 +28,7 @@ import {
   reloadOnBootRoute,
   reloadOnWelcome,
   refuseWithoutWalletId,
+  reopenAfterLostSetup,
   reopenOutOfDatePage,
   requestWalletReset,
   takeWalletResetNotice,
@@ -41,6 +42,7 @@ import {
   WALLET_REPLACED_LANDING_HASH,
   type WalletResetHandler
 } from './walletReset';
+import { noteFirstRunSetup } from './firstRunSetupCheck';
 import { openSendPlanOverHome } from './sendPlanReturn';
 
 const bus = vi.hoisted(() => {
@@ -1176,8 +1178,29 @@ describe('installing the handler', () => {
     localStorage.clear();
   });
 
+  it('checks a first-run setup on screen that is refused as out of date, instead of reopening the page', () => {
+    const reloads = { reload: vi.fn(), reloadOnBoot: vi.fn(), reloadInPlace: vi.fn() };
+    const uninstall = installPageWalletResetHandler({ dispatch: vi.fn() }, reloads);
+    const check = vi.fn(async () => true);
+    const forget = noteFirstRunSetup(check);
+    reopenOutOfDatePage();
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(reloads.reloadOnBoot).not.toHaveBeenCalled();
+
+    // Its setup is gone: the page reopens where it is, and a refusal that comes
+    // while it leaves does not take it elsewhere.
+    reopenAfterLostSetup();
+    forget();
+    reopenOutOfDatePage();
+    expect(check).toHaveBeenCalledTimes(1);
+    expect(reloads.reloadInPlace).toHaveBeenCalledTimes(1);
+    expect(reloads.reloadOnBoot).not.toHaveBeenCalled();
+    expect(reloads.reload).not.toHaveBeenCalled();
+    uninstall();
+  });
+
   it('answers WALLET_RESET from the event bus until it is removed', () => {
-    const reset = { onWalletReset: vi.fn(), onWalletReplaced: vi.fn(), request: vi.fn() };
+    const reset = { onWalletReset: vi.fn(), onWalletReplaced: vi.fn(), onSetupLost: vi.fn(), request: vi.fn() };
     const uninstall = installWalletResetHandler(reset, bus);
 
     bus.emit(BUS_METHODS.LOCKED);
@@ -1195,6 +1218,7 @@ describe('installing the handler', () => {
     const reset: WalletResetHandler = {
       onWalletReset: vi.fn(),
       onWalletReplaced: vi.fn(),
+      onSetupLost: vi.fn(),
       request: (send) => {
         requests += 1;
         return send();

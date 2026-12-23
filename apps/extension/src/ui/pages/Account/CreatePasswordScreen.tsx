@@ -149,8 +149,10 @@ export default function CreatePasswordScreen() {
             {!confirming &&
               (setupInterrupted ? (
                 <div role="alert" data-testid="setup-interrupted">
-                  <Text text={t('setup_interrupted')} color="warning" textCenter />
-                  {isNewAccount && <Text text={t('setup_interrupted_phrase')} color="warning" textCenter mt="md" />}
+                  <Text text={t('setup_interrupted')} preset="sub" color="warning" textCenter />
+                  {isNewAccount && (
+                    <Text text={t('setup_interrupted_phrase')} preset="sub" color="warning" textCenter mt="md" />
+                  )}
                 </div>
               ) : (
                 <Text text={t('create_password_subtitle')} preset="sub" textCenter />
