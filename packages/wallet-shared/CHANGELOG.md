@@ -1,5 +1,12 @@
 # @qbit/wallet-shared
 
+## 4.1.0
+
+### Minor Changes
+
+- 15f1911: `QbitSignatureBudgetImpact.restoredFloorRisk.recoveryStatus` may now be `'migrating'` as well as `'seed-only-restored'`: the keyring names a migrating key's challenge so, and keeps `'seed-only-restored'` for a key whose counter metadata cannot be read. Documents that such a challenge goes only to those two kinds of key; that `QbitRecoveryState.acknowledgement` is no longer asked of the user, and reads `'accepted'` for a clean wallet and once a migration archives; and that `warningDismissed` is only as an earlier release recorded it.
+- 15f1911: `QbitRestoreReport` gains an optional `restoredKeyring` (`QbitRestoredKeyringIdentity`: the restored wallet's index and anchor pubkey), and `WalletKeyring` an optional `qbitFloorsPending: true` for a restored Qbit wallet that cannot sign until its floor scan completes.
+
 ## 4.0.1
 
 ### Patch Changes

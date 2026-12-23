@@ -1,5 +1,13 @@
 # @qbit/wallet-storage
 
+## 0.3.5
+
+### Patch Changes
+
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+  - @qbit/wallet-shared@4.1.0
+
 ## 0.3.4
 
 ### Patch Changes

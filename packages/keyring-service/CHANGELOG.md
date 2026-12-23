@@ -1,5 +1,23 @@
 # @qbit/keyring-service
 
+## 3.0.0
+
+### Major Changes
+
+- 15f1911: Breaking change: `KeyringService` and `QbitHdKeyring` drop `acknowledgeQbitRecoveryRisk` and `dismissQbitRecoveryWarning`, and the `Keyring` interface their optional members: nothing calls them since 1.0.14 removed the home-screen recovery warning. Vaults that recorded an `acknowledgement` or `warningDismissed` load and save them unchanged. A restored-floor challenge's budget now names the status it was issued under: `restoredFloorRisk.recoveryStatus` is `'migrating'` for a migrating key's challenge, reused ones included, and stays `'seed-only-restored'` for one a key whose counter metadata cannot be read was given; the challenge, its confirmation and its checks are unchanged.
+
+### Minor Changes
+
+- 15f1911: A seed-only restored key, and a clean key whose counter came from a restored floor, sign with no restored-floor challenge: their budgets carry no `restoredFloorRisk`, and a stale challenge id in an approved budget no longer blocks them. SLH-DSA is stateless, so the counter only bounds a key at 2^30 signatures. A migrating key still signs only under a confirmed challenge, an archived key signs nothing, and a key whose counter metadata cannot be read still needs a challenge. As a defensive guard the signing gates also refuse a recovery status they do not know; stored vaults never reach it, since loading normalises any other stored status to `seed-only-restored`. The status is read again under the signing lock, so an approval taken while seed-only restored is refused once a migration starts or archives the key. A migration does not start while the source's floor scan is pending (`PQC_FLOORS_PENDING`, before anything is written). A displayed Qbit keyring carries `qbitFloorsPending: true` while its restore floor scan has not completed.
+
+### Patch Changes
+
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+  - @qbit/wallet-shared@4.1.0
+  - @qbit/wallet-core@1.1.10
+  - @qbit/wallet-storage@0.3.5
+
 ## 2.1.1
 
 ### Patch Changes

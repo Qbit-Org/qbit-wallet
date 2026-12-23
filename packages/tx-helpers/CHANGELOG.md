@@ -1,5 +1,17 @@
 # @qbit/tx-helpers
 
+## 1.2.13
+
+### Patch Changes
+
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+  - @qbit/keyring-service@3.0.0
+  - @qbit/wallet-shared@4.1.0
+  - @qbit/wallet-core@1.1.10
+
 ## 1.2.12
 
 ### Patch Changes
