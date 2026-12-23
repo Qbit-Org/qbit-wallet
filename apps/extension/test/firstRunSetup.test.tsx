@@ -91,7 +91,10 @@ function createBackground() {
   const UNJUDGED = ['isBooted', 'getWalletId', 'getOnboardingState'];
   const broadcast = (method: string) => {
     for (const port of ports.filter(({ open }) => open)) {
-      port.receive(MESSAGE_TYPE.REQUEST, { ident: 9_000, data: { type: MESSAGE_TYPE.BG_BROADCAST, method, params: {} } });
+      port.receive(MESSAGE_TYPE.REQUEST, {
+        ident: 9_000,
+        data: { type: MESSAGE_TYPE.BG_BROADCAST, method, params: {} }
+      });
     }
   };
   let saving: Promise<void> | undefined;
@@ -296,8 +299,12 @@ async function shownPhrase(first: string) {
   await waitFor(() => expect(screen.getByTestId('mnemonic-word-0').textContent).toBe(first));
   // The page holds the id of its setup by now.
   await waitFor(() => expect(getShownWalletId()).toBe(WALLET_ID));
-  // And the reads that go with it have been answered.
+}
+
+// The connection drops once the page's own reads have been answered.
+async function dropConnection() {
   await act(() => vi.advanceTimersByTimeAsync(50));
+  background.port().drop();
 }
 
 async function goToLastStep() {
@@ -317,7 +324,7 @@ describe('a first-run setup whose connection drops while its page stays open', (
     await beginSetup();
     await shownPhrase('first');
 
-    background.port().drop();
+    await dropConnection();
     // Nobody touches the page: its own keepalive finds the connection gone.
     await act(() => vi.advanceTimersByTimeAsync(10_000));
 
@@ -332,7 +339,7 @@ describe('a first-run setup whose connection drops while its page stays open', (
     await beginSetup();
     await waitFor(() => expect(background.calls).toContain('generatePreMnemonic'));
 
-    background.port().drop();
+    await dropConnection();
 
     await toldToStartOver();
   });
@@ -343,7 +350,7 @@ describe('a first-run setup whose connection drops while its page stays open', (
     const save = await goToLastStep();
 
     background.state.discarding = true;
-    background.port().drop();
+    await dropConnection();
     fireEvent.click(save);
 
     await toldToStartOver();
@@ -355,7 +362,7 @@ describe('a first-run setup whose connection drops while its page stays open', (
     await shownPhrase('first');
     const save = await goToLastStep();
 
-    background.port().drop();
+    await dropConnection();
     Object.assign(background.state, { vault: true, password: true });
     fireEvent.click(save);
 
@@ -370,7 +377,7 @@ describe('a first-run setup whose connection drops while its page stays open', (
     fireEvent.click(await goToLastStep());
     await waitFor(() => expect(background.calls).toContain('createKeyringWithMnemonics'));
 
-    background.port().drop();
+    await dropConnection();
     await act(() => vi.advanceTimersByTimeAsync(10_000));
     expect(screen.queryByTestId('setup-interrupted')).toBeNull();
     background.release('createKeyringWithMnemonics');
@@ -383,7 +390,7 @@ describe('a first-run setup whose connection drops while its page stays open', (
     await beginSetup();
     await shownPhrase('first');
     background.state.starting = true;
-    background.port().drop();
+    await dropConnection();
     await act(() => vi.advanceTimersByTimeAsync(12_000));
     expect(screen.getByTestId('mnemonic-word-0').textContent).toBe('first');
 
@@ -396,7 +403,11 @@ describe('a first-run setup whose connection drops while its page stays open', (
     await screen.findByTestId('welcome-title');
     await act(async () => {
       // As react-router keeps a route's state in the history entry, which outlives a reload.
-      window.history.pushState({ usr: { isImport: false, fromUnlock: true }, key: 'reloaded', idx: 1 }, '', '#/account/create-hd-wallet');
+      window.history.pushState(
+        { usr: { isImport: false, fromUnlock: true }, key: 'reloaded', idx: 1 },
+        '',
+        '#/account/create-hd-wallet'
+      );
       window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
     });
 
@@ -407,7 +418,7 @@ describe('a first-run setup whose connection drops while its page stays open', (
     await beginSetup('import-wallet-button');
     await screen.findByTestId('mnemonic-import-word-0');
 
-    background.port().drop();
+    await dropConnection();
     await act(() => vi.advanceTimersByTimeAsync(10_000));
 
     expect(await toldToStartOver()).toBe('setup_interrupted');
