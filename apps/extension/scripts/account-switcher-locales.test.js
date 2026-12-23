@@ -33,6 +33,7 @@ const SWITCHER_KEYS = [
   'add_account_funds_moved',
   'add_account_limit_reached',
   'add_account_receive_first',
+  'add_account_receive_unavailable',
   'create',
   'qbit_recovery_complete_switch_wallet_hint',
   'wallet_color_blue',

@@ -5,6 +5,36 @@ the project's earlier, private tracker, not to issues or pull requests in this
 repository. From 1.0.8, issue numbers such as #30 refer to issues in this
 repository.
 
+## 1.0.15
+
+### Accounts
+
+- From 100 accounts on, Add Account looks for older funds in the next 100
+  addresses, not in the next 20 (#282). A restore from the seed phrase
+  stops at 100 addresses and says to add accounts for more, and before, funds
+  more than 20 addresses further on could not be reached. The look takes
+  several seconds when it finds nothing, and the message then says that the
+  next 100 addresses are unused.
+- When Add Account asks to receive funds in an account first, it names one
+  whose address Receive shows (#282). Before, it could name an account
+  whose address waits for funds moved from another wallet. When there is no
+  such account, or while the wallet's signature scan has not finished, it
+  says so.
+- Add Account also counts the activity the wallet has recorded when the
+  explorer leaves it out (#282). Before, it could then refuse an account
+  that a restore finds, or name one that was already used.
+
+### Moving funds to a new wallet
+
+- Moving funds no longer picks an address of the new wallet that someone has
+  paid since Receive was last opened there (#282). Paying it would link the
+  two payments. When the new wallet's activity cannot be read, no movement
+  is planned, and trying again continues.
+- An account that receives more funds after an earlier movement goes to the
+  same address of the new wallet as before, unless a restore of the new
+  wallet would not find that address (#282). It then goes to one that a
+  restore finds. Movements already planned keep their address.
+
 ## 1.0.14
 
 ### A new design

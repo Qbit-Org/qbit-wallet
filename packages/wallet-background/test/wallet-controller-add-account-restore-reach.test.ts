@@ -11,10 +11,12 @@ import { keyringService, preferenceService } from '../src/services'
 
 // A restore from the seed phrase scans from index 0 and stops after 20 unused
 // addresses in a row, or at 100 addresses. Add Account must not create an
-// account past that, unless one of the next 20 addresses has activity. These run the real keyring service and preferences, over
-// memory storage, with the explorer's address statistics stubbed. Nothing here
-// signs, so the wallets, of up to 100 accounts, take stand-in keys: deriving
-// the real ones takes most of a second for every ten.
+// account past that, unless one of the next 20 addresses has activity, or of
+// the next 100 once the wallet has 100 accounts. These run the real keyring
+// service and preferences, over memory storage, with the explorer's address
+// statistics stubbed. Nothing here signs, so the wallets, of up to 100
+// accounts, take stand-in keys: deriving the real ones takes most of a second
+// for every ten.
 
 class MemoryStorage {
   readonly values = new Map<string, any>()
@@ -224,12 +226,91 @@ describe('Add Account within the reach of a restore', () => {
     vi.mocked(keyringService.addNewAccount).mockClear()
     const [full] = await wallet.getKeyrings()
     await recordUsed(full!, 99)
-    await expectRefused(full!, 'add_account_limit_reached | 100')
+    await expectRefused(full!, 'add_account_limit_reached | 100 | 100')
+  })
 
-    // A restore that stopped at the limit says to add accounts for the rest.
-    used.add(await addressAt(105))
-    await wallet.deriveNewAccountFromMnemonic(full!)
-    expect(raw().activeIndexes).toHaveLength(101)
+  // A restore that stopped at the limit says to add accounts for the rest, and
+  // no payment moves the limit further.
+  it.each([
+    [125, true],
+    [199, true],
+    [200, false],
+  ])(
+    'looks at the next 100 addresses from 100 accounts on: activity at index %i, added: %s',
+    async (index, added) => {
+      const keyring = await createWallet(100)
+      await recordUsed(keyring, 99)
+      used.add(await addressAt(index))
+
+      if (added) await wallet.deriveNewAccountFromMnemonic(keyring)
+      else await expectRefused(keyring, 'add_account_limit_reached | 100 | 100')
+      expect(raw().activeIndexes).toHaveLength(added ? 101 : 100)
+      expect(raw().getIndexByAddress(await addressAt(index))).toBeNull()
+    }
+  )
+
+  it('counts recorded activity the explorer omits', async () => {
+    const keyring = await createWallet(41)
+    await recordUsed(keyring, 0, 20)
+    // The explorer lags: it shows index 40, and not index 20.
+    markUsed(keyring, 0, 40)
+    await wallet.deriveNewAccountFromMnemonic(keyring)
+    expect(raw().activeIndexes).toHaveLength(42)
+  })
+
+  it('does not name an account with recorded activity the explorer omits', async () => {
+    const keyring = await createWallet(41)
+    await recordUsed(keyring, 0, 20)
+    markUsed(keyring, 0)
+
+    await expectRefused(keyring, 'add_account_receive_first | Account 41')
+  })
+
+  /** A migration of another wallet into `keyring`, with a plan paying each of `indexes`. */
+  const planSweepsInto = async (keyring: WalletKeyring, indexes: number[]) => {
+    await createWallet(1, OTHER_MNEMONIC)
+    const { pubkey, p2mr } = keyring.accounts[0]!
+    vi.spyOn(raw(1), 'getQbitRecoveryState').mockReturnValue({
+      networks: {
+        mainnet: {
+          migration: {
+            destinationPubkey: pubkey,
+            destinationAddress: p2mr!.addresses.mainnet,
+            plans: indexes.map(destinationIndex => ({ destinationIndex })),
+          },
+        },
+      },
+    } as any)
+  }
+
+  it('names an account whose address Receive offers', async () => {
+    const keyring = await createWallet(20)
+    // Accounts 18 to 20 wait for the funds of another wallet, and account 17
+    // has no signatures left.
+    await planSweepsInto(keyring, [17, 18, 19])
+    const { signatureCounter } = keyring.accounts[16]!.p2mr!
+    raw().pqcSignatureCounters[keyring.accounts[16]!.pubkey] = signatureCounter.limit
+    ;(raw() as any)._index2account = {}
+    keyringService.invalidateDisplayedKeyrings()
+
+    await expectRefused(keyring, 'add_account_receive_first | Account 16')
+
+    // Receiving there is enough for one more account.
+    markUsed(keyring, 15)
+    await wallet.deriveNewAccountFromMnemonic(keyring)
+    expect(raw().activeIndexes).toHaveLength(21)
+  })
+
+  it('names no account when a migration pays every address that would help', async () => {
+    const keyring = await createWallet(20)
+    await planSweepsInto(keyring, [...keyring.accounts.keys()])
+
+    await expectRefused(keyring, 'add_account_receive_unavailable')
+
+    // The sweeps extend the reach themselves once they show.
+    markUsed(keyring, 0)
+    await wallet.deriveNewAccountFromMnemonic(keyring)
+    expect(raw().activeIndexes).toHaveLength(21)
   })
 
   it('still reaches funds that a restore stopped before, and refuses again past them', async () => {
@@ -313,15 +394,31 @@ describe('Add Account on a restored wallet', () => {
     expect(raw().pqcFloorsPending).toBe(false)
   })
 
-  it.each(['migrating', 'migrated'] as const)(
-    'does not ask to fund a wallet that is %s to a new one',
-    async status => {
-      const keyring = await createRestoredWallet(20)
+  it.each([
+    ['migrating', 20, 20],
+    ['migrated', 20, 20],
+    ['migrated', 100, 100],
+  ] as const)(
+    'does not ask to fund a wallet that is %s to a new one, with %i accounts',
+    async (status, accounts, lookedAt) => {
+      const keyring = await createRestoredWallet(accounts)
       vi.spyOn(raw(), 'effectiveQbitRecoveryStatus').mockReturnValue(status)
 
-      await expectRefused(keyring, 'add_account_funds_moved | 20')
+      await expectRefused(keyring, `add_account_funds_moved | ${lookedAt}`)
     }
   )
+
+  it('names no account while the signature scan is pending, as Receive offers none', async () => {
+    const keyring = await createRestoredWallet(20)
+    raw().pqcFloorsPending = true
+
+    await expectRefused(keyring, 'add_account_receive_unavailable')
+
+    // The pending scan does not keep an account within reach from being added.
+    markUsed(keyring, 0)
+    await wallet.deriveNewAccountFromMnemonic(keyring)
+    expect(raw().activeIndexes).toHaveLength(21)
+  })
 
   it('adds nothing and does not lock signing when the wallet locks during the check', async () => {
     const keyring = await createRestoredWallet(20)

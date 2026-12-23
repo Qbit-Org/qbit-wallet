@@ -172,7 +172,10 @@ Each plan records its source→destination pairing, a source account that sweeps
 again keeps the destination account an earlier plan paired, and indexes the
 destination's receive ledger already handed out or already carrying on-chain
 activity are skipped so a sweep never reuses a presented receive address. The
-skip is bounded by discoverability: handed-out-but-unfunded intents leave no
+ledger learns of activity only when Receive is opened on the destination, so
+before a pass allocates an index it also reads the activity of the
+destination's accounts live, and a failed read fails the pass. The skip is
+bounded by discoverability: handed-out-but-unfunded intents leave no
 on-chain trace for a restore scan to extend past, so allocation only skips
 while the sweep's landing index stays within the reach of a standard restore,
 which starts at index 0 and stops at the first full gap in the funded set
@@ -181,9 +184,13 @@ migration completes), even when a funded index lies beyond that gap. When a
 full gap of unfunded receive intents would push the sweep past that reach, the
 oldest such index is funded instead — reusing a presented address costs single-use
 hygiene once, while an undiscoverable sweep forfeits the funds in every later
-seed-only restore of the fresh seed. The destination indexes a sweep will pay
-are activated in the destination wallet up front, and their receive-ledger
-reservations persist in the same vault write as the plans that pay them — a
+seed-only restore of the fresh seed. For the same reason a source paired with an
+index past that reach, by a plan older than this rule, gets a new index when it
+sweeps again: the second destination links two of the fresh wallet's addresses,
+but a restore finds the funds. It keeps the old index only when every index
+within reach is funded, and its earlier plans stay as they are. The destination
+indexes a sweep will pay are activated in the destination wallet up front, and
+their receive-ledger reservations persist in the same vault write as the plans that pay them — a
 reservation surviving a failure between two separate writes would durably burn
 indexes no plan references. The receive flow still never hands one of them
 out: the combined commit holds the receive-intent lock and refuses freshly
