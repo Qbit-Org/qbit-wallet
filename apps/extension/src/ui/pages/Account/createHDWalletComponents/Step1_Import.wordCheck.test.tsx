@@ -2,6 +2,7 @@ import type { CSSProperties, InputHTMLAttributes, MouseEventHandler, ReactNode }
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { useCreateWalletLogicImportWordsStep } from '@qbit/wallet-state';
 
 import { Step1_Import } from './Step1_Import';
@@ -114,6 +115,18 @@ describe('Step1_Import word checks', () => {
   });
 
   const renderStep = () => render(<Step1_Import contextData={{} as ContextData} updateContextData={() => undefined} />);
+
+  it('tabs directly between words and then to the enabled Continue button', () => {
+    setHookResult({ disabled: false });
+    renderStep();
+    wordInput(0).focus();
+    for (let index = 1; index < WORD_COUNT; index++) {
+      userEvent.tab();
+      expect(document.activeElement).toBe(wordInput(index));
+    }
+    userEvent.tab();
+    expect(document.activeElement).toBe(continueButton());
+  });
 
   it('shows no flag or message while the inputs are empty', () => {
     renderStep();

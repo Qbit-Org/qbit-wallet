@@ -1,0 +1,125 @@
+.wallet-home {
+  --gutter: clamp(12px, 5.8vw, 22px);
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--gutter) 4px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+
+  > .account-card {
+    // Keep the copy button's stacking order local to the card.
+    isolation: isolate;
+    margin-top: -40px;
+  }
+}
+.wallet-overview {
+  position: relative;
+  margin-inline: calc(-1 * var(--gutter));
+  padding: 8px var(--gutter) 44px;
+  border-radius: 0 0 24px 24px;
+  background: linear-gradient(125deg, #051e16, #053c2c 76%, #065338);
+  color: var(--qbit-ink);
+
+  // Paint controls after the artwork without trapping their overlays below Home.
+  > .wallet-home-header,
+  > .wallet-notices,
+  > .wallet-home-balance {
+    position: relative;
+  }
+}
+.wallet-home-header {
+  --qbit-muted: #c5d5cd;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  min-height: 34px;
+  gap: 2px;
+  .prism-icon:not(:hover):not(:active) {
+    color: var(--qbit-muted);
+  }
+  .wallet-fees {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: auto;
+    color: var(--qbit-muted);
+    font-size: 12px;
+  }
+}
+.wallet-notices:not(:empty) {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-block: 8px;
+}
+.wallet-actions {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 6px 0;
+}
+@media (max-width: 320px) {
+  .wallet-actions .prism-button {
+    padding-inline: 2px !important;
+    font-size: 13px;
+  }
+}
+@media (min-height: 700px) {
+  .wallet-overview {
+    padding-top: 16px;
+    padding-bottom: 52px;
+  }
+  .wallet-home-header {
+    margin-bottom: 12px;
+  }
+}
+@media (max-height: 650px) {
+  .wallet-home {
+    gap: 10px;
+  }
+  .wallet-actions {
+    margin: 0;
+  }
+  .wallet-home .recent-activity .activity-row {
+    min-height: 52px;
+    padding-block: 5px;
+  }
+}
+
+@media (max-width: 320px) {
+  .wallet-actions .prism-button > div:first-child svg {
+    width: 16px;
+  }
+  .wallet-actions .prism-button > div {
+    margin-right: 0 !important;
+    padding-inline: 0 !important;
+  }
+  .wallet-home .account-card__account-name {
+    font-size: 13px;
+  }
+}
+.wallet-menu-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  overflow: hidden;
+  overscroll-behavior: contain;
+
+  // Keep outside-click dismissal without dimming Home behind the dropdown.
+  .switcher-menu-backdrop {
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .switcher-menu {
+    width: 184px;
+  }
+  .switcher-menu__item {
+    border-radius: 10px;
+    min-height: 42px;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+}

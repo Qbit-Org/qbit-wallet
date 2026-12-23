@@ -10,7 +10,7 @@ import {
 } from '@/ui/utils/sendFormReturn';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 
-import { LockWalletButton } from './Main/WalletTabScreen/LockWalletButton';
+import { WalletMenu } from './Main/WalletTabScreen/WalletMenu';
 import Main from './MainRoute';
 
 /*
@@ -39,7 +39,7 @@ const page = vi.hoisted(() => {
     unlockState: undefined as unknown,
     /** The real Layout and lock button, set once this file has loaded them. */
     Layout: undefined as unknown as ComponentType<{ children?: ReactNode }>,
-    LockWalletButton: undefined as unknown as ComponentType,
+    WalletMenu: undefined as unknown as ComponentType,
     /** The background's answer to lockWallet; a test may hold it. */
     lockWallet: async () => undefined as void,
     /** The background's answer to hasVault; a test may hold it or say no. */
@@ -159,12 +159,12 @@ vi.mock('@/ui/components/Input', async () => {
       React.createElement('input', { onChange, onKeyUp, 'data-testid': testId })
   };
 });
-vi.mock('@/ui/components/Logo', async () => {
+vi.mock('@/ui/components/Prism', async () => {
   const React = await import('react');
   const { useLocation } = await import('react-router-dom');
   // Rendered by the unlock screen only.
   return {
-    Logo: () => {
+    QbitHero: () => {
       page.unlockState = useLocation().state;
       React.useEffect(() => {
         page.shown.push('unlock');
@@ -200,7 +200,7 @@ vi.mock('./Main/WalletTabScreen', async () => {
         page.Layout,
         null,
         React.createElement('div', { 'data-testid': 'home' }),
-        React.createElement(page.LockWalletButton)
+        React.createElement(page.WalletMenu)
       );
     }
   };
@@ -216,7 +216,7 @@ vi.mock('./Main/SettingsTabScreen', async () => {
         page.Layout,
         null,
         React.createElement('div', { 'data-testid': 'settings' }),
-        React.createElement(page.LockWalletButton)
+        React.createElement(page.WalletMenu)
       );
     }
   };
@@ -240,6 +240,7 @@ vi.mock('./Account/CreateReadonlyWalletScreen', () => ({ default: () => null }))
 vi.mock('./Account/CreateWatchWalletScreen', () => ({ default: () => null }));
 vi.mock('./Approval/ApprovalScreen', () => ({ default: () => null }));
 vi.mock('./Approval/ConnectedSitesScreen', () => ({ default: () => null }));
+vi.mock('./Main/BuyTabScreen', () => ({ default: () => null }));
 vi.mock('./Main/DiscoverTabScreen', () => ({ default: () => null }));
 vi.mock('./Main/MineTabScreen', () => ({ default: () => null }));
 vi.mock('./Phishing/PhishingScreen', () => ({ default: () => null }));
@@ -289,7 +290,7 @@ vi.mock('./Wallet/TxFailScreen', () => ({ default: () => null }));
 vi.mock('./Wallet/TxSuccessScreen', () => ({ default: () => null }));
 
 page.Layout = Layout;
-page.LockWalletButton = LockWalletButton;
+page.WalletMenu = WalletMenu;
 
 // The page's store, as far as Layout and the unlock screen read it: whether
 // the wallet is unlocked, the account and network the page shows, and the
@@ -397,6 +398,7 @@ function holdLockAnswer(): () => Promise<void> {
 }
 
 async function pressLockButton() {
+  fireEvent.click(screen.getByTestId('wallet-menu-button'));
   await act(async () => {
     fireEvent.click(screen.getByTestId('lock-wallet-button'));
   });
@@ -916,9 +918,17 @@ describe('the history of a wallet tab around an unlock', () => {
   });
 
   describe('for a wallet without a vault', () => {
-    it('puts Welcome in the unlock screen’s place for an unlock in another window: one entry, and Back leaves the wallet', async () => {
+    it('opens unfinished setup at Welcome without asking for the abandoned password', async () => {
       page.hasVault = async () => false;
       openTab();
+      await expectRoute('/welcome');
+      expect(walletEntries()).toBe(1);
+      expect(page.shown).not.toContain('unlock');
+    });
+
+    it('puts Welcome in the unlock screen’s place for an unlock in another window: one entry, and Back leaves the wallet', async () => {
+      page.hasVault = async () => false;
+      openTab('/index.html#/account/unlock');
       await expectRoute('/account/unlock');
       expect(walletEntries()).toBe(1);
       const answerHasVault = holdHasVault();

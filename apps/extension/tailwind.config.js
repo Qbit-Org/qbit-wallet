@@ -18,12 +18,12 @@ module.exports = {
         footer: '0 -10px 20px rgba(7, 17, 11, 0.08)'
       },
       colors: {
-        primary: '#1AB453',
+        primary: '#1AB552',
         'primary-active': '#20C760',
         'hard-black': '#101412',
         'soft-black': '#4F6056',
         'soft-white': '#4F6056',
-        'custom-green': '#1AB453',
+        'custom-green': '#1AB552',
         'custom-green-rgba': '#E8F8EE',
         canvas: '#F6FAF7',
         paper: '#FFFFFF',

@@ -205,7 +205,7 @@ for (const release of RELEASES) {
     expect(await home.balancesHidden()).toBe(true)
     expect(await home.balanceDetailOpen()).toBe(false)
     await expectWallets(extension, page, dump)
-    await expect(home.networkSwitcher).toContainText('Testnet4')
+    await expect(home.networkIndicator).toContainText('Testnet4')
     await expect(
       page.getByText(dump.wallet.currentAccount.alianName, { exact: true })
     ).toBeVisible()

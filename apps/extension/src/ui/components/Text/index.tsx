@@ -18,7 +18,7 @@ export const $sizeStyles = {
   md: { fontSize: 16, lineHeight: 'normal' } as CSSProperties,
   sm: { fontSize: 14, lineHeight: 'normal' } as CSSProperties,
   xs: { fontSize: 12, lineHeight: 'normal' } as CSSProperties,
-  xxs: { fontSize: 10, lineHeight: 'normal' } as CSSProperties,
+  xxs: { fontSize: 12, lineHeight: 'normal' } as CSSProperties,
   xxxs: { fontSize: 8, lineHeight: 'normal' } as CSSProperties
 };
 
@@ -27,6 +27,7 @@ const $baseStyle: CSSProperties = Object.assign({}, $sizeStyles.sm, {
   color: colors.text,
   lineHeight: 1.45,
   textAlign: 'left',
+  overflowWrap: 'anywhere',
   userSelect: 'none'
 } as CSSProperties);
 
@@ -34,10 +35,14 @@ const $presets = {
   large: Object.assign({}, $baseStyle, $sizeStyles.xl),
 
   title: Object.assign({}, $baseStyle, $sizeStyles.lg, {
-    fontFamily: typography.heading.regular
+    fontFamily: typography.heading.bold,
+    fontWeight: 500,
+    letterSpacing: '-0.025em'
   }),
   'title-bold': Object.assign({}, $baseStyle, $sizeStyles.lg, {
-    fontFamily: typography.heading.bold
+    fontFamily: typography.heading.bold,
+    fontWeight: 600,
+    letterSpacing: '-0.025em'
   }),
 
   regular: Object.assign({}, $baseStyle, $sizeStyles.sm),
@@ -63,7 +68,7 @@ const $presets = {
     padding: '1px 6px',
     background: 'rgba(237, 51, 75, 0.12)',
     color: colors.red_dark,
-    borderRadius: 0,
+    borderRadius: 6,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center'

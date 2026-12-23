@@ -136,6 +136,7 @@ test('B2 biometric: settings enrollment with step-up, persistence across restart
   const onboarding = new OnboardingPage(page)
   await onboarding.chooseCreateWallet()
   await onboarding.createPasswordInput.fill(E2E_PASSWORD)
+  await page.getByTestId('create-password-continue-button').click()
   await onboarding.confirmPasswordInput.fill(E2E_PASSWORD)
   await page.getByTestId('create-password-continue-button').click()
   await expect(page.getByTestId('enable-touch-id-title')).toBeVisible()

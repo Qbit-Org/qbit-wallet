@@ -8,6 +8,7 @@ export type FooterProps = BaseViewProps;
 
 const $footerBaseStyle = {
   display: 'block',
+  flexShrink: 0,
   minHeight: 20,
   padding: 10,
   paddingBottom: 20,

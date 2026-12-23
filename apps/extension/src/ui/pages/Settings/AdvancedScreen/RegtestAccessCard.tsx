@@ -24,7 +24,7 @@ export function RegtestAccessCard() {
 
   return (
     <Card
-      style={{ borderRadius: 0, cursor: 'pointer' }}
+      style={{ borderRadius: 12, cursor: 'pointer' }}
       onClick={() => navigate('/settings/regtest-access')}
       data-testid="regtest-access-card"
     >

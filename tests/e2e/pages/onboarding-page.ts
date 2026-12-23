@@ -53,6 +53,7 @@ export class OnboardingPage extends ExtensionPageObject {
     touchIdStep: 'auto-skip' | 'enable' = 'auto-skip'
   ): Promise<void> {
     await this.createPasswordInput.fill(password)
+    await this.clickTestId('create-password-continue-button')
     await this.confirmPasswordInput.fill(password)
     await this.clickTestId('create-password-continue-button')
 
@@ -94,7 +95,7 @@ export class OnboardingPage extends ExtensionPageObject {
   async acceptGeneratedMnemonic(words: readonly string[]): Promise<void> {
     await this.openGeneratedMnemonicVerification()
 
-    for (const index of CREATE_CONFIRMATION_INDEXES) {
+    for (const index of [...CREATE_CONFIRMATION_INDEXES, words.length - 3]) {
       const word = words[index]
       if (!word) throw new Error(`mnemonic does not contain confirmation word ${index + 1}`)
       await this.byTestId(`mnemonic-confirm-word-${index}`).fill(word)
@@ -113,7 +114,7 @@ export class OnboardingPage extends ExtensionPageObject {
   }
 
   async returnToGeneratedMnemonic(): Promise<void> {
-    await this.page.getByText('STEP 1', { exact: true }).click()
+    await this.clickTestId('header-back-button')
     await expect(this.byTestId('mnemonic-title')).toBeVisible()
   }
 
@@ -133,10 +134,16 @@ export class OnboardingPage extends ExtensionPageObject {
   }
 
   async submitAddressType(passphrase = ''): Promise<void> {
+    await expect(this.byTestId('address-type-title')).toBeVisible()
     const p2mrCard = this.byTestId('address-type-card-0')
-    await expect(p2mrCard).toBeVisible()
-    await p2mrCard.click()
-    if (passphrase) await this.passphraseInput.fill(passphrase)
+    if (await p2mrCard.isVisible()) await p2mrCard.click()
+    if (passphrase) {
+      const addPassphrase = this.byTestId('passphrase-add-button')
+      if (await addPassphrase.isVisible()) await addPassphrase.click()
+      await this.passphraseInput.fill(passphrase)
+      const confirmation = this.byTestId('passphrase-confirm-input')
+      if (await confirmation.isVisible()) await confirmation.fill(passphrase)
+    }
     await this.clickTestId('address-type-continue-button')
   }
 
@@ -194,6 +201,6 @@ export class OnboardingPage extends ExtensionPageObject {
   }
 
   private mnemonicWord(index: number): Locator {
-    return this.byTestId(`mnemonic-word-${index}`).locator('span').last()
+    return this.byTestId(`mnemonic-word-${index}`)
   }
 }

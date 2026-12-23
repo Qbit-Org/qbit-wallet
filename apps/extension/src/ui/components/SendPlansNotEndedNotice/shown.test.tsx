@@ -169,7 +169,7 @@ describe('the warning that a removal could not cancel a payment in progress, as 
 
     const [toast] = toasts();
     expect(toast?.textContent).toBe('A plain warning');
-    expect(toast?.getAttribute('role')).toBeNull();
+    expect(toast?.getAttribute('role')).toBe('status');
     expect(toast?.querySelector('button')).toBeNull();
     expect(toast?.style.getPropertyValue('--toast-duration')).toBe('2000ms');
     pass(1_999);

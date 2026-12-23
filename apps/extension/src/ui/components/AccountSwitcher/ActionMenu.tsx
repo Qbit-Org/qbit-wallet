@@ -88,16 +88,22 @@ export function ActionMenu({ id, anchor, container, clearOf, label, items, onDis
   useLayoutEffect(() => {
     const menu = menuRef.current;
     if (!menu) return;
-    // Its whole height, borders included, whatever height it was given.
-    const height = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
-    setPosition(
-      placeMenu(
-        anchor.getBoundingClientRect(),
-        container.getBoundingClientRect(),
-        clearOf?.getBoundingClientRect() ?? null,
-        { width: menu.offsetWidth, height }
-      )
-    );
+    const updatePosition = () => {
+      // Its whole height, borders included, whatever height it was given.
+      const height = menu.scrollHeight + menu.offsetHeight - menu.clientHeight;
+      setPosition(
+        placeMenu(
+          anchor.getBoundingClientRect(),
+          container.getBoundingClientRect(),
+          clearOf?.getBoundingClientRect() ?? null,
+          { width: menu.offsetWidth, height }
+        )
+      );
+    };
+    updatePosition();
+    // Chrome can resize its toolbar popup as the menu opens. Keep the focused item in place.
+    window.addEventListener('resize', updatePosition);
+    return () => window.removeEventListener('resize', updatePosition);
   }, [anchor, container, clearOf]);
 
   const placed = position !== null;

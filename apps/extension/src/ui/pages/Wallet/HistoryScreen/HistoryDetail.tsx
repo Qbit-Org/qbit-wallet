@@ -2,6 +2,7 @@ import BigNumber from 'bignumber.js';
 import { useEffect, useRef, useState } from 'react';
 
 import { Button, Card, Column, Content, Header, Icon, Layout, Row, Text } from '@/ui/components';
+import { KeyboardDialog } from '@/ui/components/KeyboardDialog';
 import { CopyableAddress } from '@/ui/components/CopyableAddress';
 import { AmountItem, HistoryItem } from '@/ui/pages/Wallet/HistoryScreen/index';
 import { isMixedFundingTransaction } from '@/ui/pages/Wallet/HistoryScreen/historyOwnership';
@@ -20,6 +21,7 @@ import {
 
 interface HistoryDetailProps {
   detail: HistoryItem;
+  hidden?: boolean;
   close: () => void;
 }
 
@@ -30,7 +32,26 @@ type RawTransactionState =
 
 const RAW_HEX_PREVIEW_LENGTH = 192;
 
-export function HistoryDetail({ detail, close }: HistoryDetailProps) {
+export function HistoryDetail({ detail, close, hidden }: HistoryDetailProps) {
+  const { t } = useI18n();
+  const [revealed, setRevealed] = useState(false);
+  return (
+    <KeyboardDialog label={t('transaction_details')} onEscape={close}>
+      {hidden && !revealed ? (
+        <Layout style={{ position: 'fixed', inset: 0, zIndex: 10 }}>
+          <Header onBack={close} title={t('transaction_details')} />
+          <Content preset="middle">
+            <Button text={t('show_balance')} onClick={() => setRevealed(true)} />
+          </Content>
+        </Layout>
+      ) : (
+        <TransactionDetails detail={detail} close={close} />
+      )}
+    </KeyboardDialog>
+  );
+}
+
+function TransactionDetails({ detail, close }: HistoryDetailProps) {
   const chain = useChain();
   const isMixedFunding = isMixedFundingTransaction(detail.transaction);
   const isReceive = !isMixedFunding && detail.type === 'receive';
@@ -203,7 +224,8 @@ export function HistoryDetail({ detail, close }: HistoryDetailProps) {
       style={{
         position: 'fixed',
         top: 0,
-        left: 0,
+        zIndex: 10,
+        insetInline: 0,
         backgroundColor: colors.background
       }}
     >

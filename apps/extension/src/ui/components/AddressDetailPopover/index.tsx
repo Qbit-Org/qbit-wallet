@@ -1,3 +1,4 @@
+import { useCopyAddress } from '@/ui/utils/useCopyAddress';
 import { useI18n, useTools } from '@qbit/wallet-state';
 
 import { Card } from '../Card';
@@ -9,12 +10,14 @@ import { Text } from '../Text';
 
 export const AddressDetailPopover = ({ address, onClose }: { address: string; onClose: () => void }) => {
   const tools = useTools();
+  const copyAddress = useCopyAddress();
   const { t } = useI18n();
   const isOpReturn = address.startsWith('OP_RETURN');
   const title = isOpReturn ? 'OP_RETURN' : t('full_address');
 
   const onCopyAddress = () => {
-    tools.copyToClipboard(address);
+    if (isOpReturn) tools.copyToClipboard(address);
+    else void copyAddress(address);
   };
 
   return (

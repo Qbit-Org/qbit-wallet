@@ -52,9 +52,11 @@ function comparableWalletName(name: string): string {
  * (the wallet's place among the wallets in use, counting from 1) and goes up
  * while another wallet is already named "Wallet N". Names match ignoring case
  * and surrounding or repeated spaces, so " wallet  2" uses 2; any other name,
- * such as "Qbit HD Wallet #2" or "Wallet #2", uses no number.
+ * such as "Qbit HD Wallet #2" or "Wallet #2", uses no number. New-wallet
+ * callers may supply a first-wallet name; existing unnamed wallets keep the
+ * legacy default unless the caller explicitly opts in.
  */
-export function defaultWalletName(position: number, otherNames: Iterable<unknown>): string {
+export function defaultWalletName(position: number, otherNames: Iterable<unknown>, firstWalletName = 'Wallet 1'): string {
   const used = new Set<string>()
   for (const name of otherNames) {
     if (typeof name === 'string') {
@@ -62,6 +64,9 @@ export function defaultWalletName(position: number, otherNames: Iterable<unknown
     }
   }
   let number = Number.isSafeInteger(position) && position > 0 ? position : 1
+  if (number === 1 && !used.has(comparableWalletName(firstWalletName))) {
+    return firstWalletName
+  }
   while (used.has(comparableWalletName(`Wallet ${number}`))) {
     number += 1
   }

@@ -1,0 +1,162 @@
+.wallet-overview {
+  .balance-field {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    mask-image: linear-gradient(transparent, black 30%, black 70%, transparent);
+    .hero-glow {
+      opacity: 0.35;
+    }
+  }
+  .prism-waves {
+    width: 100%;
+    left: 0;
+    top: auto;
+    bottom: 20px;
+    height: 152px;
+    opacity: 1;
+    // Keep the bright edges of the wave clear of the two columns of text.
+    mask-image:
+      linear-gradient(transparent 29%, #0006 40%, black 55%, black 84%, transparent),
+      linear-gradient(90deg, black 1%, #0005 8%, #0005 45%, black 50%, #0004 55%, #0004 92%, black 99%);
+    mask-composite: intersect;
+  }
+}
+.wallet-home-balance {
+  --qbit-muted: #b5c5be;
+  container-type: inline-size;
+  margin-top: 4px;
+  border-radius: 12px;
+  .balance-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 4px;
+  }
+  .balance-caption,
+  .balance-progress,
+  .balance-line,
+  .balance-value,
+  .balance-kind {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+  .balance-caption {
+    grid-column: 2;
+    max-width: 55cqw;
+    gap: 2px;
+    color: var(--qbit-muted);
+    font:
+      13px/1.4 Inter-Regular,
+      sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .balance-summary {
+    display: block;
+    width: 100%;
+    color: var(--qbit-ink);
+    text-align: center;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    cursor: pointer;
+    .balance-column:hover .balance-kind {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    &:active {
+      opacity: 0.9;
+    }
+  }
+  .balance-line {
+    justify-content: center;
+  }
+  .balance-bar {
+    display: flex;
+    gap: 3px;
+    height: 7px;
+    margin: 10px 6% 12px;
+    &:empty {
+      border-radius: 6px;
+      background: var(--qbit-line);
+    }
+    span {
+      border-radius: 6px;
+    }
+  }
+  .balance-split {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-block: 0 3px;
+    text-shadow: 0 1px 4px rgba(4, 26, 12, 0.5);
+  }
+  .balance-column {
+    container-type: inline-size;
+    padding: 2px 5px;
+    min-width: 0;
+  }
+  .balance-locked {
+    border-left: 1px solid rgba(255, 255, 255, 0.2);
+    color: #ced9d3;
+  }
+  .balance-kind {
+    justify-content: center;
+    gap: 5px;
+    margin-bottom: 3px;
+    font:
+      12px/17px Inter-Regular,
+      sans-serif;
+    overflow-wrap: anywhere;
+    .available {
+      width: 7px;
+      height: 7px;
+      flex-shrink: 0;
+      border-radius: 50%;
+    }
+    svg {
+      flex-shrink: 0;
+    }
+  }
+  .available {
+    background: #53dc86;
+  }
+  .unavailable {
+    background: #9aafa5;
+  }
+}
+@media (min-height: 700px) {
+  .wallet-home-balance .balance-bar {
+    margin-block: 16px 18px;
+  }
+}
+.balance-sheet {
+  p {
+    margin: 0;
+    font:
+      13px/1.5 Inter-Regular,
+      sans-serif;
+    color: var(--qbit-muted);
+  }
+  p[role='alert'] {
+    color: var(--qbit-danger-text);
+  }
+  .balance-sheet-figure {
+    display: flex;
+  }
+  dt > span:first-child {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+}
+.balance-sheet dt {
+  .available {
+    background: color-mix(in srgb, var(--qbit-accent) 68%, var(--qbit-accent-dark));
+  }
+  .unavailable {
+    background: color-mix(in srgb, var(--qbit-muted) 80%, var(--qbit-paper));
+  }
+}

@@ -119,11 +119,11 @@ export const AddressInput = (props: InputProps) => {
   };
 
   return (
-    <div style={{ alignSelf: 'stretch' }}>
-      <Row justifyBetween itemsCenter style={{ marginTop: 20, marginBottom: 12 }}>
+    <div className="address-field" style={{ alignSelf: 'stretch' }}>
+      <Row justifyBetween itemsCenter style={{ marginTop: 4, marginBottom: 10 }}>
         {recipientLabel || <Text text={t('recipient')} preset="regular" />}
         <Row itemsCenter clickable onClick={() => setShowContactsModal(true)} style={{ cursor: 'pointer', gap: 0 }}>
-          <Text text={t('address_book_placeholder')} color="yellow" style={{ fontSize: '14px' }} />
+          <Text text={t('address_book_placeholder')} color="yellow" style={{ fontSize: '12px' }} />
           <Icon icon="right" color="yellow" size={16} style={{ marginLeft: 4 }} />
         </Row>
       </Row>

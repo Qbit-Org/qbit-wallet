@@ -1,3 +1,5 @@
+import type { Locator } from '@playwright/test'
+
 import { ReceivePage, RecoveryMigrationPage } from '../pages'
 import { expect, test } from '../fixtures/test'
 import {
@@ -140,11 +142,16 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   })
   expect(restored.reportSummary).toEqual({ accountsRestored: 2, network: 'Regtest' })
   expect(restored.restoreDurationMs).toBeGreaterThan(0)
-  await restored.report.expectCounterMinimumWarning()
-  await restored.report.expectNoConcurrentInstanceWarning()
+  await restored.report.expectFactsOnly()
+  await restored.report.expectReportConcurrentUseNotice(false)
   expect(await restored.report.isDiscoveryTruncated()).toBe(false)
   expect(await restored.report.hasNoActivityHint()).toBe(false)
   await restored.report.expectFloorsCompleted()
+  // One calm page about restored wallets, with the move-funds offer and no
+  // concurrent-use notice on this single-instance restore.
+  await restored.report.continueToAboutRestoredWallets()
+  await restored.report.expectAboutRestoredWallets()
+  await restored.report.expectNoConcurrentUseNotice()
   await restored.report.continueToWallet()
   await restored.home.waitUntilReady()
   expect(await restored.home.networkLabel()).toContain('Regtest')
@@ -166,17 +173,17 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
     restoredKeyring?.accounts.map(account => account.p2mr?.signatureCounter.provenance)
   ).toEqual(['restored-floor', 'restored-floor'])
   const temporaryKeyring = keyrings.find(keyring => keyring.key !== restoredKeyring!.key)
-  expect(keyrings.map(keyring => keyring.alianName)).toEqual(['Wallet 1', 'Wallet 2'])
+  expect(keyrings.map(keyring => keyring.alianName)).toEqual(['Main Wallet', 'Wallet 2'])
 
-  // The restored wallet is current, tagged Recovered on the card and in the
-  // account switcher; the wallet onboarding created has no tag.
+  // The restored wallet is current. Neither it nor the wallet onboarding
+  // created carries a tag, on the card or in the account switcher.
   await restored.home.expectCurrentAccount({
     walletName: 'Wallet 2',
     address: rotation.previous,
   })
-  await expect.poll(() => restored.home.cardTags()).toEqual(['recovered'])
+  await expect.poll(() => restored.home.cardTags()).toEqual([])
   const switcher = await restored.home.openAccountSwitcher()
-  await expect.poll(() => switcher.walletTags(restoredKeyring!.key)).toEqual(['recovered'])
+  await expect.poll(() => switcher.walletTags(restoredKeyring!.key)).toEqual([])
   await expect.poll(() => switcher.walletTags(temporaryKeyring!.key)).toEqual([])
   await switcher.close()
 
@@ -205,7 +212,9 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
 
   await restored.page.goBack()
   await restored.home.waitUntilReady()
-  await restored.home.expectSeedOnlyRecoveryWarning()
+  // No home card for a seed-only restored wallet; the stored acknowledgement
+  // is left as the restore wrote it and asks for nothing.
+  await restored.home.expectNoRecoveryCard()
   const sourceKeyringIndex = restoredKeyring!.index
   const initialRecoveryState = await extension.requestWalletController<RecoveryStateProbe>(
     restored.page,
@@ -217,20 +226,8 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
     acknowledgement: 'required',
   })
 
-  await restored.home.acceptContinuedRecoveryUse()
-  await expect
-    .poll(
-      () =>
-        extension.requestWalletController<RecoveryStateProbe>(
-          restored.page,
-          'getQbitRecoveryState',
-          [sourceKeyringIndex]
-        ),
-      { timeout: 30_000, intervals: [250, 500, 1_000] }
-    )
-    .toMatchObject({ status: 'seed-only-restored', acknowledgement: 'accepted' })
-
-  await restored.home.openRecoveryMigration()
+  // The restore's offer to move the funds stays in the wallet's menu.
+  await restored.home.openRecoveryMigrationFromWalletMenu(restoredKeyring!.key)
   const migration = new RecoveryMigrationPage(restored.page)
   const freshWords = await migration.createAndConfirmFreshSeed()
   expect(freshWords.length).toBe(24)
@@ -266,7 +263,7 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   expect(preparedPlans[0]!.destinationAddress).toBe(preparedState.migration!.destinationAddress)
   expect(review.amount).toContain('QBT')
   expect(review.fee).toContain('QBT')
-  expect(review.consequence).toContain('fresh destination')
+  expect(review.consequence).toContain('new wallet')
 
   for (const plan of preparedPlans) {
     regtest.trackAccount(plan.destinationAddress)
@@ -363,7 +360,7 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   expect(archivedSource).toBeDefined()
   // The fresh wallet the migration created is named by the "Wallet N" rule.
   expect(finalKeyrings.map(keyring => keyring.alianName)).toEqual([
-    'Wallet 1',
+    'Main Wallet',
     'Wallet 2',
     'Wallet 3',
   ])
@@ -371,6 +368,30 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   // switcher, now tagged Archived; one tap on its account opens it.
   const finalSwitcher = await restored.home.openAccountSwitcher()
   await expect.poll(() => finalSwitcher.walletTags(archivedSource!.key)).toEqual(['archived'])
+  // At the popup's width, with the longest name a wallet can have, its
+  // header still holds the name, the tag, whole, and the "+" and "..."
+  // buttons side by side, 48 px high.
+  const archivedKey = archivedSource!.key
+  const viewport = restored.page.viewportSize()
+  await restored.page.setViewportSize({ width: 357, height: viewport?.height ?? 860 })
+  await finalSwitcher.renameWallet(archivedKey, 'W'.repeat(20))
+  const bounds = async (locator: Locator) => {
+    const box = await locator.boundingBox()
+    if (!box) throw new Error(`${locator} is not visible`)
+    return { left: box.x, right: box.x + box.width, height: box.height }
+  }
+  const archivedTag = finalSwitcher.walletTag(archivedKey, 'archived')
+  const tagBounds = await bounds(archivedTag)
+  expect(await archivedTag.evaluate(tag => tag.scrollWidth - tag.clientWidth)).toBe(0)
+  expect((await bounds(finalSwitcher.walletName(archivedKey))).right).toBeLessThanOrEqual(
+    tagBounds.left + 0.5
+  )
+  expect(tagBounds.right).toBeLessThanOrEqual(
+    (await bounds(finalSwitcher.addAccountButton(archivedKey))).left + 0.5
+  )
+  expect((await bounds(finalSwitcher.walletHeader(archivedKey))).height).toBeCloseTo(48, 0)
+  await finalSwitcher.renameWallet(archivedKey, archivedSource!.alianName)
+  if (viewport) await restored.page.setViewportSize(viewport)
   await finalSwitcher.selectAccount(archivedSource!.accounts[0]!.address)
   await restored.home.expectArchivedRecoveryWarning()
   await expect(restored.home.cardTag('archived')).toBeVisible()

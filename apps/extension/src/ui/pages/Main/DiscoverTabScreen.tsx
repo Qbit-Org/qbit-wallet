@@ -2,7 +2,6 @@ import { useState } from 'react';
 
 import { Column, Content, Footer, Header, Icon, Layout, Row, Text } from '@/ui/components';
 import { NavTabBar } from '@/ui/components/NavTabBar';
-import { SwitchNetworkBar } from '@/ui/components/SwitchNetworkBar';
 import { colors } from '@/ui/theme/colors';
 import { EcosystemArtwork, EcosystemCatalogEntry, getEcosystemEntriesForChain } from '@qbit/wallet-shared';
 import { useChainType, useI18n } from '@qbit/wallet-state';
@@ -23,6 +22,7 @@ const ECOSYSTEM_ARTWORK: Record<EcosystemArtwork, string> = {
 // (CSS variables cannot reach inside an <img>-loaded SVG).
 function EcosystemArtworkTile({ artwork }: { artwork: EcosystemArtwork }) {
   const glyph = ECOSYSTEM_ARTWORK[artwork];
+  const glyphSize = artwork === 'mine' ? '20px 20px' : 'contain';
   return (
     <div
       data-testid="ecosystem-artwork-tile"
@@ -40,11 +40,11 @@ function EcosystemArtworkTile({ artwork }: { artwork: EcosystemArtwork }) {
           height: '100%',
           backgroundColor: colors.accentDark,
           maskImage: `url(${glyph})`,
-          maskSize: 'contain',
+          maskSize: glyphSize,
           maskRepeat: 'no-repeat',
           maskPosition: 'center',
           WebkitMaskImage: `url(${glyph})`,
-          WebkitMaskSize: 'contain',
+          WebkitMaskSize: glyphSize,
           WebkitMaskRepeat: 'no-repeat',
           WebkitMaskPosition: 'center'
         }}
@@ -70,8 +70,8 @@ function EcosystemAppButton({ entry }: { entry: EcosystemCatalogEntry }) {
         color: colors.text,
         backgroundColor: colors.surface,
         border: `1px solid ${colors.border}`,
-        borderRadius: 0,
-        boxShadow: `0 8px 24px ${colors.shadow}`,
+        borderRadius: 12,
+        boxShadow: 'none',
         cursor: 'pointer',
         font: 'inherit',
         textAlign: 'left'
@@ -103,12 +103,11 @@ export default function DiscoverTabScreen() {
         type="home"
         LeftComponent={
           <Row>
-            <Text preset="title-bold" text={t('dapp_center')} />
+            <Text preset="title" text={t('nav_discover')} style={{ fontSize: 26 }} />
           </Row>
         }
-        RightComponent={<SwitchNetworkBar />}
       />
-      <Content>
+      <Content style={{ paddingTop: 4 }}>
         {/*
           The listings stay mounted behind the first-visit warning so the screen
           is not blank under the overlay. BottomModal neither traps focus nor

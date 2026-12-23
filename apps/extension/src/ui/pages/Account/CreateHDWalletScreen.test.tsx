@@ -143,14 +143,15 @@ vi.mock('@/ui/utils', async () => ({
 vi.mock('./createHDWalletComponents/Step1_Create', async () => {
   const React = await import('react');
   return {
-    Step1_Create: ({ contextData }: { contextData: { wordsType: number } }) =>
+    Step1_Create: ({ contextData, updateContextData }: any) =>
       React.createElement('div', {
         'data-testid': 'create-wallet-seed-step',
-        'data-words-type': contextData.wordsType
-      })
+        'data-words-type': contextData.wordsType,
+        'data-mnemonic': contextData.mnemonics
+      }, React.createElement('button', { 'data-testid': 'open-verification', onClick: () => updateContextData({ mnemonics: 'same-generated-phrase', tabType: 'VERIFY_WORDS' }) }))
   };
 });
-vi.mock('./createHDWalletComponents/Step1_Confirm', () => ({ Step1_Confirm: () => null }));
+vi.mock('./createHDWalletComponents/Step1_Confirm', () => ({ Step1_Confirm: () => <div data-testid="verification-step" /> }));
 
 vi.mock('@qbit/wallet-shared', async () => {
   const { AddressType: RealAddressType } = await import('@qbit/wallet-types');
@@ -245,6 +246,24 @@ describe('CreateHDWalletScreen', () => {
     vi.useRealTimers();
     vi.restoreAllMocks();
     cleanup();
+  });
+
+  it('returns from verification to the same phrase and confirms before leaving setup', async () => {
+    vi.mocked(useLocation).mockReturnValue({ state: { isImport: false, fromUnlock: true } } as ReturnType<typeof useLocation>);
+    render(<CreateHDWalletScreen />);
+    expect(screen.queryByTestId('hd-wallet-tabbar')).toBeNull();
+    fireEvent.click(screen.getByTestId('open-verification'));
+    expect(screen.getByTestId('verification-step')).toBeTruthy();
+    fireEvent.click(screen.getByTestId('header-back-button'));
+    expect(screen.getByTestId('create-wallet-seed-step').getAttribute('data-mnemonic')).toBe('same-generated-phrase');
+    expect(navigateMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('header-back-button'));
+    fireEvent.click(await screen.findByTestId('exit-wallet-setup-cancel'));
+    expect(screen.getByTestId('create-wallet-seed-step').getAttribute('data-mnemonic')).toBe('same-generated-phrase');
+    expect(navigateMock).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('header-back-button'));
+    fireEvent.click(await screen.findByTestId('exit-wallet-setup-confirm'));
+    expect(navigateMock).toHaveBeenCalledWith('WelcomeScreen');
   });
 
   it('defaults new wallets to 24-word recovery phrases', () => {
@@ -391,7 +410,7 @@ describe('CreateHDWalletScreen', () => {
     expect(screen.getByTestId('restore-report')).toBeTruthy();
   });
 
-  it('locks the header back button and step tabs only while the chain scan is in flight', async () => {
+  it('locks the step tabs from the scan on, and Back except to step from the restored-wallet page to the report', async () => {
     let resolveRestore!: (report: ReturnType<typeof completedReport>) => void;
     restoreQbitWallet.mockReturnValue(
       new Promise((resolve) => {
@@ -412,8 +431,21 @@ describe('CreateHDWalletScreen', () => {
     await act(async () => {
       resolveRestore(completedReport());
     });
+    // The wallet exists now: the seed form would run the restore again.
     expect(screen.getByTestId('restore-report')).toBeTruthy();
-    expect((screen.getByTestId('header-back-button') as HTMLButtonElement).disabled).toBe(false);
-    expect(screen.getByTestId('hd-wallet-tabbar').style.pointerEvents).not.toBe('none');
+    expect((screen.getByTestId('header-back-button') as HTMLButtonElement).disabled).toBe(true);
+    expect(screen.getByTestId('hd-wallet-tabbar').style.pointerEvents).toBe('none');
+
+    fireEvent.click(screen.getByTestId('restore-report-continue'));
+    await screen.findByTestId('restore-about');
+    expect(screen.getByTestId('hd-wallet-tabbar').style.pointerEvents).toBe('none');
+    const aboutBack = screen.getByTestId('header-back-button') as HTMLButtonElement;
+    expect(aboutBack.disabled).toBe(false);
+
+    fireEvent.click(aboutBack);
+    await screen.findByTestId('restore-report');
+    expect(screen.queryByTestId('restore-about')).toBeNull();
+    expect((screen.getByTestId('header-back-button') as HTMLButtonElement).disabled).toBe(true);
+    expect(navigateMock).not.toHaveBeenCalled();
   });
 });

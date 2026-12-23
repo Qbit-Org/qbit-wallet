@@ -232,6 +232,25 @@ describe('useHistoryAutoRefresh', () => {
     unmount()
   })
 
+  it('retires the old screen’s first-page request when its poller unmounts', async () => {
+    let finish!: (value: unknown) => void
+    const first = new Promise(resolve => (finish = resolve))
+    const wallet = { ...createWalletMock(), getAddressHistory: vi.fn()
+      .mockReturnValueOnce(first)
+      .mockResolvedValueOnce({ start: 0, total: 1, detail: [{ txid: 'current', confirmations: 1, timestamp: 100 }] }) }
+    const { wrapper, store } = createHookTestHarness({ wallet: wallet as any })
+    const home = renderHook(() => useHistoryAutoRefresh(), { wrapper })
+    home.unmount()
+    const history = renderHook(() => useHistoryAutoRefresh(), { wrapper })
+    await act(async () => { await Promise.resolve() })
+    await act(async () => {
+      finish({ start: 0, total: 1, detail: [{ txid: 'stale', confirmations: 0, timestamp: 50 }] })
+      await first
+    })
+    expect(store.getState().accounts.historyMap[address].list).toMatchObject([{ txid: 'current' }])
+    history.unmount()
+  })
+
   it('keeps manual callback generation protection when an older fetch resolves last', async () => {
     let resolveFirst!: (value: unknown) => void
     const first = new Promise(resolve => (resolveFirst = resolve))

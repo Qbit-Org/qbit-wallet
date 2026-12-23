@@ -68,7 +68,7 @@ export default function BoostScreen() {
     const hasVault = await wallet.hasVault();
     const isUnlocked = await wallet.isUnlocked();
 
-    if (!isBooted) {
+    if (!isBooted || !hasVault) {
       redirect('WelcomeScreen');
       return;
     }
@@ -77,11 +77,6 @@ export default function BoostScreen() {
       redirect('UnlockScreen', {
         autoUnlockByFace: true
       });
-      return;
-    }
-
-    if (!hasVault) {
-      redirect('WelcomeScreen');
       return;
     }
 

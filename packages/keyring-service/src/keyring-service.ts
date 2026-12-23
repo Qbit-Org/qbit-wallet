@@ -71,7 +71,11 @@ import type {
   QbitRecoveryVaultStatus,
   QbitReceiveNetworkName,
 } from './keyrings/qbit-hd-keyring'
-import { QBIT_RECOVERY_NETWORKS, qbitReceiveNetworksForHdPath } from './keyrings/qbit-hd-keyring'
+import {
+  QBIT_RECOVERY_NETWORKS,
+  QbitPqcFloorsPendingError,
+  qbitReceiveNetworksForHdPath,
+} from './keyrings/qbit-hd-keyring'
 
 const KEYRING_SDK_TYPES = {
   SimpleKeyring,
@@ -154,6 +158,11 @@ class DisplayKeyring {
   hdPath = ''
   accountIndexDerivation = false
   qbitRecovery?: QbitRecoveryState
+  /**
+   * Set while a restored Qbit wallet's signature-counter floor scan has not
+   * completed, so the wallet cannot sign yet.
+   */
+  qbitFloorsPending?: true
 
   constructor(keyring: Keyring) {
     this.accounts = keyring.accounts || []
@@ -252,6 +261,10 @@ interface QbitRestoredFloorSigningChallenge {
   expiresAt: number
   confirmed: boolean
   allowDuringMigration: boolean
+  // The status the budget reports with it: 'migrating' for a migrating key's
+  // challenge, and 'seed-only-restored' for one a key whose counter metadata
+  // cannot be read was given. Kept, so a reused challenge reports it again.
+  recoveryStatus: 'migrating' | 'seed-only-restored'
   // Allowed during a migration as a consolidation of a source no plan of
   // which is open, which signing checks again.
   migrationConsolidation?: boolean
@@ -354,7 +367,7 @@ export class QbitSigningAbortedError extends Error {
  * password-derived side state (e.g. a biometric-wrapped copy of the password)
  * can be invalidated before any concurrent unlock can observe the old value.
  */
-export type PasswordLifecycleEvent = 'boot' | 'passwordChanged' | 'reset'
+export type PasswordLifecycleEvent = 'boot' | 'vaultCreated' | 'passwordChanged' | 'reset'
 
 /**
  * KeyringService - Core service for managing multiple keyrings (wallets)
@@ -395,6 +408,9 @@ export class KeyringService extends EventEmitter {
   private displayedKeyringsReads = 0
   private activeQbitNetworkResolver?: () => string | undefined
   private passwordLifecycleHook?: (event: PasswordLifecycleEvent) => Promise<void> | void
+  // Onboarding is provisional until a non-empty first vault is durably saved.
+  private pendingBootState: Pick<StoreState, 'booted' | 'boostValue'> | undefined
+  private bootGeneration = 0
   private initialBoostValue: string = 'true'
   private storageKey: string = 'keyringState'
   private cachedKey: string = 'cached_pubkeys'
@@ -536,11 +552,16 @@ export class KeyringService extends EventEmitter {
     this.qbitRestoredFloorSigningChallenges.clear()
     this.qbitPqcSignatureBatches.clear()
     this.password = null
+    this.pendingBootState = undefined
 
     this.logger.debug('[KeyringService] Initialized')
 
     const keyringState = await this.storage.get(this.storageKey)
-    this.loadStore(keyringState)
+    // Older versions persisted a verifier before the user finished setup.
+    // Without a vault it is not a wallet and must not require that password.
+    this.loadStore(keyringState?.vault ? keyringState : {
+      booted: '', vault: null, boostValue: this.initialBoostValue,
+    })
     this.store.subscribe(value => {
       this.persistStoreState(value).catch(error => {
         this.logger?.error?.(
@@ -553,6 +574,8 @@ export class KeyringService extends EventEmitter {
 
   // reset total keyrings
   resetAllData = async () => {
+    this.bootGeneration += 1
+    this.pendingBootState = undefined
     // Clear persistent storage
     await this.persistStoreState({
       booted: '',
@@ -590,33 +613,41 @@ export class KeyringService extends EventEmitter {
     this.store = new ObservableStore(initState)
   }
 
-  boot = async (password: string) => {
-    // Booting over an existing vault would replace the password verifier while
-    // the vault stays encrypted under the old password; require a wipe first.
+  boot = async (password: string) => this.passwordChangeMutex.lock(async () => {
+    // An existing vault must never be rewrapped by first-run onboarding.
     if (this.hasVault()) {
       throw new Error(this.t('wallet_already_initialized'))
     }
-    this.password = password
+    if (!password) throw new Error(this.t('password_not_set'))
+    const generation = ++this.bootGeneration
     const boostValue = this.generateSecureBoostValue()
-    const encryptBooted = await this.encryptor.encrypt(password, boostValue)
-
-    // Update both in-memory and persistent storage
-    this.store.updateState({ booted: encryptBooted, boostValue })
-    this.memStore.updateState({ isUnlocked: true })
-
-    // A blob wrapped under a previous wallet's password is stale once a new
-    // password verifier exists.
+    const booted = await this.encryptor.encrypt(password, boostValue)
+    if (generation !== this.bootGeneration || this.hasVault()) {
+      throw new Error('Wallet setup changed while choosing a password')
+    }
+    this.pendingBootState = { booted, boostValue }
+    this.password = password
+    this.memStore.updateState({ isUnlocked: true, preMnemonics: '' })
     await this.runPasswordLifecycleHook('boot')
-
-    // Upgrade boost value on first boot (when initial value is still 'true')
-    await this.upgradeBoostValueIfNeeded()
-
+    if (generation !== this.bootGeneration) {
+      throw new Error('Wallet setup changed while choosing a password')
+    }
     this.setUnlocked()
     this.fullUpdate()
+  })
+
+  /** Forget an abandoned first-run session without touching any saved wallet. */
+  discardPendingBoot = async (): Promise<void> => {
+    if (this.hasVault()) return
+    this.bootGeneration += 1
+    this.pendingBootState = undefined
+    await this.setLocked()
+    this.memStore.updateState({ preMnemonics: '' })
+    await this.runPasswordLifecycleHook('reset')
   }
 
   isBooted = () => {
-    return !!this.store.getState().booted
+    return !!(this.pendingBootState?.booted || this.store.getState().booted)
   }
 
   hasVault = () => {
@@ -870,6 +901,10 @@ export class KeyringService extends EventEmitter {
         if (lockedSourceState?.networks?.[network]?.status !== 'seed-only-restored') {
           throw new Error('Qbit recovery migration is already active or unavailable')
         }
+        // Every plan of the migration signs, which the restore's floor gate
+        // refuses: starting now would save the source as migrating, with a
+        // destination, and then stop at its first signature.
+        if (source.pqcFloorsPending === true) throw new QbitPqcFloorsPendingError()
 
         const destinationKeyringIndex = this.keyrings.length
         source.beginQbitRecoveryMigration!(network, {
@@ -1011,6 +1046,8 @@ export class KeyringService extends EventEmitter {
         if (lockedSourceState?.networks?.[network]?.status !== 'seed-only-restored') {
           throw new Error('Qbit recovery migration is already active or unavailable')
         }
+        // As in createQbitMigrationKeyring: not while the source cannot sign.
+        if (source.pqcFloorsPending === true) throw new QbitPqcFloorsPendingError()
 
         source.beginQbitRecoveryMigration!(network, {
           destinationKeyringIndex,
@@ -1496,7 +1533,7 @@ export class KeyringService extends EventEmitter {
   }
 
   private getBoostValue = (): string => {
-    return this.store.getState().boostValue || this.initialBoostValue
+    return this.pendingBootState?.boostValue || this.store.getState().boostValue || this.initialBoostValue
   }
 
   /**
@@ -1511,7 +1548,7 @@ export class KeyringService extends EventEmitter {
    * @param {string} password
    */
   verifyPassword = async (password: string): Promise<boolean> => {
-    const encryptedBooted = this.store.getState().booted
+    const encryptedBooted = this.pendingBootState?.booted || this.store.getState().booted
     if (!encryptedBooted) {
       throw new Error(this.t('cannot_unlock_without_a_previous_vault'))
     }
@@ -1844,32 +1881,6 @@ export class KeyringService extends EventEmitter {
         }
         return this.publicQbitRecoveryState(keyring, network)
       })
-    )
-
-  acknowledgeQbitRecoveryRisk = (
-    address: string,
-    network?: QbitReceiveNetworkName
-  ): Promise<QbitRecoveryState> =>
-    this.mutateQbitRecoveryState(
-      address,
-      keyring => {
-        if (!keyring.acknowledgeQbitRecoveryRisk) throw new Error(this.t('not_supported'))
-        keyring.acknowledgeQbitRecoveryRisk()
-      },
-      network
-    )
-
-  dismissQbitRecoveryWarning = (
-    address: string,
-    network?: QbitReceiveNetworkName
-  ): Promise<QbitRecoveryState> =>
-    this.mutateQbitRecoveryState(
-      address,
-      keyring => {
-        if (!keyring.dismissQbitRecoveryWarning) throw new Error(this.t('not_supported'))
-        keyring.dismissQbitRecoveryWarning()
-      },
-      network
     )
 
   replaceQbitRecoveryMigrationPlans = (
@@ -2515,9 +2526,12 @@ export class KeyringService extends EventEmitter {
       metadata === undefined
         ? undefined
         : this.qbitSigningRecoveryStatus(keyring, metadata.recoveryStatus)
-    const restored =
-      !metadata || metadata.provenance === 'restored-floor' || recoveryStatus !== 'clean'
-    if (!restored) return budget
+    if (metadata !== undefined && !qbitKnownSigningRecoveryStatus(recoveryStatus)) {
+      throw new QbitRestoredFloorConfirmationError(
+        this.t('qbit_recovery_unknown_status_signing_blocked')
+      )
+    }
+    if (!qbitRestoredFloorChallengeRequired(metadata, recoveryStatus)) return budget
     if (recoveryStatus === 'migrated') {
       throw new QbitRestoredFloorConfirmationError(this.t('qbit_recovery_archived_signing_blocked'))
     }
@@ -2539,7 +2553,7 @@ export class KeyringService extends EventEmitter {
     ): QbitSignatureBudgetImpact => ({
       ...budget,
       restoredFloorRisk: {
-        recoveryStatus: 'seed-only-restored',
+        recoveryStatus: challenge.recoveryStatus,
         counterConfidence: 'chain-floor-only',
         knownOnChainSignatures: challenge.knownOnChainSignatures,
         challengeId: challenge.id,
@@ -2589,6 +2603,9 @@ export class KeyringService extends EventEmitter {
       expiresAt: now + QBIT_RESTORED_FLOOR_CHALLENGE_TTL_MS,
       confirmed: false,
       allowDuringMigration: effectiveAllowDuringMigration,
+      // Every status but these two refused above: a challenge reaches here
+      // only for a migrating key, or with no metadata to read a status from.
+      recoveryStatus: recoveryStatus === 'migrating' ? 'migrating' : 'seed-only-restored',
       ...(effectiveAllowDuringMigration && migrationConsolidation
         ? { migrationConsolidation: true }
         : {}),
@@ -2620,9 +2637,16 @@ export class KeyringService extends EventEmitter {
       metadata === undefined
         ? undefined
         : this.qbitSigningRecoveryStatus(keyring, metadata.recoveryStatus)
-    const restored =
-      !metadata || metadata.provenance === 'restored-floor' || recoveryStatus !== 'clean'
-    if (!restored) return undefined
+    // Read again here, under the signing lock, so a preflight taken under one
+    // status never authorises a signature under another: a request approved
+    // with no challenge while the key was seed-only restored is refused once
+    // a migration has started or archived it.
+    if (metadata !== undefined && !qbitKnownSigningRecoveryStatus(recoveryStatus)) {
+      throw new QbitRestoredFloorConfirmationError(
+        this.t('qbit_recovery_unknown_status_signing_blocked')
+      )
+    }
+    if (!qbitRestoredFloorChallengeRequired(metadata, recoveryStatus)) return undefined
     if (recoveryStatus === 'migrated') {
       throw new QbitRestoredFloorConfirmationError(this.t('qbit_recovery_archived_signing_blocked'))
     }
@@ -3577,7 +3601,11 @@ export class KeyringService extends EventEmitter {
       // password set beside new keyring instances. The live list is captured
       // synchronously below, so a keyring that passes here is serialized.
       this.assertLiveKeyrings(changedKeyrings)
-      const booted = this.store.getState().booted
+      const pendingBoot = this.pendingBootState
+      const booted = pendingBoot?.booted || this.store.getState().booted
+      // A failed first addition rolls back to an empty list. That is still
+      // unfinished setup, not a wallet whose password should be committed.
+      if (!this.hasVault() && this.keyrings.length === 0) return true
       const serializedKeyrings = await this.serializeLiveKeyrings()
       const encryptedString = await this.encryptor.encrypt(
         password,
@@ -3585,11 +3613,21 @@ export class KeyringService extends EventEmitter {
       )
       // A reset (and any new wallet booted after it) replaces the password
       // verifier; committing then would bring the wiped vault back.
-      if (this.store.getState().booted !== booted) {
+      if ((this.pendingBootState?.booted || this.store.getState().booted) !== booted) {
         throw new Error('The wallet was reset while this write was in progress')
       }
-      this.store.updateState({ vault: encryptedString })
-      await this.persistStoreState(this.store.getState())
+      if (pendingBoot) {
+        // Commit the verifier and seed together; a failed save must not
+        // publish a vault or leave a password-only setup on disk.
+        const state = { ...this.store.getState(), ...pendingBoot, vault: encryptedString }
+        await this.persistStoreState(state)
+        this.store.updateState(state)
+        this.pendingBootState = undefined
+        await this.runPasswordLifecycleHook('vaultCreated')
+      } else {
+        this.store.updateState({ vault: encryptedString })
+        await this.persistStoreState(this.store.getState())
+      }
       return true
     })
 
@@ -3886,6 +3924,7 @@ export class KeyringService extends EventEmitter {
         keyring,
         display ? display.network : this.activeQbitDisplayNetwork()
       )
+      if (keyring.pqcFloorsPending === true) displayKeyring.qbitFloorsPending = true
     }
     for (let i = 0; i < accounts.length; i++) {
       const pubkey = accounts[i]
@@ -4233,6 +4272,46 @@ function qbitRecoveryPlanOpenFor(keyring: Keyring, pubkey: string): boolean {
       record.migration?.plans.some(
         plan => plan.sourcePubkey === pubkey && plan.status !== 'confirmed'
       ) === true
+  )
+}
+
+/**
+ * The recovery statuses this version signs under (or refuses, for `migrated`).
+ * A defensive guard: loading a vault normalises any other stored network
+ * status to `seed-only-restored`, so stored data does not reach the refusal.
+ */
+function qbitKnownSigningRecoveryStatus(
+  recoveryStatus: QbitRecoveryVaultStatus | 'clean' | undefined
+): boolean {
+  return (
+    recoveryStatus === 'clean' ||
+    recoveryStatus === 'seed-only-restored' ||
+    recoveryStatus === 'migrating' ||
+    recoveryStatus === 'migrated'
+  )
+}
+
+/**
+ * Whether signing with a key needs a confirmed restored-floor challenge.
+ * SLH-DSA is stateless: a signature's leaf comes from the message and the
+ * secret key, never from the counter, which only stops a key at
+ * PQC_MAX_SIGNATURES. A seed-only restored key, whose counter is rebuilt from
+ * chain history as a minimum, and a clean key whose counter came from such a
+ * floor therefore sign as any other key does, with no per-signature
+ * confirmation. A challenge remains where it carries an authorisation: a
+ * migrating key signs only its reviewed migration plans and the
+ * consolidations they allow, and an archived key signs nothing. A key whose
+ * counter metadata cannot be read fails closed with a challenge. A missing
+ * or unknown recovery status never gets this far: both callers refuse to
+ * sign under it (qbitKnownSigningRecoveryStatus), as for an archived key.
+ */
+function qbitRestoredFloorChallengeRequired(
+  metadata: unknown,
+  recoveryStatus: QbitRecoveryVaultStatus | 'clean' | undefined
+): boolean {
+  return (
+    metadata === undefined ||
+    (recoveryStatus !== 'clean' && recoveryStatus !== 'seed-only-restored')
   )
 }
 

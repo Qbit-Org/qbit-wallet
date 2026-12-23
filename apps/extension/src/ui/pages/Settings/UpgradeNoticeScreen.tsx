@@ -29,7 +29,7 @@ export default function UpgradeNoticeScreen() {
           </Card>
           <Button
             text={t('ok')}
-            preset="danger"
+            preset="primary"
             onClick={async () => {
               window.history.go(-1);
             }}
