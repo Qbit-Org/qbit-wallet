@@ -173,7 +173,7 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
     restoredKeyring?.accounts.map(account => account.p2mr?.signatureCounter.provenance)
   ).toEqual(['restored-floor', 'restored-floor'])
   const temporaryKeyring = keyrings.find(keyring => keyring.key !== restoredKeyring!.key)
-  expect(keyrings.map(keyring => keyring.alianName)).toEqual(['Wallet 1', 'Wallet 2'])
+  expect(keyrings.map(keyring => keyring.alianName)).toEqual(['Main Wallet', 'Wallet 2'])
 
   // The restored wallet is current. Neither it nor the wallet onboarding
   // created carries a tag, on the card or in the account switcher.
@@ -360,7 +360,7 @@ test('G3 recovery: wipes, proves passphrase separation, and restores funded floo
   expect(archivedSource).toBeDefined()
   // The fresh wallet the migration created is named by the "Wallet N" rule.
   expect(finalKeyrings.map(keyring => keyring.alianName)).toEqual([
-    'Wallet 1',
+    'Main Wallet',
     'Wallet 2',
     'Wallet 3',
   ])

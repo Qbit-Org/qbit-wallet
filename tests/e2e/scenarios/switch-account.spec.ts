@@ -66,7 +66,7 @@ async function walletSummary(extension: ExtensionSession, page: Page) {
 }
 
 /**
- * Two wallets on Regtest: "Wallet 1", created at onboarding, and "Wallet 2",
+ * Two wallets on Regtest: "Main Wallet", created at onboarding, and "Wallet 2",
  * restored from the public test phrase through Add or import wallet. The
  * restored one is current.
  */
@@ -77,7 +77,7 @@ async function setUpTwoWallets(extension: ExtensionSession) {
   const home = new WalletHomePage(page)
   await home.waitUntilReady()
   await home.switchToRegtest()
-  await home.expectCurrentAccount({ walletName: 'Wallet 1', accountName: 'Account 1' })
+  await home.expectCurrentAccount({ walletName: 'Main Wallet', accountName: 'Account 1' })
 
   await home.openAddWallet()
   await onboarding.restoreAdditionalWallet(FIXED_MNEMONIC)
@@ -90,7 +90,7 @@ async function setUpTwoWallets(extension: ExtensionSession) {
   if (!created || !restored || others.length > 0) {
     throw new Error('expected one created and one restored wallet')
   }
-  expect([created.alianName, restored.alianName]).toEqual(['Wallet 1', 'Wallet 2'])
+  expect([created.alianName, restored.alianName]).toEqual(['Main Wallet', 'Wallet 2'])
   await home.expectCurrentAccount({
     walletName: 'Wallet 2',
     accountName: 'Account 1',
@@ -235,7 +235,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   // Every account, grouped under its wallet in wallet order, the current one marked.
   let sheet = await home.openAccountSwitcher()
   await expect.poll(() => sheet.walletKeys()).toEqual([created.key, restored.key])
-  await expect(sheet.walletName(created.key)).toHaveText('Wallet 1')
+  await expect(sheet.walletName(created.key)).toHaveText('Main Wallet')
   await expect(sheet.walletName(restored.key)).toHaveText('Wallet 2')
   await expect(sheet.walletTile(created.key)).toHaveAttribute(
     'data-color',
@@ -268,7 +268,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   // the open sheet; the dialog names that wallet.
   await sheet.addAccount(created.key)
   await sheet.expectNewAccountDialogOverSheet()
-  await expect(sheet.newAccountWalletName).toHaveText('Wallet 1')
+  await expect(sheet.newAccountWalletName).toHaveText('Main Wallet')
   await expect(sheet.newAccountWalletTile).toHaveAttribute(
     'data-color',
     walletColorForSlot(created.index)
@@ -277,7 +277,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   // Cancel, and Escape, go back to the open sheet with focus on the "+", and
   // create nothing.
   const beforeAdding = [
-    { name: 'Wallet 1', accounts: 1 },
+    { name: 'Main Wallet', accounts: 1 },
     { name: 'Wallet 2', accounts: 1 },
   ]
   await sheet.newAccountCancelButton.click()
@@ -303,13 +303,13 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   const savings = (await walletKeyring(extension, page, created.key)).accounts[1]
   expect(savings?.alianName).toBe('Savings')
   await home.expectCurrentAccount({
-    walletName: 'Wallet 1',
+    walletName: 'Main Wallet',
     accountName: 'Savings',
     address: savings!.address,
   })
   expect(await currentAddress(extension, page)).toBe(savings!.address)
   expect(await walletSummary(extension, page)).toEqual([
-    { name: 'Wallet 1', accounts: 2 },
+    { name: 'Main Wallet', accounts: 2 },
     { name: 'Wallet 2', accounts: 1 },
   ])
 
@@ -330,7 +330,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
     address: restoredSecond!.address,
   })
   expect(await walletSummary(extension, page)).toEqual([
-    { name: 'Wallet 1', accounts: 2 },
+    { name: 'Main Wallet', accounts: 2 },
     { name: 'Wallet 2', accounts: 2 },
   ])
 
@@ -344,7 +344,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   await page.getByTestId(`account-row-${savings!.address}`).click()
   await expect(page.getByTestId('switch-account-sheet')).toHaveCount(0)
   await home.expectCurrentAccount({
-    walletName: 'Wallet 1',
+    walletName: 'Main Wallet',
     accountName: 'Savings',
     address: savings!.address,
   })
@@ -359,12 +359,12 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   await expect(sheet.addAccountButton(created.key)).toBeFocused()
   await page.keyboard.press('Enter', { delay: 80 })
   await sheet.expectNewAccountDialogOverSheet()
-  await expect(sheet.newAccountWalletName).toHaveText('Wallet 1')
+  await expect(sheet.newAccountWalletName).toHaveText('Main Wallet')
   const nameField = sheet.newAccountNameInput
   await expect(nameField).toBeFocused()
   await expect(nameField).toHaveAttribute('placeholder', 'Account 3')
   expect(await walletSummary(extension, page)).toEqual([
-    { name: 'Wallet 1', accounts: 2 },
+    { name: 'Main Wallet', accounts: 2 },
     { name: 'Wallet 2', accounts: 2 },
   ])
   await nameField.fill('Travel')
@@ -375,12 +375,12 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   const travel = (await walletKeyring(extension, page, created.key)).accounts[2]
   expect(travel?.alianName).toBe('Travel')
   await home.expectCurrentAccount({
-    walletName: 'Wallet 1',
+    walletName: 'Main Wallet',
     accountName: 'Travel',
     address: travel!.address,
   })
   expect(await walletSummary(extension, page)).toEqual([
-    { name: 'Wallet 1', accounts: 3 },
+    { name: 'Main Wallet', accounts: 3 },
     { name: 'Wallet 2', accounts: 2 },
   ])
 
@@ -500,8 +500,8 @@ test('switch account: Remove Wallet, new wallets named "Wallet N" and the last w
     `account-row-${created.accounts[0]!.address}`
   )
   await sheet.close()
-  await home.expectCurrentAccount({ walletName: 'Wallet 1', accountName: 'Account 1' })
-  expect(await walletSummary(extension, page)).toEqual([{ name: 'Wallet 1', accounts: 1 }])
+  await home.expectCurrentAccount({ walletName: 'Main Wallet', accountName: 'Account 1' })
+  expect(await walletSummary(extension, page)).toEqual([{ name: 'Main Wallet', accounts: 1 }])
 
   // N is the number of wallets once the new one is added; the removed wallet
   // does not count, so its number is free again, although the new wallet
@@ -529,7 +529,7 @@ test('switch account: Remove Wallet, new wallets named "Wallet N" and the last w
   })
 
   // Removing a wallet that is not current leaves the current wallet and
-  // account as they were. With "Wallet 1" removed, two wallets once the next
+  // account as they were. With "Main Wallet" removed, two wallets once the next
   // is added: "Wallet 2" is taken, so the number goes up to the next free one.
   sheet = await home.openAccountSwitcher()
   await sheet.removeWallet(created.key)
@@ -983,7 +983,12 @@ test('switch account balances: reads that fail after an earlier total show it di
       stale
         ? 'account_switcher_account_balance_stale_label'
         : 'account_switcher_account_balance_label',
-      ['Account 1', 'Wallet 1', shortAddress(other), switcherExactAmount(150_000_000, REGTEST_UNIT)]
+      [
+        'Account 1',
+        'Main Wallet',
+        shortAddress(other),
+        switcherExactAmount(150_000_000, REGTEST_UNIT),
+      ]
     )
   await expect(sheet.accountRow(other)).toHaveAccessibleName(label(false))
   await sheet.close()

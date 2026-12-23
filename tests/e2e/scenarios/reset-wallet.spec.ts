@@ -336,7 +336,7 @@ async function goBack(page: Page): Promise<void> {
 }
 
 /**
- * One wallet, "Wallet 1", made at onboarding and then moved to Regtest; the
+ * One wallet, "Main Wallet", made at onboarding and then moved to Regtest; the
  * tab the extension opened on install is closed.
  */
 async function onboardWallet(extension: ExtensionSession) {
@@ -351,7 +351,7 @@ async function onboardWallet(extension: ExtensionSession) {
   const [keyring, ...others] = await walletKeyrings(extension, page)
   if (!keyring || others.length > 0) throw new Error('expected the one wallet onboarding made')
   const address = keyring.accounts[0]!.address
-  await home.expectCurrentAccount({ walletName: 'Wallet 1', accountName: 'Account 1', address })
+  await home.expectCurrentAccount({ walletName: 'Main Wallet', accountName: 'Account 1', address })
   return { page, home, onboarding, words, keyring, address, initialChain }
 }
 
@@ -593,8 +593,12 @@ test('reset wallet: Settings → Security erases the wallet and keeps only the l
     name: fresh!.alianName,
     accounts: fresh!.accounts.map(account => account.alianName),
     color: fresh!.color,
-  }).toEqual({ name: 'Wallet 1', accounts: ['Account 1'], color: walletColorForSlot(fresh!.index) })
-  await home.expectCurrentAccount({ walletName: 'Wallet 1', accountName: 'Account 1' })
+  }).toEqual({
+    name: 'Main Wallet',
+    accounts: ['Account 1'],
+    color: walletColorForSlot(fresh!.index),
+  })
+  await home.expectCurrentAccount({ walletName: 'Main Wallet', accountName: 'Account 1' })
   await expect(home.cardWalletTile).toHaveAttribute('data-color', walletColorForSlot(fresh!.index))
   expect(await extension.requestWalletController<string>(page, 'getChainType')).toBe(initialChain)
   expect(await contactNames(extension, page)).toEqual([])
@@ -641,7 +645,7 @@ test('reset wallet: Remove Wallet on the last wallet in the account switcher ope
   })
   expect(await currentAddress(extension, page)).toBe(address)
   await sheet.close()
-  await home.expectCurrentAccount({ walletName: 'Wallet 1', address })
+  await home.expectCurrentAccount({ walletName: 'Main Wallet', address })
 
   // Confirmed with the password, it resets the wallet.
   sheet = await home.openAccountSwitcher()
@@ -671,7 +675,7 @@ test('reset wallet: every wallet window and every connected site learns of it, a
   const other = await extension.openWallet('/main')
   const otherHome = new WalletHomePage(other)
   await otherHome.waitUntilReady()
-  await otherHome.expectCurrentAccount({ walletName: 'Wallet 1', address })
+  await otherHome.expectCurrentAccount({ walletName: 'Main Wallet', address })
 
   // Reset from the first window.
   await page.bringToFront()
@@ -744,7 +748,7 @@ test("reset wallet: Security shows the current wallet's recovery phrase and chan
   await page.getByTestId('tab-home').click()
   await home.waitUntilReady()
   await home.switchAccount(address)
-  await home.expectCurrentAccount({ walletName: 'Wallet 1' })
+  await home.expectCurrentAccount({ walletName: 'Main Wallet' })
   await home.openSettings()
   security = await settings.openSecurity()
   phrase = await security.openRecoveryPhrase()

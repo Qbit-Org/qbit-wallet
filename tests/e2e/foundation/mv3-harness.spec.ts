@@ -18,8 +18,8 @@ test.describe('deterministic MV3 harness', () => {
       new RegExp(`^chrome-extension://${extension.extensionId}/index\\.html#/welcome`)
     )
 
-    await expect(walletPage.getByText('Qbit', { exact: true })).toBeVisible()
-    await expect(walletPage.getByText('Create new wallet', { exact: true })).toBeVisible()
+    await expect(walletPage.getByTestId('welcome-logo')).toHaveText('Qbit Wallet')
+    await expect(walletPage.getByText('Create a new wallet', { exact: true })).toBeVisible()
 
     const snapshot = await regtest.snapshot()
     expect(snapshot).toMatchObject({
