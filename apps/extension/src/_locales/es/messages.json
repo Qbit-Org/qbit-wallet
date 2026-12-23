@@ -8,6 +8,15 @@
   "account_creation_already_in_progress": {
     "message": "Ya se está creando una cuenta para esta billetera. Espera a que termine antes de crear otra."
   },
+  "add_account_receive_first": {
+    "message": "Para añadir otra cuenta, primero recibe fondos en «$1». Hasta entonces, es posible que una restauración con tu frase semilla no encuentre una cuenta nueva."
+  },
+  "add_account_activity_check_failed": {
+    "message": "No se pudo comprobar si una restauración con tu frase semilla encontraría otra cuenta, así que no se añadió ninguna. Revisa tu conexión e inténtalo de nuevo."
+  },
+  "add_account_limit_reached": {
+    "message": "Esta billetera ha llegado a $1 cuentas, el máximo que una restauración con tu frase semilla puede encontrar. Para tener más cuentas, añade otra billetera."
+  },
   "add_address": {
     "message": "Agregar dirección"
   },

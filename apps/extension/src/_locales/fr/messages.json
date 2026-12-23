@@ -8,6 +8,15 @@
   "account_creation_already_in_progress": {
     "message": "Un compte est déjà en cours de création pour ce portefeuille. Attendez la fin avant d'en créer un autre."
   },
+  "add_account_receive_first": {
+    "message": "Pour ajouter un autre compte, recevez d’abord des fonds sur « $1 ». D’ici là, une restauration à partir de votre phrase de récupération pourrait ne pas trouver un nouveau compte."
+  },
+  "add_account_activity_check_failed": {
+    "message": "Impossible de vérifier si une restauration à partir de votre phrase de récupération trouverait un autre compte ; aucun compte n’a donc été ajouté. Vérifiez votre connexion et réessayez."
+  },
+  "add_account_limit_reached": {
+    "message": "Ce portefeuille a atteint $1 comptes, le maximum qu’une restauration à partir de votre phrase de récupération peut trouver. Pour avoir plus de comptes, ajoutez un autre portefeuille."
+  },
   "add_address": {
     "message": "Ajouter une adresse"
   },

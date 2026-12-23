@@ -54,6 +54,21 @@ repository.
   three, and the migration flow says "new wallet" where it said "fresh
   wallet".
 
+### Accounts and receiving
+
+- Add Account no longer creates an account that a restore from the seed
+  phrase would not find on the network in use (#277). A restore scans the
+  wallet's addresses in order and stops after 20 unused ones in a row, or
+  at 100 addresses, so funds sent to an account past that point would be
+  missing afterwards. In a wallet that never received funds, the 21st
+  account is refused. The message names the account to receive funds in
+  first, after which more accounts can be added. The first 20 accounts can
+  still be added offline.
+- Receive uses the same limit for an address it has not shown before
+  (#154). Before, with 46 accounts of which only the first and the 31st
+  were used, it could offer the 46th's address, although a restore stops at
+  the 21st.
+
 ### Repository and release
 
 - The workspace builds with pnpm alone, and `lerna` is removed (#267, #270). The

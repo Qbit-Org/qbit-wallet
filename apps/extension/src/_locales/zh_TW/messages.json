@@ -8,6 +8,15 @@
   "account_creation_already_in_progress": {
     "message": "此錢包正在建立帳戶，請等待完成後再建立另一個。"
   },
+  "add_account_receive_first": {
+    "message": "若要新增其他帳戶，請先使用「$1」收款。在此之前，以助記詞還原錢包時可能找不到新帳戶。"
+  },
+  "add_account_activity_check_failed": {
+    "message": "無法確認以助記詞還原時能否找到其他帳戶，因此未新增帳戶。請檢查連線後再試一次。"
+  },
+  "add_account_limit_reached": {
+    "message": "此錢包已達 $1 個帳戶，這是以助記詞還原時所能找到的上限。若需要更多帳戶，請新增另一個錢包。"
+  },
   "add_address": {
     "message": "添加地址"
   },
