@@ -7546,7 +7546,7 @@ export class WalletController extends BaseController {
     // receives can only be moved on by the migration.
     const recoveryStatus = raw.effectiveQbitRecoveryStatus?.(network)
     if (recoveryStatus === 'migrating' || recoveryStatus === 'migrated') {
-      throw new Error(t('add_account_funds_moved'))
+      throw new Error(t('add_account_funds_moved', [`${DEFAULT_QBIT_RESTORE_GAP_LIMIT}`]))
     }
     if (nextIndex >= DEFAULT_QBIT_RESTORE_MAX_INDEXES) {
       throw new Error(t('add_account_limit_reached', [`${DEFAULT_QBIT_RESTORE_MAX_INDEXES}`]))

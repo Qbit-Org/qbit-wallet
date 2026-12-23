@@ -319,7 +319,7 @@ describe('Add Account on a restored wallet', () => {
       const keyring = await createRestoredWallet(20)
       vi.spyOn(raw(), 'effectiveQbitRecoveryStatus').mockReturnValue(status)
 
-      await expectRefused(keyring, 'add_account_funds_moved')
+      await expectRefused(keyring, 'add_account_funds_moved | 20')
     }
   )
 

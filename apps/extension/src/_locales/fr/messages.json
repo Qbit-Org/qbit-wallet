@@ -15,7 +15,7 @@
     "message": "Impossible de vérifier si une restauration à partir de votre phrase de récupération trouverait un autre compte ; aucun compte n’a donc été ajouté. Vérifiez votre connexion et réessayez."
   },
   "add_account_funds_moved": {
-    "message": "Les fonds de ce portefeuille sont en cours de transfert, ou ont déjà été transférés, vers un nouveau portefeuille. Ajoutez plutôt des comptes au nouveau portefeuille."
+    "message": "Aucune des $1 prochaines adresses de ce portefeuille n’a été utilisée ; aucun compte n’a donc été ajouté. Pour un nouveau compte, utilisez le nouveau portefeuille qui reçoit les fonds de celui-ci."
   },
   "add_account_limit_reached": {
     "message": "Ce portefeuille a atteint $1 comptes, le maximum qu’une restauration à partir de votre phrase de récupération peut trouver. Pour avoir plus de comptes, ajoutez un autre portefeuille."

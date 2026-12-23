@@ -15,7 +15,7 @@
     "message": "No se pudo comprobar si una restauración con tu frase semilla encontraría otra cuenta, así que no se añadió ninguna. Revisa tu conexión e inténtalo de nuevo."
   },
   "add_account_funds_moved": {
-    "message": "Los fondos de esta billetera se están moviendo, o ya se movieron, a una billetera nueva. Añade las cuentas en la billetera nueva."
+    "message": "Ninguna de las próximas $1 direcciones de esta billetera se ha usado, así que no se añadió ninguna cuenta. Para tener una cuenta nueva, usa la billetera nueva a la que van los fondos de esta."
   },
   "add_account_limit_reached": {
     "message": "Esta billetera ha llegado a $1 cuentas, el máximo que una restauración con tu frase semilla puede encontrar. Para tener más cuentas, añade otra billetera."

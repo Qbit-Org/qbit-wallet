@@ -84,8 +84,8 @@ repository.
   46th's address, although a restore stops at the 21st.
 - Moving funds to a new wallet uses the same limit for the addresses it
   pays in that wallet. Before, it could pay one that a restore of the new
-  wallet would not find, if the wallet had handed out 20 or more addresses
-  in a row that never received funds.
+  wallet would not find, when 20 or more unused addresses in a row lay
+  below a used one. Fund movements already planned keep their address.
 
 ### Repository and release
 

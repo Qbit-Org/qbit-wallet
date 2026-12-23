@@ -15,7 +15,7 @@
     "message": "Couldn't check whether a restore from your seed phrase would find another account, so none was added. Check your connection and try again."
   },
   "add_account_funds_moved": {
-    "message": "This wallet's funds are moving, or have moved, to a new wallet. Add accounts to the new wallet instead."
+    "message": "None of this wallet's next $1 addresses has been used, so no account was added. For a new account, use the new wallet that this wallet's funds go to."
   },
   "add_account_limit_reached": {
     "message": "This wallet has reached $1 accounts, the most a restore from your seed phrase can find. To get more accounts, add another wallet."
