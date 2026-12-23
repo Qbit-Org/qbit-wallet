@@ -5797,21 +5797,25 @@ describe('WalletController qbit P2MR send path', () => {
 
   it.each([
     // Add Account looks from index 100 on after a restore.
-    ['the oldest unpaid index', 100, null, 100],
-    ['the next one while the oldest is on screen', 100, 100, 101],
+    ['the oldest unpaid index', 100, null, 100, 20],
+    ['the next one while the oldest is on screen', 100, 100, 101, 20],
+    // Receive of an older version could issue an index far out.
+    ['the lowest index, though never issued', 100, null, 100, 0, 119],
+    ['one never issued while the only issued one is on screen', 100, 100, 101, 1],
     // Within reach even the one on screen comes before any past it.
-    ['the last index within reach', 99, 99, 99],
+    ['the last index within reach', 99, 99, 99, 20],
   ])(
     'pays %s when %i of the 100 indexes a restore scans are funded',
-    async (_case, funded, currentIndex, expected) => {
+    async (_case, funded, currentIndex, expected, issuedPast, farIndex?: number) => {
       const { wallet, fixture, planned, holdDestination } = gapAllocationFixture('c0')
       await holdDestination(
-        120,
+        issuedPast + 100,
         Array.from({ length: funded }, (_, index) => index)
       )
       const ledger = fixture.destinationRawKeyring.getQbitReceiveState()
       fixture.destinationRawKeyring.getQbitReceiveState.mockReturnValue({
         ...ledger,
+        issuedIndexes: [...ledger.issuedIndexes, ...(farIndex === undefined ? [] : [farIndex])],
         currentIndex,
       } as any)
 
@@ -5932,6 +5936,15 @@ describe('WalletController qbit P2MR send path', () => {
       [46],
       [...Array.from({ length: 20 }, (_, index) => index), 46],
       20,
+    ],
+    // Index 104 is lower, but no restore scans it either.
+    [
+      'keeps',
+      'while the lower indexes left lie past the 100 a restore scans',
+      111,
+      [...Array.from({ length: 104 }, (_, index) => index), 110],
+      undefined,
+      110,
     ],
     // Another index would be past the reach as well.
     [

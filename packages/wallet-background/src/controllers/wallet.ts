@@ -5656,12 +5656,14 @@ export class WalletController extends BaseController {
         .filter(index => !funded.has(index) && !activeDestinationIndexes.has(index))
         .sort((left, right) => left - right)
       // With none within reach, as once all 100 indexes a restore scans are
-      // funded, the sweep goes past them, to the oldest unpaid index, the
-      // nearest one to where Add Account looks after a restore.
+      // funded, the sweep goes past them, to the lowest unpaid index, issued
+      // or not, the nearest one to where Add Account looks after a restore.
       const reachable = reusable.filter(index => index <= lastRestorable)
-      const choices = reachable.length > 0 ? reachable : reusable
-      const preferred = choices.find(index => index !== receiveLedger?.currentIndex)
-      return preferred ?? choices[0] ?? candidate
+      const choices =
+        reachable.length > 0
+          ? reachable
+          : [...reusable, candidate].sort((left, right) => left - right)
+      return choices.find(index => index !== receiveLedger?.currentIndex) ?? choices[0]!
     }
     let destinationActivity: Promise<void> | undefined
     const destinationIndexFor = async (sourcePubkey: string): Promise<number> => {
@@ -5683,8 +5685,11 @@ export class WalletController extends BaseController {
       // A plan made before the restore's reach was checked can have paired the
       // source with an index past it. Paying a second destination links the
       // two; paying that one again would hide the funds from every restore of
-      // the fresh seed. The pairing stays when no lower index is left.
-      return Math.min(paired ?? Infinity, nextDestinationIndex())
+      // the fresh seed. The pairing stays when no lower index is left, or none
+      // that a restore scans.
+      const next = nextDestinationIndex()
+      if (paired === undefined) return next
+      return next < Math.min(paired, DEFAULT_QBIT_RESTORE_MAX_INDEXES) ? next : paired
     }
     let hasDeferredFunds = false
     let destinationActivityError: unknown

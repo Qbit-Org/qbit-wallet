@@ -10,37 +10,37 @@ repository.
 ### Accounts
 
 - From 100 accounts on, Add Account looks for older funds in the next 100
-  addresses, not in the next 20 (#282). A restore from the seed phrase
+  addresses, not in the next 20 (#283). A restore from the seed phrase
   stops at 100 addresses and says to add accounts for more, and before, funds
   more than 20 addresses further on could not be reached. The look can take
   several seconds. When it finds nothing, the message says that the next 100
   addresses are unused.
 - When Add Account asks to receive funds in an account first, it names one
-  whose address Receive shows (#282). Before, it could name an account
+  whose address Receive shows (#283). Before, it could name an account
   whose address waits for funds moved from another wallet. When there is no
   such account, or while the wallet's signature scan has not finished, it
   says so.
 - Add Account also counts the activity the wallet has recorded when the
-  explorer leaves it out (#282). Before, it could then refuse an account
+  explorer leaves it out (#283). Before, it could then refuse an account
   that a restore finds, or name one that was already used.
 - When Add Account fails on a wallet restored from its seed phrase, the
-  wallet runs its signature scan at once, so it can sign again (#282).
+  wallet runs its signature scan at once, so it can sign again (#283).
   Before, signing stayed locked until the next unlock or network switch, or
   until Add Account succeeded.
 
 ### Moving funds to a new wallet
 
 - Moving funds no longer picks an account of the new wallet that has been
-  paid since Receive was last opened there (#282). Paying it again would
+  paid since Receive was last opened there (#283). Paying it again would
   link the two payments. When the new wallet's activity cannot be read, only
-  accounts that already have an address there are moved, and trying again
-  moves the others.
+  accounts that already have an address there are moved. The others follow
+  once those movements have confirmed.
 - An account that receives more funds after an earlier movement goes to the
   same address of the new wallet as before, unless a restore of the new
-  wallet would not find that address (#282). It then goes to one that a
+  wallet would not find that address (#283). It then goes to one that a
   restore finds. Movements already planned keep their address.
 - Once a migration has paid all 100 addresses that a restore finds, it goes
-  on with the oldest unpaid address after them (#282). Before, it could skip
+  on with the lowest unpaid address after them (#283). Before, it could skip
   addresses that Receive had already shown and pay one further out.
 
 ## 1.0.14

@@ -182,17 +182,17 @@ while the sweep's landing index stays within the reach of a standard restore,
 which starts at index 0 and stops at the first full gap in the funded set
 (recorded activity plus every planned sweep, all of which confirm before a
 migration completes; activity only the live read shows does not count, as an
-unconfirmed payment can still drop out), even when a funded index lies beyond that gap. When a
-full gap of unfunded receive intents would push the sweep past that reach, the
-oldest such index is funded instead — reusing a presented address costs single-use
-hygiene once, while an undiscoverable sweep forfeits the funds in every later
-seed-only restore of the fresh seed. For the same reason a source paired with an
-index past that reach, by a plan older than this rule, gets a new index when it
-sweeps again: the second destination links two of the fresh wallet's addresses,
-but a restore finds the funds. It keeps the old index only when no lower one is
-unfunded, and its earlier plans stay as they are. Once all 100
-indexes a restore scans are funded, no index within reach is left, and a sweep
-funds the oldest unfunded index after them. The destination indexes a sweep will
+unconfirmed payment can still drop out), even when a funded index lies beyond
+that gap. When a full gap of unfunded receive intents would push the sweep past
+that reach, the oldest such index is funded instead — reusing a presented address
+costs single-use hygiene once, while an undiscoverable sweep forfeits the funds
+in every later seed-only restore of the fresh seed. For the same reason a source
+paired with an index past that reach, by a plan older than this rule, gets a new
+index when it sweeps again: the second destination links two of the fresh
+wallet's addresses, but a restore finds the funds. It keeps the old index only
+when no lower one that a restore scans is unfunded, and its earlier plans stay as
+they are. Once all 100 indexes a restore scans are funded, a sweep funds the
+lowest unfunded index after them. The destination indexes a sweep will
 pay are activated in the destination wallet up front, and their receive-ledger
 reservations persist in the same vault write as the plans that pay them — a
 reservation surviving a failure between two separate writes would durably burn
