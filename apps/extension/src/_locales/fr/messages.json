@@ -2820,10 +2820,10 @@
     "message": "Quitter la configuration"
   },
   "setup_interrupted": {
-    "message": "La configuration a été interrompue avant l’enregistrement de votre portefeuille. Définissez à nouveau votre mot de passe pour recommencer. Cela se produit au bout de 10 minutes, si la page est rechargée ou perd sa connexion à l’extension, ou si la configuration est lancée dans une autre fenêtre."
+    "message": "La configuration a été interrompue avant l’enregistrement de votre portefeuille. Définissez à nouveau votre mot de passe pour recommencer. Cela arrive après 10 minutes, si la page est rechargée ou perd sa connexion à l’extension, ou si la configuration commence dans une autre fenêtre."
   },
   "setup_interrupted_phrase": {
-    "message": "Si vous avez noté la phrase de récupération affichée par cette fenêtre pendant la configuration, jetez-la. Vous en recevrez une nouvelle."
+    "message": "Si vous avez noté la phrase de récupération affichée dans cette fenêtre, jetez-la. Vous en recevrez une nouvelle."
   },
   "confirm_wallet_details": {
     "message": "Confirmez votre portefeuille"
