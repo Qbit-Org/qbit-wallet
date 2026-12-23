@@ -584,6 +584,20 @@ describe('WalletController qbit receive intents', () => {
     expect(keyringService.setQbitReceiveIntent).not.toHaveBeenCalled()
   })
 
+  it('neither offers nor lists an unused address past the reach of a restore, though issued', async () => {
+    keyring = walletKeyring(Array.from({ length: 46 }, (_, index) => account(index)))
+    selectedAccount = keyring.accounts[45]
+    ledgers.testnet4 = { currentIndex: 45, issuedIndexes: [5, 20, 21, 45], usedIndexes: [] }
+    activeAddresses = ['tq-0', 'tq-30']
+
+    const state = await controller.ensureQbitReceiveIntent()
+
+    expect(state.current).toBeNull()
+    // Index 30 has activity already, so it stays listed.
+    expect(state.previous.map(address => address.index)).toEqual([30, 20, 5, 0])
+    expect(keyringService.setQbitReceiveIntent).not.toHaveBeenCalled()
+  })
+
   it('does not offer a never-issued selected address past the restore gap', async () => {
     keyring = walletKeyring(Array.from({ length: 21 }, (_, index) => account(index)))
     ledgers.testnet4 = { currentIndex: 0, issuedIndexes: [0], usedIndexes: [] }

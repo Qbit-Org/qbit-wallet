@@ -30,6 +30,7 @@ const SWITCHER_KEYS = [
   'account_switcher_wallet_options_label',
   'account_switcher_wallet_unavailable',
   'add_account_activity_check_failed',
+  'add_account_funds_moved',
   'add_account_limit_reached',
   'add_account_receive_first',
   'create',
