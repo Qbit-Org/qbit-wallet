@@ -181,8 +181,8 @@ on-chain trace for a restore scan to extend past, so allocation only skips
 while the sweep's landing index stays within the reach of a standard restore,
 which starts at index 0 and stops at the first full gap in the funded set
 (observed activity plus every planned sweep, all of which confirm before a
-migration completes; a payment the live read shows as unconfirmed does not
-count, as it can still drop out), even when a funded index lies beyond
+migration completes; an unconfirmed payment that only the live read shows does
+not count, as it can still drop out), even when a funded index lies beyond
 that gap. When a full gap of unfunded receive intents would push the sweep past
 that reach, the oldest such index is funded instead — reusing a presented address
 costs single-use hygiene once, while an undiscoverable sweep forfeits the funds
