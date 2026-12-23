@@ -1,5 +1,25 @@
 # @qbit/wallet-state
 
+## 9.0.0
+
+### Major Changes
+
+- 15f1911: Breaking change: the send plan review drops its restored-floor warning, and `QbitSendPlanReviewReady` loses `restoredFloorRisk`, `riskAccepted` and `onRiskAcceptedChange`; Confirm starts the plan without confirming a challenge. A review a release before 1.0.14 left in the route state with a `restoredFloorRisk`, readable or not, is read without it rather than refused. Message signing drops its restored-floor card and gating: the keyring gives a message a challenge only for a key whose counter metadata cannot be read, which then fails at its signature, unconfirmed, and its request's challenge is released as the request fails.
+
+### Minor Changes
+
+- 15f1911: `WalletContext` drops `acknowledgeQbitRecoveryRisk` and `dismissQbitRecoveryWarning`, and `getQbitConcurrentInstanceHint` takes an optional restored-wallet identity. The navigation route list gains `QbitRecoveryMigrationScreen` with its `sourceKeyringIndex` and `sourceAnchorPubkey`, so the account switcher can open it.
+
+### Patch Changes
+
+- fd07f90: Drop the `react-router-dom` peer dependency. Nothing in the package imports the router: its navigation context leaves routing to the page that provides it. The extension moves `react-router-dom` to 7.18.7 for GHSA-x8j4-g9rr-8j87, and a peer range of `^6.3.0` would have been a false requirement.
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+  - @qbit/keyring-service@3.0.0
+  - @qbit/wallet-shared@4.1.0
+
 ## 8.0.1
 
 ### Patch Changes
