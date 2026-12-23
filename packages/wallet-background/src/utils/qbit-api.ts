@@ -2226,8 +2226,11 @@ export function qbitStatsToAddressSummary(stats: EsploraAddressStats): AddressSu
   }
 }
 
-function qbitStatsHaveActivity(stats: EsploraAddressStats): boolean {
-  return [stats.chain_stats, stats.mempool_stats].some(
+function qbitStatsHaveActivity(
+  stats: EsploraAddressStats,
+  scopes = [stats.chain_stats, stats.mempool_stats]
+): boolean {
+  return scopes.some(
     item =>
       item.tx_count > 0 ||
       item.funded_txo_count > 0 ||
@@ -2235,6 +2238,20 @@ function qbitStatsHaveActivity(stats: EsploraAddressStats): boolean {
       item.funded_txo_sum > 0 ||
       item.spent_txo_sum > 0
   )
+}
+
+/**
+ * The activity of an address, read live: `unconfirmed` when none of it is in
+ * a block yet, so that all of it can still drop out.
+ */
+export async function readQbitAddressActivity(
+  client: Pick<QbitEsploraClient, 'getAddressStats'>,
+  address: string
+): Promise<'none' | 'unconfirmed' | 'confirmed'> {
+  const stats = await client.getAddressStats(address)
+  assertValidQbitStats(stats, address)
+  if (qbitStatsHaveActivity(stats, [stats.chain_stats])) return 'confirmed'
+  return qbitStatsHaveActivity(stats) ? 'unconfirmed' : 'none'
 }
 
 function assertValidQbitStats(stats: EsploraAddressStats, address: string): void {

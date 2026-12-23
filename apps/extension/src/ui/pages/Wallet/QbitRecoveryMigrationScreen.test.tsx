@@ -677,7 +677,8 @@ describe('QbitRecoveryMigrationScreen', () => {
       toSignDatas: [],
       deferredSources: [
         { address: 'qbrt1zminerpayout', reason: 'history_too_large', maxTransactions: 10_000 },
-        { address: 'qbrt1zbusypayout', reason: 'history_incomplete' }
+        { address: 'qbrt1zbusypayout', reason: 'history_incomplete' },
+        { address: 'qbrt1zwaitingpayout', reason: 'destination_unread' }
       ]
     });
 
@@ -689,6 +690,28 @@ describe('QbitRecoveryMigrationScreen', () => {
     // Each source keeps its own reason.
     expect(notice.textContent).toContain(`qbit_recovery_deferred_history_too_large:${(10_000).toLocaleString()}`);
     expect(notice.textContent?.match(/qbit_recovery_deferred_history_/g)).toHaveLength(2);
+    expect(notice.textContent).toContain('qbrt1zwaitingpayoutqbit_recovery_deferred_destination_unread');
+    expect(screen.getByText('qbit_recovery_pending_title')).toBeTruthy();
+  });
+
+  it.each([
+    ['names only the accounts left out', [{ address: 'qbrt1zwaitingpayout', reason: 'destination_unread' }], false],
+    ['still says that it waits when no account was left out', [], true]
+  ])('with nothing planned, %s', async (_case, deferredSources, waits) => {
+    const unplannedState = { ...migratingState, migration: { ...migratingState.migration, plans: [] } };
+    wallet.getQbitRecoveryState.mockResolvedValue(unplannedState);
+    wallet.advanceQbitRecoveryMigration.mockReset().mockResolvedValue(unplannedState);
+    wallet.prepareQbitRecoveryMigration
+      .mockReset()
+      .mockResolvedValue({ state: unplannedState, toSignDatas: [], deferredSources });
+
+    render(<QbitRecoveryMigrationScreen />);
+
+    // The way to try again is there in both cases.
+    expect(await screen.findByText('qbit_recovery_check_status')).toBeTruthy();
+    expect(Boolean(screen.queryByTestId('qbit-recovery-deferred-sources'))).toBe(!waits);
+    expect(Boolean(screen.queryByText('qbit_recovery_pending_title'))).toBe(waits);
+    expect(Boolean(screen.queryByText('qbit_recovery_pending_body'))).toBe(waits);
   });
 
   it('reviews a source swept in several batches as one account mapping', async () => {

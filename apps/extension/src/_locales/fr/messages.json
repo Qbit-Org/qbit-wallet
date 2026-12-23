@@ -11,6 +11,9 @@
   "add_account_receive_first": {
     "message": "Pour ajouter un autre compte, recevez d’abord des fonds sur « $1 ». D’ici là, une restauration à partir de votre phrase de récupération pourrait ne pas trouver un nouveau compte."
   },
+  "add_account_receive_unavailable": {
+    "message": "Pour ajouter un autre compte, ce portefeuille doit d’abord recevoir des fonds, mais il n’a pour le moment aucune adresse à proposer. Réessayez une fois terminée l’analyse de ses signatures ou le transfert de fonds vers lui."
+  },
   "add_account_activity_check_failed": {
     "message": "Impossible de vérifier si une restauration à partir de votre phrase de récupération trouverait un autre compte ; aucun compte n’a donc été ajouté. Vérifiez votre connexion et réessayez."
   },
@@ -18,7 +21,7 @@
     "message": "Aucune des $1 prochaines adresses de ce portefeuille n’a été utilisée ; aucun compte n’a donc été ajouté. Pour un nouveau compte, utilisez le nouveau portefeuille qui reçoit les fonds de celui-ci."
   },
   "add_account_limit_reached": {
-    "message": "Ce portefeuille a atteint $1 comptes, le maximum qu’une restauration à partir de votre phrase de récupération peut trouver. Pour avoir plus de comptes, ajoutez un autre portefeuille."
+    "message": "Ce portefeuille a atteint $1 comptes, le maximum qu’une restauration à partir de votre phrase de récupération peut trouver, et aucune de ses $2 prochaines adresses n’a été utilisée. Pour avoir plus de comptes, ajoutez un autre portefeuille."
   },
   "add_address": {
     "message": "Ajouter une adresse"
@@ -1702,6 +1705,9 @@
   },
   "qbit_recovery_deferred_history_too_large": {
     "message": "L'explorateur ne liste pas les sorties de ce compte, qui a plus de $1 transactions, trop pour que le portefeuille lise ses sorties dans son historique : ses fonds n'ont donc pas été déplacés. Consolider n'y change rien. Ses fonds pourront être déplacés ici une fois que l'opérateur de l'explorateur aura relevé sa limite et que l'explorateur listera de nouveau ces sorties."
+  },
+  "qbit_recovery_deferred_destination_unread": {
+    "message": "Le portefeuille n'a pas pu vérifier quelles adresses du nouveau portefeuille ont déjà été utilisées : les fonds de ce compte n'ont donc pas encore été déplacés. Choisissez Vérifier l’état et reprendre plus tard pour réessayer."
   },
   "qbit_recovery_deferred_history_incomplete": {
     "message": "L'explorateur ne liste pas les sorties de ce compte, et le portefeuille n'a pas pu lire tout son historique auprès de l'explorateur pour les trouver : ses fonds n'ont donc pas encore été déplacés. Cela peut se résoudre lorsque ses transactions en attente changent, par exemple quand l'une d'elles est confirmée. Choisissez Vérifier l’état et reprendre plus tard pour réessayer."

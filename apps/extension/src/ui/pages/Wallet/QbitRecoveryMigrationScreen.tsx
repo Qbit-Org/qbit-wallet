@@ -473,7 +473,9 @@ export default function QbitRecoveryMigrationScreen() {
                 text={
                   source.reason === 'history_too_large'
                     ? t('qbit_recovery_deferred_history_too_large', source.maxTransactions.toLocaleString())
-                    : t('qbit_recovery_deferred_history_incomplete')
+                    : source.reason === 'destination_unread'
+                      ? t('qbit_recovery_deferred_destination_unread')
+                      : t('qbit_recovery_deferred_history_incomplete')
                 }
                 color="textDim"
                 wrap
@@ -609,8 +611,13 @@ export default function QbitRecoveryMigrationScreen() {
   } else if (stage === 'pending') {
     body = (
       <Column gap="lg">
-        <Text text={t('qbit_recovery_pending_title')} preset="title-bold" textCenter />
-        <Text text={t('qbit_recovery_pending_body')} color="textDim" />
+        {/* With only accounts left out, no movement was signed or awaits anything. */}
+        {plans.length === 0 && deferredSourcesNotice ? null : (
+          <>
+            <Text text={t('qbit_recovery_pending_title')} preset="title-bold" textCenter />
+            <Text text={t('qbit_recovery_pending_body')} color="textDim" />
+          </>
+        )}
         {deferredSourcesNotice}
         {plans.map((plan) => (
           <Card key={plan.id}>

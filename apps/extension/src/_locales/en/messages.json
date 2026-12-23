@@ -11,6 +11,9 @@
   "add_account_receive_first": {
     "message": "To add another account, first receive funds in “$1”. Until then, a restore from your seed phrase might not find a new account."
   },
+  "add_account_receive_unavailable": {
+    "message": "To add another account, this wallet first has to receive funds, but it has no address to offer for that right now. Try again once its signature scan, or the move of funds to it, has finished."
+  },
   "add_account_activity_check_failed": {
     "message": "Couldn't check whether a restore from your seed phrase would find another account, so none was added. Check your connection and try again."
   },
@@ -18,7 +21,7 @@
     "message": "None of this wallet's next $1 addresses has been used, so no account was added. For a new account, use the new wallet that this wallet's funds go to."
   },
   "add_account_limit_reached": {
-    "message": "This wallet has reached $1 accounts, the most a restore from your seed phrase can find. To get more accounts, add another wallet."
+    "message": "This wallet has reached $1 accounts, the most a restore from your seed phrase can find, and none of its next $2 addresses has been used. To get more accounts, add another wallet."
   },
   "add_address": {
     "message": "Add Address"
@@ -1702,6 +1705,9 @@
   },
   "qbit_recovery_deferred_history_too_large": {
     "message": "The explorer does not list this account's outputs, and the account has more than $1 transactions, too many for the wallet to read its outputs from its history, so its funds have not been moved. Consolidating does not change that. They can be moved here once the explorer's operator raises its limit and the explorer lists the outputs again."
+  },
+  "qbit_recovery_deferred_destination_unread": {
+    "message": "The wallet could not check which addresses of the new wallet have already been used, so this account's funds have not been moved yet. Choose Check status and resume later to try again."
   },
   "qbit_recovery_deferred_history_incomplete": {
     "message": "The explorer does not list this account's outputs, and the wallet could not read its whole history from the explorer to find them, so its funds have not been moved yet. This can clear once its pending transactions change, for example when one confirms. Choose Check status and resume later to try again."

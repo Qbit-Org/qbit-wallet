@@ -11,6 +11,9 @@
   "add_account_receive_first": {
     "message": "Para añadir otra cuenta, primero recibe fondos en «$1». Hasta entonces, es posible que una restauración con tu frase semilla no encuentre una cuenta nueva."
   },
+  "add_account_receive_unavailable": {
+    "message": "Para añadir otra cuenta, esta billetera primero tiene que recibir fondos, pero ahora mismo no tiene ninguna dirección que ofrecer para ello. Inténtalo de nuevo cuando termine su escaneo de firmas o el traslado de fondos hacia ella."
+  },
   "add_account_activity_check_failed": {
     "message": "No se pudo comprobar si una restauración con tu frase semilla encontraría otra cuenta, así que no se añadió ninguna. Revisa tu conexión e inténtalo de nuevo."
   },
@@ -18,7 +21,7 @@
     "message": "Ninguna de las próximas $1 direcciones de esta billetera se ha usado, así que no se añadió ninguna cuenta. Para tener una cuenta nueva, usa la billetera nueva a la que van los fondos de esta."
   },
   "add_account_limit_reached": {
-    "message": "Esta billetera ha llegado a $1 cuentas, el máximo que una restauración con tu frase semilla puede encontrar. Para tener más cuentas, añade otra billetera."
+    "message": "Esta billetera ha llegado a $1 cuentas, el máximo que una restauración con tu frase semilla puede encontrar, y ninguna de sus próximas $2 direcciones se ha usado. Para tener más cuentas, añade otra billetera."
   },
   "add_address": {
     "message": "Agregar dirección"
@@ -1702,6 +1705,9 @@
   },
   "qbit_recovery_deferred_history_too_large": {
     "message": "El explorador no lista las salidas de esta cuenta, y la cuenta tiene más de $1 transacciones, demasiadas para que la billetera lea sus salidas desde su historial, así que sus fondos no se han movido. Consolidar no cambia eso. Podrán moverse aquí cuando el operador del explorador suba su límite y el explorador vuelva a listar esas salidas."
+  },
+  "qbit_recovery_deferred_destination_unread": {
+    "message": "La billetera no pudo comprobar qué direcciones de la billetera nueva ya se han usado, así que los fondos de esta cuenta aún no se han movido. Elige Comprobar estado y reanudar más tarde para volver a intentarlo."
   },
   "qbit_recovery_deferred_history_incomplete": {
     "message": "El explorador no lista las salidas de esta cuenta, y la billetera no pudo leer todo su historial desde el explorador para encontrarlas, así que sus fondos aún no se han movido. Esto puede resolverse cuando cambien sus transacciones pendientes, por ejemplo cuando una se confirme. Elige Comprobar estado y reanudar más tarde para volver a intentarlo."
