@@ -3780,4 +3780,86 @@ describe('unfinished onboarding ownership', () => {
     await wallet.onUiPortDisconnected('setup:closed')
     await expect(viaPort('setup:closed', 'boot', NEW_PASSWORD)).rejects.toThrow()
   })
+
+  describe("what it tells a page of the page's setup", () => {
+    const setupOf = (port: string) => viaPort(port, 'getOnboardingState')
+    const add = (port: string) =>
+      viaPort(port, 'createKeyringWithMnemonics', MNEMONIC, HD_PATH, '', AddressType.P2WPKH, 1)
+
+    it('goes on for the page that began it, until its wallet is saved', async () => {
+      await expect(setupOf('setup:a')).resolves.toBe('gone')
+      await viaPort('setup:a', 'boot', PASSWORD)
+      await expect(setupOf('setup:a')).resolves.toBe('active')
+      await expect(setupOf('other:b')).resolves.toBe('gone')
+      await add('setup:a')
+      await expect(setupOf('setup:a')).resolves.toBe('saved')
+    })
+
+    it('is gone for the page whose port dropped, asked at once or once it is discarded', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      const released = wallet.onUiPortDisconnected('setup:a')
+      // The page reconnects while the discard is still queued.
+      const racing = setupOf('setup:a2')
+      await expect(racing).resolves.toBe('gone')
+      expect(keyringService.password).toBeNull()
+      await released
+      await expect(setupOf('setup:a2')).resolves.toBe('gone')
+      // Set again on the new port, it goes on there.
+      await viaPort('setup:a2', 'boot', PASSWORD)
+      await expect(setupOf('setup:a2')).resolves.toBe('active')
+      await expect(add('setup:a2')).resolves.toBeUndefined()
+    })
+
+    it('is saved, not gone, when the wallet the page sent before its port dropped is still being saved', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      const encrypt = encryptor.encrypt.bind(encryptor)
+      let finish!: () => void
+      const held = new Promise<void>(resolve => (finish = resolve))
+      const encrypting = vi.spyOn(encryptor, 'encrypt').mockImplementation(async (...args) => {
+        await held
+        return encrypt(...args)
+      })
+      const adding = add('setup:a')
+      await vi.waitFor(() => expect(encrypting).toHaveBeenCalled())
+      void wallet.onUiPortDisconnected('setup:a')
+      let answer: unknown
+      const asked = setupOf('setup:a2').then(state => (answer = state))
+      await new Promise(resolve => setTimeout(resolve, 20))
+      expect(answer).toBeUndefined()
+      finish()
+      await adding
+      await expect(asked).resolves.toBe('saved')
+      await expect(keyringService.verifyPassword(PASSWORD)).resolves.toBe(true)
+    })
+
+    it('is gone for the first of two pages once the second chooses a password', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      await viaPort('setup:b', 'boot', NEW_PASSWORD)
+      await expect(setupOf('setup:a')).resolves.toBe('gone')
+      await expect(setupOf('setup:b')).resolves.toBe('active')
+    })
+
+    it('is gone, or saved, for a page that outlives the background, as storage then has it', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      await startServices()
+      wallet = newController()
+      await expect(setupOf('setup:a2')).resolves.toBe('gone')
+      await viaPort('setup:a2', 'boot', PASSWORD)
+      await add('setup:a2')
+      await startServices()
+      wallet = newController()
+      await expect(setupOf('setup:a3')).resolves.toBe('saved')
+    })
+
+    it('is gone once the wallet locks, as at the end of its ten minutes, and can be set again', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      await viaPort('setup:a', 'lockWallet')
+      await expect(setupOf('setup:a')).resolves.toBe('gone')
+      await expect(add('setup:a')).rejects.toThrow()
+      await viaPort('setup:a', 'boot', NEW_PASSWORD)
+      await expect(setupOf('setup:a')).resolves.toBe('active')
+      await expect(add('setup:a')).resolves.toBeUndefined()
+      await expect(keyringService.verifyPassword(NEW_PASSWORD)).resolves.toBe(true)
+    })
+  })
 })

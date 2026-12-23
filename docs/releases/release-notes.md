@@ -7,6 +7,17 @@ repository.
 
 ## 1.0.14
 
+### Setting up a wallet
+
+- A first-time setup that takes more than ten minutes no longer ends at a
+  "Create wallet" button that can only fail. When the ten minutes
+  are over, the wallet goes back to the password, says why, and setup starts
+  over with a new seed phrase. It does the same when the setup page reloads
+  or loses its connection to the extension before the wallet is saved. The
+  ten minutes still lock a wallet that is already set up.
+- When a seed phrase cannot be generated, the setup says why and offers "Try
+  again" instead of showing a blank phrase.
+
 ### Locking and unlocking
 
 - In a window where an unlock put Home in the unlock screen's place, Back

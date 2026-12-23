@@ -9,6 +9,7 @@ import { Step1_Import } from '@/ui/pages/Account/createHDWalletComponents/Step1_
 import { Step2 } from '@/ui/pages/Account/createHDWalletComponents/Step2';
 import { SetupConfirmation } from './createHDWalletComponents/SetupConfirmation';
 import { ContextData, TabType, UpdateContextDataParams } from '@/ui/pages/Account/createHDWalletComponents/types';
+import { useFirstRunSetup } from '@/ui/utils/firstRunSetup';
 import { useWalletKeepalive } from '@/ui/utils/hooks';
 import { WordsType } from '@qbit/wallet-shared';
 import { useI18n, useWallet } from '@qbit/wallet-state';
@@ -50,8 +51,13 @@ export default function CreateHDWalletScreen() {
 
   const [showExitConfirmation, setShowExitConfirmation] = useState(false);
   const wallet = useWallet();
-  // Keep the wallet active during onboarding for at most ten minutes.
+  // Keep the wallet active during onboarding for at most ten minutes. The lock
+  // that ends them clears the password of a first-run setup too, which then
+  // starts over from the password, as after any other loss of it.
   useWalletKeepalive(wallet);
+  useFirstRunSetup(fromUnlock, () => {
+    navigate('CreatePasswordScreen', { isNewAccount: !isImport, setupInterrupted: true }, undefined, { replace: true });
+  });
 
   const items = useMemo(() => {
     if (contextData.isRestore) {

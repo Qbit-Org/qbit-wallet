@@ -9,6 +9,7 @@ import { colors } from '@/ui/theme/colors';
 import { ContextData, UpdateContextDataParams } from '@/ui/pages/Account/createHDWalletComponents/types';
 import { useNavigate } from '@/ui/pages/MainRoute';
 import { satoshisToAmount, walletErrorMessage } from '@/ui/utils';
+import { checkFirstRunSetup } from '@/ui/utils/firstRunSetupCheck';
 import { getPasswordStrengthWord } from '@/ui/utils/password-utils';
 import {
   ADDRESS_TYPES,
@@ -246,6 +247,7 @@ export function Step2({
         // step and orphan the already running restore.
         updateContextData({ restoreScanning: true });
         setPhase('scanning');
+        if (!(await checkFirstRunSetup())) return;
         const restoreReport = await restoreQbitWallet(
           contextData.mnemonics,
           option.hdPath,
@@ -264,6 +266,9 @@ export function Step2({
         return;
       }
 
+      // Asked first: a setup whose connection dropped is over, and another
+      // page may have saved its own wallet since, which this one must not join.
+      if (!(await checkFirstRunSetup())) return;
       await createAccount(
         contextData.mnemonics,
         option.hdPath,
@@ -273,6 +278,10 @@ export function Step2({
       );
       navigate('MainScreen');
     } catch (e) {
+      // A connection that dropped meanwhile leaves the outcome unknown here: the
+      // wallet may be saved all the same. The check waits for that, and takes
+      // the page to the wallet, or back to the password if none was saved.
+      if (!(await checkFirstRunSetup())) return;
       restoreInProgress.current = false;
       tools.toastError(walletErrorMessage(e, t('unknown_error')));
       setPhase('form');

@@ -131,6 +131,8 @@ const navigateMock = vi.fn();
 vi.mock('@/ui/pages/MainRoute', () => ({
   useNavigate: () => navigateMock
 }));
+// Covered with the page around it in test/firstRunSetup.test.tsx.
+vi.mock('@/ui/utils/firstRunSetup', () => ({ useFirstRunSetup: () => undefined }));
 vi.mock('@/ui/utils', async () => ({
   satoshisToAmount: () => '0',
   showLongNumber: (value: unknown) => `${value}`,
@@ -394,6 +396,7 @@ describe('CreateHDWalletScreen', () => {
     });
 
     fireEvent.click(screen.getByTestId('address-type-continue-button'));
+    await act(async () => undefined);
 
     expect(restoreQbitWallet).toHaveBeenCalledTimes(1);
     expect(restoreQbitWallet).toHaveBeenCalledWith(

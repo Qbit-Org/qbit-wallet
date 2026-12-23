@@ -1,6 +1,7 @@
 import { BUS_METHODS, ErrorCodes, THEME_MODE_STORAGE_KEY } from '@qbit/wallet-shared';
 import { resetWalletState, uiEventBus } from '@qbit/wallet-state';
 
+import { checkFirstRunSetup, firstRunSetupOnScreen } from './firstRunSetupCheck';
 import { forgetInterruptedSendForm } from './sendFormReturn';
 import { dropSendPlanOpening } from './sendPlanReturn';
 
@@ -126,6 +127,8 @@ export interface WalletResetHandlerOptions {
   reload?: () => void;
   /** Reopens the page on the boot route (onWalletReplaced). */
   reloadOnBoot?: () => void;
+  /** Reopens the page where it is (onSetupLost). */
+  reloadInPlace?: () => void;
 }
 
 export interface WalletResetHandler {
@@ -154,6 +157,14 @@ export interface WalletResetHandler {
    */
   onWalletReplaced(): void;
   /**
+   * The first-run setup of this page is gone (useFirstRunSetup), and the page
+   * has gone to the screen that starts it over. It reopens there: it may hold
+   * the id the background gave that setup, under which every call it makes
+   * from then on, the next password's included, would be refused. Only the
+   * first reload happens.
+   */
+  onSetupLost(): void;
+  /**
    * Sends this window's reset request. The background tells every window,
    * this one included, before it answers, so the reload this window would
    * make on that event waits for the answer: the answer settles what the
@@ -167,7 +178,8 @@ export function createWalletResetHandler({
   localStorage = () => window.localStorage,
   sessionStorage = () => window.sessionStorage,
   reload = () => reloadOnWelcome(),
-  reloadOnBoot = () => reloadOnBootRoute()
+  reloadOnBoot = () => reloadOnBootRoute(),
+  reloadInPlace = () => window.location.reload()
 }: WalletResetHandlerOptions): WalletResetHandler {
   let cleared = false;
   let reloading = false;
@@ -235,6 +247,13 @@ export function createWalletResetHandler({
     reloadOnBoot();
   };
 
+  const onSetupLost = () => {
+    if (reloading) return;
+    reloading = true;
+    clearMemory();
+    reloadInPlace();
+  };
+
   const request = async <T>(send: () => Promise<T>): Promise<T> => {
     requestsInFlight += 1;
     let erased = false;
@@ -262,7 +281,7 @@ export function createWalletResetHandler({
     }
   };
 
-  return { onWalletReset, onWalletReplaced, request };
+  return { onWalletReset, onWalletReplaced, onSetupLost, request };
 }
 
 interface EventBus {
@@ -322,10 +341,22 @@ export function installPageWalletResetHandler(
  * drops what it holds as for a replaced wallet and reopens on the boot route,
  * which goes on to Welcome when nothing is set up. Once however many requests
  * are refused, and held back by a reset request of this window still out, as
- * onWalletReplaced is.
+ * onWalletReplaced is. A first-run setup on screen shows no wallet, and is
+ * checked instead: it leaves its screen itself and says why.
  */
 export function reopenOutOfDatePage(): void {
+  if (firstRunSetupOnScreen()) void checkFirstRunSetup();
+  else reopenOnBootRoute();
+}
+
+/** Reopens this page on the boot route, as for a replaced wallet (onWalletReplaced). */
+export function reopenOnBootRoute(): void {
   installed?.onWalletReplaced();
+}
+
+/** Reopens this page where it is, its first-run setup being gone (onSetupLost). */
+export function reopenAfterLostSetup(): void {
+  installed?.onSetupLost();
 }
 
 /** Sends this window's reset request through the installed handler (see WalletResetHandler.request). */
@@ -563,8 +594,9 @@ export async function checkShownWallet(
  * compare. When the answer is not known, as from a background still
  * starting, the page waits for start-up (`waitForStartup`, which must end,
  * ready or not) and asks once more; a second unknown changes nothing. A page
- * that holds no wallet, such as a fresh one or the first-run page before its
- * first wallet, asks nothing; neither does one whose question is still out.
+ * that holds no wallet, such as a fresh one, asks nothing; neither does one
+ * whose question is still out. A first-run setup on screen has its own
+ * question (checkFirstRunSetup): the background dropped it with the connection.
  *
  * watchPortReconnects calls it once the request that brought the connection
  * back has gone out, so its two questions follow that request. A page that
@@ -609,6 +641,7 @@ export function createReconnectReconcile({
     }
   };
   return () => {
+    void checkFirstRunSetup();
     if (asking || !holdsWallet()) return;
     asking = true;
     void ask().finally(() => {

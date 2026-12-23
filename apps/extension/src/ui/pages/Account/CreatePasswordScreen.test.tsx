@@ -3,8 +3,22 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import en from '../../../_locales/en/messages.json';
 import CreatePasswordScreen from './CreatePasswordScreen';
 
-const { boot } = vi.hoisted(() => ({ boot: vi.fn() }));
+const { boot, navigate, page } = vi.hoisted(() => ({
+  boot: vi.fn(),
+  navigate: vi.fn(),
+  page: {
+    state: { isNewAccount: true } as Record<string, unknown>,
+    biometricStep: false,
+    watched: [] as Array<{ unfinished: boolean; goBack: () => void }>
+  }
+}));
 vi.mock('@/ui/web', () => ({ getUiType: () => ({ isPop: true }) }));
+vi.mock('react-router-dom', () => ({ useLocation: () => ({ state: page.state }) }));
+vi.mock('../MainRoute', () => ({ useNavigate: () => navigate }));
+// Its own behaviour is covered in test/firstRunSetup.test.tsx.
+vi.mock('@/ui/utils/firstRunSetup', () => ({
+  useFirstRunSetup: (unfinished: boolean, goBack: () => void) => void page.watched.push({ unfinished, goBack })
+}));
 vi.mock('@qbit/wallet-state', async () => {
   const { useState } = await import('react');
   const t = (key: string) => en[key as keyof typeof en]?.message || key;
@@ -19,7 +33,7 @@ vi.mock('@qbit/wallet-state', async () => {
         onPasswordChange: (event: any) => setPassword(typeof event === 'string' ? event : event.target.value),
         onConfirmPasswordChange: (event: any) => setConfirmation(typeof event === 'string' ? event : event.target.value),
         onClickConfirm: boot,
-        biometricStepVisible: false
+        biometricStepVisible: page.biometricStep
       };
     }
   };
@@ -33,12 +47,51 @@ vi.mock('@/ui/components', async () => {
     Button: ({ text, preset, ...props }: any) => <button {...props}>{text}</button>
   };
 });
-afterEach(() => { cleanup(); vi.clearAllMocks(); });
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+  Object.assign(page, { state: { isNewAccount: true }, biometricStep: false, watched: [] });
+});
 const next = () => fireEvent.click(screen.getByTestId('create-password-continue-button'));
 const enterPassword = (password = 'Example!42') => {
   fireEvent.change(screen.getByPlaceholderText('Password'), { target: { value: password } });
   next();
 };
+
+describe('a setup that was interrupted', () => {
+  const notice = () => screen.queryByTestId('setup-interrupted')?.textContent;
+
+  it('says so where the password is set again, and of the written phrase only when one was shown', () => {
+    const view = render(<CreatePasswordScreen />);
+    expect(notice()).toBeUndefined();
+    page.state = { isNewAccount: true, setupInterrupted: true };
+    view.rerender(<CreatePasswordScreen />);
+    expect(notice()).toBe(en.setup_interrupted.message + en.setup_interrupted_phrase.message);
+    page.state = { isNewAccount: false, setupInterrupted: true };
+    view.rerender(<CreatePasswordScreen />);
+    expect(notice()).toBe(en.setup_interrupted.message);
+  });
+
+  it('comes back to this screen when the setup is lost on its Touch ID step', () => {
+    const view = render(<CreatePasswordScreen />);
+    enterPassword();
+    // Nothing to lose before the password is set.
+    expect(page.watched.every(({ unfinished }) => !unfinished)).toBe(true);
+    page.biometricStep = true;
+    view.rerender(<CreatePasswordScreen />);
+    expect(screen.getByTestId('enable-touch-id-title')).toBeTruthy();
+    const { unfinished, goBack } = page.watched[page.watched.length - 1];
+    expect(unfinished).toBe(true);
+
+    goBack();
+    expect(navigate).toHaveBeenCalledWith(
+      'CreatePasswordScreen',
+      { isNewAccount: true, setupInterrupted: true },
+      undefined,
+      { replace: true }
+    );
+  });
+});
 
 describe('password onboarding steps', () => {
   it('requires the existing minimum before showing confirmation and never boots on the first step', () => {

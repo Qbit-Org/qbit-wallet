@@ -2819,6 +2819,12 @@
   "exit_wallet_setup": {
     "message": "Salir de la configuración"
   },
+  "setup_interrupted": {
+    "message": "La configuración se interrumpió antes de guardar tu billetera. Vuelve a crear la contraseña para empezar de nuevo. Esto ocurre tras 10 minutos, o si la página se recarga o pierde la conexión con la extensión."
+  },
+  "setup_interrupted_phrase": {
+    "message": "Si anotaste una frase semilla durante la configuración, deséchala. Recibirás una nueva."
+  },
   "confirm_wallet_details": {
     "message": "Confirma los datos de tu billetera"
   },

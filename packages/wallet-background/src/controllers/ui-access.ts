@@ -123,6 +123,7 @@ export const UI_CONTROLLER_METHODS = [
   'getMnemonics',
   'getMultiAddressSummaries',
   'getNextAlianName',
+  'getOnboardingState',
   'getPrivateKey',
   'getQbitAccountTotals',
   'getQbitConcurrentInstanceHint',
