@@ -2820,7 +2820,7 @@
     "message": "Exit setup"
   },
   "setup_interrupted": {
-    "message": "Setup was interrupted before your wallet was saved. Set your password again to start over. This happens after 10 minutes, or if the page reloads or loses its connection to the extension."
+    "message": "Setup was interrupted before your wallet was saved. Set your password again to start over. This happens after 10 minutes, if the page reloads or loses its connection to the extension, or if setup starts in another window."
   },
   "setup_interrupted_phrase": {
     "message": "If you wrote down a seed phrase during setup, discard it. You will get a new one."

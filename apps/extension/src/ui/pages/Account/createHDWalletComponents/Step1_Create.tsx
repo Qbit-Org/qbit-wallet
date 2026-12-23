@@ -7,7 +7,7 @@ import { ContextData, TabType, UpdateContextDataParams } from '@/ui/pages/Accoun
 import { SetupConfirmation } from './SetupConfirmation';
 import { fontSizes } from '@/ui/theme/font';
 import { walletErrorMessage } from '@/ui/utils';
-import { checkFirstRunSetup } from '@/ui/utils/firstRunSetupCheck';
+import { firstRunSetupStays } from '@/ui/utils/firstRunSetupCheck';
 import { WordsType } from '@qbit/wallet-shared';
 import { useI18n, useWallet } from '@qbit/wallet-state';
 import './Step1_Create.less';
@@ -51,7 +51,7 @@ export function Step1_Create({
         _mnemonics = await wallet.generatePreMnemonic(mnemonicStrength);
       } catch (error) {
         // A setup that lost its password leaves this screen, and says why.
-        if ((await checkFirstRunSetup()) && active) setFailure(walletErrorMessage(error, t('unknown_error')));
+        if ((await firstRunSetupStays()) && active) setFailure(walletErrorMessage(error, t('unknown_error')));
         return;
       }
       if (!active) {

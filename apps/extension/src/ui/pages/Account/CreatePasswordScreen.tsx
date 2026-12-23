@@ -7,7 +7,7 @@ import { colors } from '@/ui/theme/colors';
 import { useFirstRunSetup } from '@/ui/utils/firstRunSetup';
 import { activateOnKey } from '@/ui/utils/keyboard';
 import { getUiType } from '@/ui/web';
-import { useCreatePasswordScreenLogic, useI18n } from '@qbit/wallet-state';
+import { useBooted, useCreatePasswordScreenLogic, useI18n } from '@qbit/wallet-state';
 
 import { useNavigate } from '../MainRoute';
 
@@ -33,6 +33,10 @@ export default function CreatePasswordScreen() {
     isNewAccount?: boolean;
     setupInterrupted?: boolean;
   };
+  // Back can return here once the setup was started over and its wallet saved:
+  // no word then of a phrase to discard, which could be that wallet's.
+  const saved = useBooted();
+  const interrupted = setupInterrupted === true && !saved;
   const {
     strongTextRenderData,
     onClickConfirm,
@@ -147,7 +151,7 @@ export default function CreatePasswordScreen() {
               data-testid="create-password-title"
             />
             {!confirming &&
-              (setupInterrupted ? (
+              (interrupted ? (
                 <div role="alert" data-testid="setup-interrupted">
                   <Text text={t('setup_interrupted')} preset="sub" color="warning" textCenter />
                   {isNewAccount && (

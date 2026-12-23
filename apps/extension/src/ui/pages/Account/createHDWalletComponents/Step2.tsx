@@ -9,7 +9,7 @@ import { colors } from '@/ui/theme/colors';
 import { ContextData, UpdateContextDataParams } from '@/ui/pages/Account/createHDWalletComponents/types';
 import { useNavigate } from '@/ui/pages/MainRoute';
 import { satoshisToAmount, walletErrorMessage } from '@/ui/utils';
-import { checkFirstRunSetup } from '@/ui/utils/firstRunSetupCheck';
+import { checkFirstRunSetup, firstRunSetupStays } from '@/ui/utils/firstRunSetupCheck';
 import { getPasswordStrengthWord } from '@/ui/utils/password-utils';
 import {
   ADDRESS_TYPES,
@@ -281,7 +281,7 @@ export function Step2({
       // A connection that dropped meanwhile leaves the outcome unknown here: the
       // wallet may be saved all the same. The check waits for that, and takes
       // the page to the wallet, or back to the password if none was saved.
-      if (!(await checkFirstRunSetup())) return;
+      if (!(await firstRunSetupStays())) return;
       restoreInProgress.current = false;
       tools.toastError(walletErrorMessage(e, t('unknown_error')));
       setPhase('form');

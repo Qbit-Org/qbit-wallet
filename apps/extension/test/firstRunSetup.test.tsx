@@ -399,6 +399,45 @@ describe('a first-run setup whose connection drops while its page stays open', (
     await toldToStartOver();
   });
 
+  it('returns to the form instead of waiting for ever when the background cannot say what became of it', async () => {
+    await beginSetup('import-wallet-button');
+    fireEvent.paste(await screen.findByTestId('mnemonic-import-word-0'), {
+      clipboardData: { getData: () => PHRASES[0].replace('first', 'abandon') }
+    });
+    fireEvent.click(screen.getByTestId('mnemonic-import-continue-button'));
+    const restore = await screen.findByTestId('address-type-continue-button');
+    await act(() => vi.advanceTimersByTimeAsync(250));
+
+    background.state.starting = true;
+    fireEvent.click(restore);
+    await screen.findByTestId('restore-scanning');
+    await act(() => vi.advanceTimersByTimeAsync(5_000));
+
+    await screen.findByTestId('address-type-continue-button');
+    expect(background.calls).not.toContain('restoreQbitKeyringWithFloors');
+    // The setup is still watched: a later answer takes the page back.
+    Object.assign(background.state, { starting: false, password: false });
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    await toldToStartOver();
+  });
+
+  it('saves no wallet for a setup the user left while it was still being checked', async () => {
+    await beginSetup();
+    await shownPhrase('first');
+    const save = await goToLastStep();
+    background.state.starting = true;
+    fireEvent.click(save);
+    await act(async () => {
+      window.location.hash = '#/welcome';
+    });
+    await screen.findByTestId('welcome-title');
+    background.state.starting = false;
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+
+    expect(background.calls).not.toContain('createKeyringWithMnemonics');
+    expect(window.location.hash).toBe('#/welcome');
+  });
+
   it('says so when the setup page is opened again without its setup, as after a reload', async () => {
     await screen.findByTestId('welcome-title');
     await act(async () => {

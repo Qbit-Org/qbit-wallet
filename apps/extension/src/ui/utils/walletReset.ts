@@ -1,7 +1,7 @@
 import { BUS_METHODS, ErrorCodes, THEME_MODE_STORAGE_KEY } from '@qbit/wallet-shared';
 import { resetWalletState, uiEventBus } from '@qbit/wallet-state';
 
-import { checkFirstRunSetup, firstRunSetupOnScreen } from './firstRunSetupCheck';
+import { firstRunSetupOnScreen, firstRunSetupStays } from './firstRunSetupCheck';
 import { forgetInterruptedSendForm } from './sendFormReturn';
 import { dropSendPlanOpening } from './sendPlanReturn';
 
@@ -345,7 +345,7 @@ export function installPageWalletResetHandler(
  * checked instead: it leaves its screen itself and says why.
  */
 export function reopenOutOfDatePage(): void {
-  if (firstRunSetupOnScreen()) void checkFirstRunSetup();
+  if (firstRunSetupOnScreen()) void firstRunSetupStays();
   else reopenOnBootRoute();
 }
 
@@ -641,7 +641,7 @@ export function createReconnectReconcile({
     }
   };
   return () => {
-    void checkFirstRunSetup();
+    void firstRunSetupStays();
     if (asking || !holdsWallet()) return;
     asking = true;
     void ask().finally(() => {

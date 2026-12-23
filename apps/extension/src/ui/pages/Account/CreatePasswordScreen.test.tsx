@@ -9,6 +9,7 @@ const { boot, navigate, page } = vi.hoisted(() => ({
   page: {
     state: { isNewAccount: true } as Record<string, unknown>,
     biometricStep: false,
+    saved: false,
     watched: [] as Array<{ unfinished: boolean; goBack: () => void }>
   }
 }));
@@ -24,6 +25,7 @@ vi.mock('@qbit/wallet-state', async () => {
   const t = (key: string) => en[key as keyof typeof en]?.message || key;
   return {
     useI18n: () => ({ t }),
+    useBooted: () => page.saved,
     useCreatePasswordScreenLogic: () => {
       const [password, setPassword] = useState('');
       const [confirmation, setConfirmation] = useState('');
@@ -50,7 +52,7 @@ vi.mock('@/ui/components', async () => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
-  Object.assign(page, { state: { isNewAccount: true }, biometricStep: false, watched: [] });
+  Object.assign(page, { state: { isNewAccount: true }, biometricStep: false, saved: false, watched: [] });
 });
 const next = () => fireEvent.click(screen.getByTestId('create-password-continue-button'));
 const enterPassword = (password = 'Example!42') => {
@@ -70,6 +72,14 @@ describe('a setup that was interrupted', () => {
     page.state = { isNewAccount: false, setupInterrupted: true };
     view.rerender(<CreatePasswordScreen />);
     expect(notice()).toBe(en.setup_interrupted.message);
+  });
+
+  it('says nothing of it, nor of a phrase to discard, once a wallet is saved and Back returns here', () => {
+    page.state = { isNewAccount: true, setupInterrupted: true };
+    page.saved = true;
+    render(<CreatePasswordScreen />);
+    expect(notice()).toBeUndefined();
+    expect(document.body.textContent).not.toContain(en.setup_interrupted_phrase.message);
   });
 
   it('comes back to this screen when the setup is lost on its Touch ID step', () => {

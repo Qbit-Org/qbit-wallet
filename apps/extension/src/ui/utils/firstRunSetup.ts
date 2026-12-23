@@ -7,7 +7,9 @@ import { noteFirstRunSetup } from './firstRunSetupCheck';
 import { reopenAfterLostSetup, reopenOnBootRoute } from './walletReset';
 
 /** The pause before the background is asked again when it could not answer, as while it starts. */
-export const SETUP_CHECK_RETRY_MS = 1_000;
+const RETRY_MS = 1_000;
+/** The failed tries after which whoever waits for the answer is told of the failure. The setup is asked about on. */
+const TRIES = 3;
 
 /**
  * Watches a first-run setup while a screen of it shows (`unfinished`) and no
@@ -31,21 +33,22 @@ export function useFirstRunSetup(unfinished: boolean, goBack: () => void): void 
 
   useEffect(() => {
     if (!watched) return undefined;
-    // What a check still out answers once this is over: false when the setup
-    // was lost, true when its screen closed or its wallet was saved.
-    let over: boolean | undefined;
-    const check = async (): Promise<boolean> => {
-      while (over === undefined) {
+    // The setup was lost, its wallet was saved, or its screen closed: a check
+    // still out answers that it cannot go on, so nothing waiting for it does.
+    let over = false;
+    const ask = async (onFailure: (error: unknown) => void): Promise<boolean> => {
+      for (let failures = 1; !over; failures++) {
         let state: Awaited<ReturnType<typeof wallet.getOnboardingState>>;
         try {
           state = await wallet.getOnboardingState();
-        } catch {
-          await new Promise((resolve) => setTimeout(resolve, SETUP_CHECK_RETRY_MS));
+        } catch (error) {
+          if (failures === TRIES) onFailure(error);
+          await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
           continue;
         }
-        if (over !== undefined) break;
+        if (over) break;
         if (state === 'active') return true;
-        over = false;
+        over = true;
         if (state === 'saved') {
           reopenOnBootRoute();
         } else {
@@ -53,16 +56,16 @@ export function useFirstRunSetup(unfinished: boolean, goBack: () => void): void 
           reopenAfterLostSetup();
         }
       }
-      return over;
+      return false;
     };
-    const onLock = () => void check();
-    const forget = noteFirstRunSetup(check);
-    uiEventBus.addEventListener(BUS_METHODS.LOCKED, onLock);
-    void check();
+    const watch = () => void ask(() => undefined);
+    const forget = noteFirstRunSetup(() => new Promise((resolve, reject) => void ask(reject).then(resolve)));
+    uiEventBus.addEventListener(BUS_METHODS.LOCKED, watch);
+    watch();
     return () => {
-      over ??= true;
+      over = true;
       forget();
-      uiEventBus.removeEventListener(BUS_METHODS.LOCKED, onLock);
+      uiEventBus.removeEventListener(BUS_METHODS.LOCKED, watch);
     };
   }, [watched, wallet]);
 }
