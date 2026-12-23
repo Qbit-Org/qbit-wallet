@@ -536,7 +536,7 @@ export const DOCS_URL = 'https://qbit.org'
 // (LATEST_VERSION_URL), cannot also choose the page those links open.
 export const CHROME_WEB_STORE_LISTING_URL =
   'https://chromewebstore.google.com/detail/qbit-wallet/cokokejgpemlpcpgkogdefcifipdpbhm'
-// The one document the wallet fetches from qbit.org, once a day, to learn
+// The document the background fetches from qbit.org, once a day, to learn
 // the latest released extension version (LatestVersionService in
 // @qbit/wallet-background): a plain GET that sends nothing of the wallet. The
 // extension pages' CSP connect-src names this exact URL.

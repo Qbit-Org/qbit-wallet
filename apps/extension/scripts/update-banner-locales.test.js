@@ -8,7 +8,7 @@ const test = require('node:test');
 const localesDir = path.resolve(__dirname, '../src/_locales');
 const LOCALES = ['en', 'es', 'fr', 'ja', 'ru', 'zh_TW'];
 
-// The home screen's update banner: its line, its Update link and its close
+// The home screen's update banner: its line, its Update button and its close
 // control's accessible name.
 const UPDATE_BANNER_KEYS = ['update_banner_available', 'update_banner_update', 'update_banner_dismiss'];
 

@@ -4,12 +4,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 
 import { UpdateBanner } from './UpdateBanner';
 
-// The real card, layout, text and icon components; the index also loads
-// screens that need the browser.
+// The real card, text and icon components; the index also loads screens that
+// need the browser.
 vi.mock('@/ui/components', async () => ({
   Card: (await import('@/ui/components/Card')).Card,
   Icon: (await import('@/ui/components/Icon')).Icon,
-  Row: (await import('@/ui/components/Row')).Row,
   Text: (await import('@/ui/components/Text')).Text
 }));
 vi.mock('@qbit/wallet-state', () => ({
@@ -30,11 +29,13 @@ describe('UpdateBanner', () => {
     cleanup();
   });
 
-  it('says in one line which release is out, with an Update link and a labelled close control', () => {
+  it('says in one line which release is out, with an Update button and a labelled close button', () => {
     renderBanner();
 
     expect(screen.getByTestId('update-banner-text').textContent).toBe('update_banner_available(1.0.14)');
-    expect(screen.getByRole('link', { name: 'update_banner_update' })).toBe(screen.getByTestId('update-banner-update'));
+    expect(screen.getByRole('button', { name: 'update_banner_update' })).toBe(
+      screen.getByTestId('update-banner-update')
+    );
     expect(screen.getByRole('button', { name: 'update_banner_dismiss' })).toBe(
       screen.getByTestId('update-banner-dismiss')
     );
@@ -49,20 +50,22 @@ describe('UpdateBanner', () => {
     expect(style).not.toMatch(/245, 84, 84|244, 182, 44|warning|danger|orange|red/i);
   });
 
-  it('calls Update and close separately, by click and from the keyboard', () => {
+  it('calls Update and close separately, from native buttons the keyboard can reach and press', () => {
     const { onUpdate, onDismiss } = renderBanner();
+    const update = screen.getByTestId<HTMLButtonElement>('update-banner-update');
+    const dismiss = screen.getByTestId<HTMLButtonElement>('update-banner-dismiss');
+    for (const button of [update, dismiss]) {
+      expect(button.tagName).toBe('BUTTON');
+      expect(button.type).toBe('button');
+      expect(button.tabIndex).toBe(0);
+    }
 
-    fireEvent.click(screen.getByTestId('update-banner-update'));
+    fireEvent.click(update);
     expect(onUpdate).toHaveBeenCalledOnce();
     expect(onDismiss).not.toHaveBeenCalled();
 
-    fireEvent.keyDown(screen.getByTestId('update-banner-update'), { key: 'Enter' });
-    expect(onUpdate).toHaveBeenCalledTimes(2);
-
-    fireEvent.keyDown(screen.getByTestId('update-banner-dismiss'), { key: ' ' });
+    fireEvent.click(dismiss);
     expect(onDismiss).toHaveBeenCalledOnce();
-    fireEvent.click(screen.getByTestId('update-banner-dismiss'));
-    expect(onDismiss).toHaveBeenCalledTimes(2);
-    expect(onUpdate).toHaveBeenCalledTimes(2);
+    expect(onUpdate).toHaveBeenCalledOnce();
   });
 });

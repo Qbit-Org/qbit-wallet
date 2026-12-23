@@ -1,7 +1,8 @@
 /**
  * The launch arguments that keep every browser the tests start with the
- * built wallet away from qbit.org, whose one document the wallet's daily
- * latest-version check fetches (LATEST_VERSION_URL in @qbit/wallet-shared).
+ * built wallet away from qbit.org, where the background's daily
+ * latest-version check fetches its document (LATEST_VERSION_URL in
+ * @qbit/wallet-shared). The Buy tab's two endpoints are on that host too.
  *
  * qbit.org does not resolve (`MAP qbit.org ~NOTFOUND`), so the check fails
  * with a network error, which the wallet treats as no answer: no update is

@@ -1,0 +1,29 @@
+.update-banner {
+  .update-banner__update {
+    flex-shrink: 0;
+    min-height: 32px;
+    // Room for the focus ring beside the label, without widening the row.
+    margin-inline: -4px;
+    padding: 0 4px;
+    border: 0;
+    background: transparent;
+    color: var(--qbit-accent-dark);
+    font:
+      13px Inter-Bold,
+      sans-serif;
+    cursor: pointer;
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+  .prism-icon {
+    margin-left: -4px;
+    &:not(:hover):not(:active) {
+      color: var(--qbit-muted);
+    }
+  }
+  // The card is barely taller than its buttons: keep the ring inside them.
+  button:focus-visible {
+    outline-offset: -2px;
+  }
+}

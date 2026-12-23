@@ -9,14 +9,14 @@ repository.
 
 ### Updates
 
-- When a newer release of Qbit Wallet is out, the home screen says so in one
-  line, "Qbit Wallet x.y.z is available", with an Update link to Qbit
-  Wallet's Chrome Web Store listing and a close button (#274). Closed in one
-  wallet window, it closes in every open one, stays hidden for that version
-  and shows again for any other version announced. The About screen's "New
-  Update Available" link, which also opens the store listing, and the "New
-  version!" mark in Settings stay until the update is installed, and all
-  three go once the browser has updated the extension.
+- When a newer release of Qbit Wallet is out, the home screen says so in
+  one line, "Qbit Wallet x.y.z is available", with an Update button that
+  opens Qbit Wallet's Chrome Web Store listing and a close button (#274).
+  Closed in one wallet window, it closes in every open one, stays hidden
+  for that version and shows again for any other version announced. The
+  About screen's "New Update Available" link, which also opens the store
+  listing, and the "New version!" mark in Settings stay until the update is
+  installed, and all three go once the browser has updated the extension.
 - To learn the latest release, the wallet fetches one public document from
   qbit.org once a day, which names a version number and nothing else (#274).
   The request sends nothing about the wallet, its accounts or its installed

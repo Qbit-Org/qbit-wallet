@@ -32,8 +32,9 @@ const EXPECTED_NETWORKS = Object.freeze({
   }
 });
 
-// The one request outside the chain matrix: the daily latest-version check
-// (fetchLatestExtensionVersion in @qbit/wallet-background).
+// The background's one request outside the chain matrix: the daily
+// latest-version check (fetchLatestExtensionVersion in
+// @qbit/wallet-background).
 const EXPECTED_LATEST_VERSION_URL = 'https://qbit.org/wallet/version.json';
 
 function loadTypeScriptModule(relativePath, dependencies = {}) {

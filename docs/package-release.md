@@ -298,7 +298,7 @@ again for the corrected one when that is newer than the version they have
 installed, and no banner when it is not; the About and Settings update marks
 follow the corrected version too.
 
-The banner's Update link and the About screen's update link open Qbit
+The banner's Update button and the About screen's update link open Qbit
 Wallet's Chrome Web Store listing (`CHROME_WEB_STORE_LISTING_URL` in
 `packages/wallet-shared/src/constants/common.ts`), not a page on qbit.org, so
 that whoever controls qbit.org cannot choose where they lead. Update the

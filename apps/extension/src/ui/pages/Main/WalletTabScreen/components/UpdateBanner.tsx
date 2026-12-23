@@ -1,20 +1,14 @@
-import { KeyboardEvent, MouseEvent } from 'react';
+import { X } from 'lucide-react';
 
-import { Card, Icon, Row, Text } from '@/ui/components';
-import { colors } from '@/ui/theme/colors';
+import { Card, Icon, Text } from '@/ui/components';
 import { useI18n } from '@qbit/wallet-state';
 
-/** Enter and Space press a control that is not a native button, as a button's would. */
-function pressOnKey(event: KeyboardEvent<HTMLElement>) {
-  if (event.key !== 'Enter' && event.key !== ' ') return;
-  event.preventDefault();
-  event.currentTarget.click();
-}
+import './updateBanner.less';
 
 /**
- * The home screen's note that a newer release is out: one line, an Update
- * link to the store listing and a close control. Information, not a warning,
- * so it is a plain card in the neutral colours.
+ * The home screen's note that a newer release is out: a short line, an Update
+ * button that opens the store listing and a close button. Information, not a
+ * warning, so it is a plain card in the neutral colours.
  */
 export function UpdateBanner({
   version,
@@ -28,48 +22,26 @@ export function UpdateBanner({
 }) {
   const { t } = useI18n();
   return (
-    <Card preset="style2" style={{ padding: '8px 10px 8px 12px', boxShadow: 'none' }} data-testid="update-banner">
-      <Row justifyBetween itemsCenter fullX gap="md">
-        <Row itemsCenter gap="sm" style={{ minWidth: 0, flex: 1 }}>
-          <Icon icon="arrowUp" size={14} color="textDim" />
-          <Text
-            text={t('update_banner_available', [version])}
-            size="xs"
-            color="text"
-            style={{ minWidth: 0 }}
-            data-testid="update-banner-text"
-          />
-        </Row>
-        <Row itemsCenter gap="md" style={{ flexShrink: 0 }}>
-          <div
-            role="link"
-            tabIndex={0}
-            onClick={(event: MouseEvent<HTMLDivElement>) => {
-              event.stopPropagation();
-              onUpdate();
-            }}
-            onKeyDown={pressOnKey}
-            style={{ cursor: 'pointer' }}
-            data-testid="update-banner-update"
-          >
-            <Text text={t('update_banner_update')} preset="bold" size="xs" style={{ color: colors.accentDark }} />
-          </div>
-          <div
-            role="button"
-            tabIndex={0}
-            aria-label={t('update_banner_dismiss')}
-            onClick={(event: MouseEvent<HTMLDivElement>) => {
-              event.stopPropagation();
-              onDismiss();
-            }}
-            onKeyDown={pressOnKey}
-            style={{ display: 'flex', padding: 4, margin: -4, cursor: 'pointer' }}
-            data-testid="update-banner-dismiss"
-          >
-            <Icon icon="close" size={14} color="textDim" />
-          </div>
-        </Row>
-      </Row>
+    <Card preset="style2" classname="update-banner" style={{ padding: '2px 4px 2px 12px' }} data-testid="update-banner">
+      <Icon icon="arrowUp" size={14} color="textDim" />
+      <Text
+        text={t('update_banner_available', [version])}
+        size="xs"
+        style={{ minWidth: 0, flex: 1 }}
+        data-testid="update-banner-text"
+      />
+      <button type="button" className="update-banner__update" onClick={onUpdate} data-testid="update-banner-update">
+        {t('update_banner_update')}
+      </button>
+      <button
+        type="button"
+        className="prism-icon"
+        aria-label={t('update_banner_dismiss')}
+        onClick={onDismiss}
+        data-testid="update-banner-dismiss"
+      >
+        <X size={16} aria-hidden />
+      </button>
     </Card>
   );
 }
