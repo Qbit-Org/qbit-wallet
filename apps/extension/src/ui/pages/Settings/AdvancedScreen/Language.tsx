@@ -12,7 +12,7 @@ export function LanguageCard() {
 
   return (
     <Card
-      style={{ borderRadius: 0, cursor: 'pointer' }}
+      style={{ borderRadius: 12, cursor: 'pointer' }}
       onClick={() => navigate('/settings/language')}
       data-testid="advanced-language-row"
     >

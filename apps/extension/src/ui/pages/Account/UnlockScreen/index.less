@@ -1,0 +1,38 @@
+.wallet-unlock {
+  width: min(100%, 420px);
+  margin: auto;
+  box-sizing: border-box;
+  padding-block: 12px 42px;
+
+  .qbit-hero {
+    height: clamp(72px, calc(100vh - 330px), 226px);
+  }
+  .unlock-form {
+    display: flex;
+    flex-direction: column;
+    padding: 0 clamp(16px, 7.37vw, 28px);
+    text-align: center;
+
+    h1 {
+      margin: 0;
+      letter-spacing: -0.045em;
+      font:
+        29px/36px Inter-Bold,
+        sans-serif;
+    }
+    p {
+      margin: 8px 0 22px;
+      color: var(--qbit-muted);
+      line-height: 20px;
+    }
+    > div {
+      min-height: 49px !important;
+    }
+    .prism-button {
+      margin-top: 13px;
+    }
+    .prism-button[aria-disabled='true'] {
+      opacity: 0.71 !important;
+    }
+  }
+}

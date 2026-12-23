@@ -1,11 +1,6 @@
 import { expect, type Locator, type Page } from '@playwright/test'
 
-import {
-  AccountSwitcherSheet,
-  shortAddress,
-  WALLET_TAGS,
-  type WalletTag,
-} from './account-switcher-sheet'
+import { AccountSwitcherSheet, shortAddress, type WalletTag } from './account-switcher-sheet'
 import { ExtensionPageObject } from './base-page'
 
 /** The networks the switcher offers, by chain type, with the name the switcher shows. */
@@ -29,8 +24,8 @@ export class WalletHomePage extends ExtensionPageObject {
     return this.byTestId('wallet-balance-card')
   }
 
-  get networkSwitcher(): Locator {
-    return this.byTestId('switch-network-bar')
+  get networkIndicator(): Locator {
+    return this.byTestId('wallet-network')
   }
 
   async waitUntilReady(): Promise<void> {
@@ -43,20 +38,24 @@ export class WalletHomePage extends ExtensionPageObject {
     await this.switchNetwork('QBIT_REGTEST')
   }
 
-  /** Selects `network` in the switcher, unless it is the one selected. */
+  /** Switch through Settings, then return to Home on the selected network. */
   async switchNetwork(network: Network): Promise<void> {
     await this.waitUntilReady()
     const label = NETWORK_LABELS[network]
-    if ((await this.networkSwitcher.innerText()).includes(label)) return
+    if ((await this.networkLabel()) === label) return
 
-    await this.networkSwitcher.click()
+    await this.openSettings()
+    const switcher = this.byTestId('switch-network-bar')
+    await switcher.click()
     await this.clickTestId(`chain-item-${network}`)
-    await expect(this.networkSwitcher).toContainText(label)
-    await expect(this.byTestId('receive-button')).toBeVisible()
+    await expect(switcher).toContainText(label)
+    await this.clickTestId('tab-home')
+    await this.waitUntilReady()
+    await expect(this.networkIndicator).toHaveText(label)
   }
 
   async networkLabel(): Promise<string> {
-    return (await this.networkSwitcher.innerText()).trim()
+    return (await this.networkIndicator.textContent())?.trim() ?? ''
   }
 
   async balanceText(): Promise<string> {
@@ -74,7 +73,8 @@ export class WalletHomePage extends ExtensionPageObject {
   async balanceAmount(): Promise<string> {
     await expect(this.balanceCard).toBeVisible()
     if ((await this.byTestId('balance-loading').count()) > 0) return ''
-    const text = (await this.balanceCard.innerText()).replace(/\s+/g, '')
+    if (!(await this.balanceFigure.count())) return ''
+    const text = (await this.balanceFigure.innerText()).replace(/\s+/g, '')
     return text.match(/<0\.00001|\d{1,3}(?:,\d{3})*\.\d{5}(?!\d)/)?.[0] ?? ''
   }
 
@@ -145,7 +145,7 @@ export class WalletHomePage extends ExtensionPageObject {
     return this.byTestId('account-select')
   }
 
-  /** The wallet's name, on the card's first line, above the account name. */
+  /** The wallet name labels the group for assistive technology. */
   get cardWalletName(): Locator {
     return this.byTestId('account-select-wallet-name')
   }
@@ -167,13 +167,16 @@ export class WalletHomePage extends ExtensionPageObject {
     return this.byTestId(`account-select-tag-${tag}`)
   }
 
-  /** The wallet's tags, which the card shows after the wallet name, on its line. */
-  async cardTags(): Promise<WalletTag[]> {
-    const tags: WalletTag[] = []
-    for (const tag of WALLET_TAGS) {
-      if ((await this.cardTag(tag).count()) > 0) tags.push(tag)
-    }
-    return tags
+  /**
+   * The card shows wallet tags beside the account name. Include all matching
+   * test ids so this also reports tags unknown to the page object.
+   */
+  async cardTags(): Promise<string[]> {
+    const prefix = 'account-select-tag-'
+    const testIds = await this.page
+      .locator(`[data-testid^="${prefix}"]`)
+      .evaluateAll(tags => tags.map(tag => tag.getAttribute('data-testid') ?? ''))
+    return testIds.map(testId => testId.slice(prefix.length))
   }
 
   /**
@@ -220,52 +223,24 @@ export class WalletHomePage extends ExtensionPageObject {
   }
 
   async openSettings(): Promise<void> {
-    await this.clickTestId('tab-settings')
+    await this.clickTestId('wallet-menu-button')
+    await this.clickTestId('wallet-menu-settings')
     await this.waitForHashRoute('/settings')
   }
 
-  async expectSeedOnlyRecoveryWarning(): Promise<void> {
-    const warning = this.byTestId('qbit-recovery-warning')
-    await expect(warning).toBeVisible()
-    await expect(warning).toContainText('Recovered Qbit wallet needs attention')
-    await expect(warning).toContainText('strongly recommended to move funds to a fresh wallet')
-    await expect(this.byTestId('qbit-recovery-move-funds-button')).toBeVisible()
-    await expect(this.byTestId('qbit-recovery-continued-use-checkbox')).toBeVisible()
-  }
-
-  async acceptContinuedRecoveryUse(): Promise<void> {
-    await this.byTestId('qbit-recovery-continued-use-checkbox-input').check()
-    await expect(this.byTestId('qbit-recovery-acknowledge-button')).toBeEnabled()
-    await this.clickTestId('qbit-recovery-acknowledge-button')
-    await expect(this.byTestId('qbit-recovery-continued-use-checkbox')).toHaveCount(0)
-    // Acknowledged wallets keep a collapsed residual banner; the full
-    // guidance stays reachable behind the expand toggle.
-    const warning = this.byTestId('qbit-recovery-warning')
-    await expect(warning).toBeVisible()
-    await expect(warning).toContainText('Warning: this is a recovered wallet')
-    await expect(this.byTestId('qbit-recovery-warning-toggle')).toBeVisible()
-    await expect(this.byTestId('qbit-recovery-move-funds-button')).toHaveCount(0)
-  }
-
-  async openRecoveryMigration(): Promise<void> {
-    const moveFunds = this.byTestId('qbit-recovery-move-funds-button')
-    // After acknowledgement the warning collapses; expand it to reach the
-    // move-funds action.
-    if (!(await moveFunds.isVisible())) {
-      await this.clickTestId('qbit-recovery-warning-toggle')
-      await expect(moveFunds).toBeVisible()
-    }
-    await moveFunds.click()
-    await this.waitForHashRoute('/wallet/qbit-recovery-migration')
-  }
-
-  async dismissRecoveryWarningPermanently(): Promise<void> {
-    const moveFunds = this.byTestId('qbit-recovery-move-funds-button')
-    if (!(await moveFunds.isVisible())) {
-      await this.clickTestId('qbit-recovery-warning-toggle')
-    }
-    await this.clickTestId('qbit-recovery-dismiss-button')
+  /** A seed-only restored wallet gets no recovery card on home. */
+  async expectNoRecoveryCard(): Promise<void> {
+    await expect(this.balanceCard).toBeVisible()
     await expect(this.byTestId('qbit-recovery-warning')).toHaveCount(0)
+    await expect(this.byTestId('qbit-recovery-migrating')).toHaveCount(0)
+    await expect(this.byTestId('qbit-recovery-archived')).toHaveCount(0)
+  }
+
+  /** "Move funds to a new wallet" in the wallet's menu in the account switcher. */
+  async openRecoveryMigrationFromWalletMenu(keyringKey: string): Promise<void> {
+    const sheet = await this.openAccountSwitcher()
+    await sheet.chooseWalletMenuItem(keyringKey, 'move-funds')
+    await this.waitForHashRoute('/wallet/qbit-recovery-migration')
   }
 
   async expectArchivedRecoveryWarning(): Promise<void> {

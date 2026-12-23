@@ -240,7 +240,9 @@ test('send draft: switching network in the page empties the form', async ({ exte
   await home.waitUntilReady()
 
   await home.switchNetwork('QBIT_REGTEST')
-  await page.goForward()
+  // Visiting Settings replaces the forward entry. Return via the same tab's
+  // hash so neither a reload nor the Send button can clear the draft for us.
+  await page.goto(`chrome-extension://${extension.extensionId}/index.html#/wallet/tx/create`)
   await send.expectEmpty()
 })
 
@@ -299,7 +301,7 @@ test('send draft: a network switch in another window empties the open form', asy
   // This page is on the network the other window selected.
   await send.back()
   await home.waitUntilReady()
-  await expect(home.networkSwitcher).toContainText('Regtest')
+  await expect(home.networkIndicator).toContainText('Regtest')
 })
 
 test('send draft: the open page keeps the form across Back, Forward and a lock; Send starts a new one', async ({

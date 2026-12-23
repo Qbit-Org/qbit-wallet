@@ -45,8 +45,7 @@ const SWITCHER_KEYS = [
   'wallet_menu_change_color',
   'wallet_menu_rename',
   'wallet_tag_archived',
-  'wallet_tag_read_only',
-  'wallet_tag_recovered'
+  'wallet_tag_read_only'
 ];
 
 // Words that are spelled the same in English and in that language.
@@ -54,8 +53,9 @@ const SAME_AS_ENGLISH = {
   fr: ['wallet_color_indigo', 'wallet_color_orange', 'wallet_color_violet']
 };
 
-// Keys whose last caller the account switcher replaced.
-const REMOVED_KEYS = ['create_an_account', 'switch_wallet'];
+// Keys with no caller left: two the account switcher replaced, and the
+// "Recovered" tag, which no wallet shows any more.
+const REMOVED_KEYS = ['create_an_account', 'switch_wallet', 'wallet_tag_recovered'];
 
 const placeholders = (message) => (message.match(/\$\d+/g) || []).sort();
 const read = (locale) => JSON.parse(fs.readFileSync(path.join(localesDir, locale, 'messages.json'), 'utf8'));
@@ -109,7 +109,6 @@ test('the English copy names the switcher as the issue asks', () => {
   assert.equal(en.switch_account.message, 'Switch Account');
   assert.equal(en.account_switcher_add_or_import_wallet.message, 'Add or import wallet');
   assert.equal(en.wallet_tag_read_only.message, 'Read Only');
-  assert.equal(en.wallet_tag_recovered.message, 'Recovered');
   assert.equal(en.wallet_tag_archived.message, 'Archived');
   assert.match(en.qbit_recovery_complete_switch_wallet_hint.message, /account switcher on the home screen/);
   assert.doesNotMatch(en.qbit_recovery_complete_switch_wallet_hint.message, /top left|Switch Wallet/);

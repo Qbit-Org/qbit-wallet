@@ -13,7 +13,10 @@ import {
   useWallet
 } from '@qbit/wallet-state';
 
+import { RecentActivity } from '@/ui/pages/Main/WalletTabScreen/components/RecentActivity';
 import HistoryScreen from './index';
+
+const preview = vi.hoisted(() => ({ hidden: false, navigate: vi.fn() }));
 
 const ADDRESS = 'qbrt1zself';
 
@@ -65,7 +68,7 @@ vi.mock('@/ui/components/Pagination', () => ({
 }));
 
 vi.mock('@/ui/pages/Wallet/HistoryScreen/HistoryDetail', () => ({
-  HistoryDetail: () => null
+  HistoryDetail: ({ hidden }: { hidden: boolean }) => <div role="dialog">{hidden ? 'private' : 'details'}</div>
 }));
 
 vi.mock('@/ui/utils', () => ({
@@ -75,7 +78,13 @@ vi.mock('@/ui/utils', () => ({
 
 vi.mock('@qbit/wallet-state', () => ({
   useAccountAddress: vi.fn(),
+  useAppSelector: () => preview.hidden,
+  useChain: () => ({ unit: 'QBT', enum: 'regtest' }),
+  useNavigation: () => ({ navigate: preview.navigate }),
   useHistory: vi.fn(),
+  useIsUnlocked: () => true,
+  useCurrentKeyring: () => ({ key: 'fixture' }),
+  useChainType: () => 'regtest',
   useHistoryAutoRefresh: vi.fn(),
   useHistoryScopeKey: vi.fn(),
   useI18n: vi.fn(),
@@ -116,17 +125,86 @@ describe('HistoryScreen lifecycle badges', () => {
   beforeEach(() => {
     cleanup();
     vi.resetAllMocks();
+    preview.hidden = false;
     vi.mocked(useAccountAddress).mockReturnValue(ADDRESS);
     refreshHistory.mockResolvedValue(undefined);
     vi.mocked(useHistoryAutoRefresh).mockReturnValue(refreshHistory);
     vi.mocked(useHistoryScopeKey).mockReturnValue('qbit-account:regtest:account-one');
-    vi.mocked(useI18n).mockReturnValue({ t: (key: string) => key } as any);
+    vi.mocked(useI18n).mockReturnValue({ locale: 'en', t: (key: string) => key } as any);
     vi.mocked(useQbitUnit).mockReturnValue('QBIT' as any);
     vi.mocked(useTools).mockReturnValue({ showLoading: vi.fn() } as any);
     vi.mocked(useWallet).mockReturnValue({
       getAddressHistory: vi.fn().mockResolvedValue({ start: 0, total: 0, detail: [] })
     } as any);
     vi.mocked(useHistory).mockReturnValue({ list: [], expired: true } as any);
+  });
+
+  it('previews only three rows in History order with the signed net change for mixed inputs', () => {
+    vi.mocked(useHistory).mockReturnValue({
+      list: [
+        historyItem({ txid: '1', direction: 'receive', amount: 1 }),
+        historyItem({ txid: '2', direction: 'self', amount: 2, confirmations: 1 }),
+        historyItem({
+          txid: '3',
+          direction: 'receive',
+          replaced: true,
+          netAmount: -3,
+          vin: [{ owned: true }, { owned: false }]
+        }),
+        historyItem({ txid: '4' })
+      ],
+      expired: false
+    } as any);
+    render(<RecentActivity />);
+    const rows = screen.getAllByTestId('recent-activity-row');
+    expect(rows.map((row) => row.textContent)).toEqual([
+      expect.stringMatching(/received.*\+0.00000001 QBTpending/),
+      expect.stringMatching(/self_transfer.*0.00000002 QBTconfirmed/),
+      expect.stringMatching(/mixed.*-0.00000003 QBTreplaced/)
+    ]);
+    expect(useHistoryAutoRefresh).toHaveBeenCalledTimes(1);
+    expect(useWallet).not.toHaveBeenCalled();
+  });
+
+  it('clears the open preview on a scope or privacy change and omits hidden amounts from markup', () => {
+    vi.mocked(useHistory).mockReturnValue({
+      list: [historyItem({ direction: 'send', amount: 12345 })],
+      expired: false
+    } as any);
+    const view = render(<RecentActivity />);
+    const open = () => fireEvent.click(screen.getByTestId('recent-activity-row'));
+    expect(screen.getByText('-0.00012345 QBT')).toBeTruthy();
+    open();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    vi.mocked(useHistoryScopeKey).mockReturnValue('new-scope');
+    view.rerender(<RecentActivity />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    open();
+    preview.hidden = true;
+    view.rerender(<RecentActivity />);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(view.container.innerHTML).not.toContain('12345');
+    open();
+    expect(screen.getByRole('dialog').textContent).toBe('private');
+  });
+
+  it.each([
+    [true, false, false, 'loading'],
+    [true, true, false, 'history_expired'],
+    [false, false, false, 'this_account_has_no_transactions'],
+    [false, false, true, 'history_load_error'],
+    [false, true, true, 'history_stale']
+  ] as const)('keeps View all available when expired=%s cached=%s failed=%s', (expired, cached, error, message) => {
+    vi.mocked(useHistory).mockReturnValue({ list: cached ? [historyItem({})] : [], expired, error } as any);
+    render(<RecentActivity />);
+    expect(screen.getByRole('status').textContent).toContain(message);
+    expect(Boolean(screen.queryByTestId('recent-activity-row'))).toBe(cached && !expired);
+    if (error) {
+      fireEvent.click(screen.getByText('try_again'));
+      expect(refreshHistory).toHaveBeenCalledTimes(1);
+    }
+    fireEvent.click(screen.getByTestId('history-button'));
+    expect(preview.navigate).toHaveBeenCalledWith('HistoryScreen');
   });
 
   it('renders pending, replaced and young-confirmation states from the session history', () => {
@@ -155,7 +233,7 @@ describe('HistoryScreen lifecycle badges', () => {
     expect(screen.getByTestId('pagination-page-count').textContent).toBe('1');
   });
 
-  it('keeps the empty state and loading lifecycle when there is no history', async () => {
+  it('waits for the first successful read before announcing an empty history', async () => {
     const showLoading = vi.fn();
     let currentHistory = { list: [], expired: true };
     vi.mocked(useTools).mockReturnValue({ showLoading } as any);
@@ -163,12 +241,14 @@ describe('HistoryScreen lifecycle badges', () => {
 
     const { rerender } = render(<HistoryScreen />);
 
-    expect(screen.getByText('this_account_has_no_transactions')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toBe('loading');
+    expect(screen.queryByText('this_account_has_no_transactions')).toBeNull();
     expect(screen.queryByText('pending')).toBeNull();
     expect(screen.queryByText('replaced')).toBeNull();
     expect(showLoading).toHaveBeenCalledWith(true);
     currentHistory = { list: [], expired: false };
     rerender(<HistoryScreen />);
+    expect(screen.getByText('this_account_has_no_transactions')).toBeTruthy();
     await waitFor(() => expect(showLoading).toHaveBeenLastCalledWith(false));
   });
 

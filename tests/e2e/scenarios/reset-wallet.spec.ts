@@ -570,15 +570,15 @@ test('reset wallet: Settings → Security erases the wallet and keeps only the l
   })
 
   // Welcome is still in Spanish and dark.
-  await expect(onboarding.createWalletButton).toHaveText(es('create_new_wallet'))
-  await expect(onboarding.restoreWalletButton).toHaveText(es('i_already_have_a_wallet'))
+  await expect(onboarding.createWalletButton).toHaveText(es('welcome_create_wallet'))
+  await expect(onboarding.restoreWalletButton).toHaveText(es('welcome_restore_wallet'))
   await settings.expectTheme('dark')
   expect(await extension.requestWalletController<string>(page, 'getLocale')).toBe('es')
   expect(await extension.requestWalletController<string>(page, 'getThemeMode')).toBe('dark')
 
   // A new wallet asks for a new password, not for the old one.
   await onboarding.chooseCreateWallet()
-  await expect(onboarding.confirmPasswordInput).toBeVisible()
+  await expect(onboarding.createPasswordInput).toBeVisible()
   await expect(settings.unlockPasswordInput).toHaveCount(0)
   await onboarding.createPassword(NEW_PASSWORD)
   await onboarding.acceptGeneratedMnemonic(await onboarding.readGeneratedMnemonic())

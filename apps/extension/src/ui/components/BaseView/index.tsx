@@ -1,11 +1,12 @@
 import React, { CSSProperties, ReactEventHandler } from 'react';
 
+import { clickOnKey } from '@/ui/utils/keyboard';
 import { ColorTypes, colors } from '@/ui/theme/colors';
 import { Gap, spacingGap } from '@/ui/theme/spacing';
 
 import './index.less';
 
-export interface BaseViewProps {
+export interface BaseViewProps extends React.AriaAttributes {
   style?: CSSProperties;
   children?: React.ReactNode;
   justifyCenter?: boolean;
@@ -16,6 +17,7 @@ export interface BaseViewProps {
   selfItemsCenter?: boolean;
   gap?: Gap;
   onClick?: ReactEventHandler<HTMLDivElement>;
+  role?: React.AriaRole;
   px?: Gap;
   py?: Gap;
   pt?: Gap;
@@ -93,9 +95,9 @@ export function BaseView(props: BaseViewProps) {
     mx ? { marginLeft: spacingGap[mx], marginRight: spacingGap[mx] } : {},
     my ? { marginTop: spacingGap[my], marginBottom: spacingGap[my] } : {},
     bg ? { backgroundColor: colors[bg] } : {},
-    rounded ? ({ borderRadius: 5 } as CSSProperties) : {},
-    roundedTop ? ({ borderTopLeftRadius: 5, borderTopRightRadius: 5 } as CSSProperties) : {},
-    roundedBottom ? ({ borderBottomLeftRadius: 5, borderBottomRightRadius: 5 } as CSSProperties) : {},
+    rounded ? ({ borderRadius: 14 } as CSSProperties) : {},
+    roundedTop ? ({ borderTopLeftRadius: 14, borderTopRightRadius: 14 } as CSSProperties) : {},
+    roundedBottom ? ({ borderBottomLeftRadius: 14, borderBottomRightRadius: 14 } as CSSProperties) : {},
     full ? ({ flex: 1, alignSelf: 'stretch' } as CSSProperties) : {},
     fullX ? ({ width: '100%' } as CSSProperties) : {},
     fullY ? ({ height: '100%' } as CSSProperties) : {},
@@ -108,11 +110,19 @@ export function BaseView(props: BaseViewProps) {
   );
   const $style = Object.assign({}, $styleBase, $baseViewStyle);
   const $classname = [classname].join(' ').trim();
+  const role = props.role ?? (onClick ? 'button' : undefined);
 
   return (
     <div
       style={$style}
       onClick={onClick}
+      role={role}
+      tabIndex={role === 'button' ? 0 : undefined}
+      onKeyDown={role === 'button' ? clickOnKey : undefined}
+      aria-label={props['aria-label']}
+      aria-current={props['aria-current']}
+      aria-disabled={props['aria-disabled']}
+      aria-expanded={props['aria-expanded']}
       className={$classname}
       data-testid={props['data-testid']}
       data-transaction-status={props['data-transaction-status']}

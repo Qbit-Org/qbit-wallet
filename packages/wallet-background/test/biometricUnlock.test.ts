@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const verifyPassword = vi.fn()
+const hasVault = vi.fn()
 const setPasswordLifecycleHook = vi.fn()
 
 vi.mock('../src/services/keyring', () => ({
   default: {
+    hasVault: () => hasVault(),
     verifyPassword: (...args: unknown[]) => verifyPassword(...args),
     setPasswordLifecycleHook: (...args: unknown[]) => setPasswordLifecycleHook(...args),
   },
@@ -42,10 +44,74 @@ async function createService() {
 
 beforeEach(() => {
   verifyPassword.mockReset()
+  hasVault.mockReturnValue(true)
   setPasswordLifecycleHook.mockReset()
 })
 
 describe('BiometricUnlockService', () => {
+  it('keeps onboarding enrollment in memory and persists it only after the first vault', async () => {
+    const { service, storage } = await createService()
+    hasVault.mockReturnValue(false)
+    verifyPassword.mockResolvedValue(true)
+    await service.saveRecord(validRecord, 'pw')
+    expect(storage.values.get('biometricUnlock')).toBeUndefined()
+    expect((await service.getStatus()).enrolled).toBe(true)
+    const hook = setPasswordLifecycleHook.mock.calls[0]![0]
+    hasVault.mockReturnValue(true)
+    await hook('vaultCreated')
+    expect(storage.values.get('biometricUnlock')).toEqual(validRecord)
+  })
+
+  it.each(['boot', 'reset'])('discards unfinished enrollment on %s', async event => {
+    const { service, storage } = await createService()
+    hasVault.mockReturnValue(false)
+    verifyPassword.mockResolvedValue(true)
+    await service.saveRecord(validRecord, 'pw')
+    const hook = setPasswordLifecycleHook.mock.calls[0]![0]
+    await hook(event)
+    await hook('vaultCreated')
+    expect(storage.values.get('biometricUnlock')).toBeNull()
+    expect((await service.getStatus()).enrolled).toBe(false)
+  })
+
+  it('does not restore an unfinished enrollment after the service restarts', async () => {
+    const { service, storage } = await createService()
+    hasVault.mockReturnValue(false)
+    verifyPassword.mockResolvedValue(true)
+    await service.saveRecord(validRecord, 'pw')
+    const restarted = new BiometricUnlockService()
+    await restarted.init({ storage })
+    expect((await restarted.getStatus()).enrolled).toBe(false)
+  })
+
+  it('ignores a legacy saved enrollment when no wallet was completed', async () => {
+    const { service, storage } = await createService()
+    hasVault.mockReturnValue(false)
+    storage.values.set('biometricUnlock', validRecord)
+    expect((await service.getStatus()).enrolled).toBe(false)
+    expect(await service.getRecord()).toBeNull()
+  })
+
+  it('does not erase a replacement enrollment when an old verification finishes late', async () => {
+    const { service, storage } = await createService()
+    hasVault.mockReturnValue(false)
+    let finish!: (value: boolean) => void
+    const held = new Promise<boolean>(resolve => { finish = resolve })
+    verifyPassword.mockResolvedValueOnce(true).mockReturnValueOnce(held).mockResolvedValue(true)
+    const stale = service.saveRecord(validRecord, 'old').catch(error => error)
+    await vi.waitFor(() => expect(verifyPassword).toHaveBeenCalledTimes(2))
+    const hook = setPasswordLifecycleHook.mock.calls[0]![0]
+    await hook('boot')
+    const replacement = { ...validRecord, credentialId: 'new-credential', wrappedPassword: 'new-wrapped-password' }
+    await service.saveRecord(replacement, 'new')
+    finish(true)
+    expect(await stale).toBeInstanceOf(Error)
+    expect(await service.getRecord()).toEqual(replacement)
+    hasVault.mockReturnValue(true)
+    await hook('vaultCreated')
+    expect(storage.values.get('biometricUnlock')).toEqual(replacement)
+  })
+
   it('registers the keyring password lifecycle hook that clears the record', async () => {
     const { service, storage } = await createService()
     expect(setPasswordLifecycleHook).toHaveBeenCalledTimes(1)

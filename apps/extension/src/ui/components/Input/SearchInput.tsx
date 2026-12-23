@@ -15,7 +15,7 @@ export function SearchInput(props: InputProps) {
         {
           backgroundColor: colors.surface,
           border: `1px solid ${colors.line}`,
-          borderRadius: 0,
+          borderRadius: 12,
           padding: 0,
           gap: 0,
           alignSelf: 'stretch'

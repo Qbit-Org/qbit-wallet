@@ -161,12 +161,6 @@
   "qbit_restore_accounts_restored": {
     "message": "Addresses Restored"
   },
-  "qbit_restore_concurrent_instance_warning": {
-    "message": "Activity was found beyond this wallet's restored addresses. Another copy of this seed phrase may be in use. Do not sign with this wallet until you are certain no other copy is active; prefer moving funds to a new seed."
-  },
-  "qbit_restore_counters_minimum_warning": {
-    "message": "Signature counters were rebuilt from public on-chain history and are minimums. Never-broadcast transactions and message signatures are invisible to this scan.\n\nIf this phrase was used in another wallet, it's highly recommended to move funds to a fresh wallet instead of re-using old addresses."
-  },
   "qbit_restore_floors_incomplete_warning": {
     "message": "Signature-counter reconstruction did not complete. Signing stays locked until it succeeds; receiving is unaffected. Retry now, or unlock the wallet later to retry automatically."
   },
@@ -175,6 +169,27 @@
   },
   "qbit_restore_report_title": {
     "message": "Wallet Restored"
+  },
+  "qbit_restore_about_title": {
+    "message": "About restored wallets"
+  },
+  "qbit_restore_about_body": {
+    "message": "This wallet was restored from a seed phrase. The wallet counts signatures for each address, and after a restore that count is rebuilt from the blockchain. It can miss signatures that never reached the chain, such as signed messages. For normal use this makes no difference."
+  },
+  "qbit_restore_about_move_hint": {
+    "message": "If this phrase has been used in another wallet and you want a clean start, you can move your funds to a new wallet with a new seed phrase."
+  },
+  "qbit_restore_concurrent_use_notice": {
+    "message": "Activity was found beyond the restored addresses, so another copy of this phrase may be in use. If you don't recognise it, move your funds to a new wallet."
+  },
+  "qbit_restore_move_funds_after_scan": {
+    "message": "Available once the signature scan completes, since the wallet cannot sign before then."
+  },
+  "qbit_restore_about_later": {
+    "message": "You can do this later from this wallet's menu in the account switcher on the home screen."
+  },
+  "qbit_restore_continue_to_wallet": {
+    "message": "Continue to wallet"
   },
   "qbit_restore_retry_floor_scan": {
     "message": "Retry counter reconstruction"
@@ -225,28 +240,28 @@
     "message": "Amount (optional)"
   },
   "qbit_receive_budget_available": {
-    "message": "$1 signature operations are shown as remaining. Receiving does not consume them; a spend can consume one or more."
+    "message": "Approximately $1 signatures left for this address. Each payment sent from this address uses one or more."
   },
   "qbit_receive_budget_critical": {
-    "message": "Critical"
+    "message": "Signatures almost used up"
   },
   "qbit_receive_budget_exhausted": {
     "message": "No signing budget remains. This wallet cannot authorize another spend from this address, so it must not be used to receive."
   },
   "qbit_receive_budget_exhausted_badge": {
-    "message": "Exhausted"
-  },
-  "qbit_receive_budget_normal": {
-    "message": "Normal"
+    "message": "No signatures left"
   },
   "qbit_receive_budget_warning": {
-    "message": "Warning"
+    "message": "Signatures running low"
   },
   "qbit_receive_concurrent": {
     "message": "Another copy of this seed may be active. Its signatures are outside this wallet's local counter, so do not rely on the displayed budget. Receiving is possible, but custody should move to a fresh seed."
   },
-  "qbit_receive_copy_uri": {
-    "message": "Copy qbit: URI"
+  "qbit_receive_address_copied": {
+    "message": "Address copied"
+  },
+  "qbit_receive_copy": {
+    "message": "Copy"
   },
   "qbit_receive_current": {
     "message": "Current receive address"
@@ -266,20 +281,14 @@
   "qbit_receive_loading": {
     "message": "Preparing a safe receive address…"
   },
-  "qbit_receive_local_counter": {
-    "message": "Local counter"
-  },
-  "qbit_receive_local_counter_help": {
-    "message": "Locally authoritative counter, durably reserved before signing. Another copy of the seed can sign outside this counter."
-  },
   "qbit_receive_new_address": {
-    "message": "New Address"
+    "message": "Generate New Address"
   },
   "qbit_receive_no_safe": {
     "message": "No safe receive address is available. Exhausted addresses are excluded and the restoration gap may be full. Use an already-issued unused, non-exhausted address if one is listed, or restore network access and retry."
   },
   "qbit_receive_no_safe_new_address": {
-    "message": "This account's address can't be used to receive funds. Press New Address to get a new address and switch to its account."
+    "message": "This account's address can't be used to receive funds. Select another account from the account selector."
   },
   "qbit_receive_previous": {
     "message": "Previous addresses"
@@ -287,14 +296,26 @@
   "qbit_receive_restored_floor": {
     "message": "Restored floor"
   },
+  "qbit_receive_restored_count": {
+    "message": "Signature count rebuilt from chain history after the restore: $1"
+  },
   "qbit_receive_retry": {
     "message": "Retry"
   },
   "qbit_receive_reuse_warning": {
-    "message": "Activity has already been observed at this address. qbit receive addresses are intended for a single receipt; sharing it again can link payments and increase custody risk."
+    "message": "This address has been used before. Using a new address for each payment is recommended to keep your payments from being linked to each other."
+  },
+  "qbit_receive_show_previous": {
+    "message": "Show previous addresses"
+  },
+  "qbit_receive_hide_previous": {
+    "message": "Hide previous addresses"
+  },
+  "qbit_receive_signing_details": {
+    "message": "Signing details"
   },
   "qbit_receive_unused": {
-    "message": "Unused"
+    "message": "Unused Address"
   },
   "qbit_receive_used": {
     "message": "Used"
@@ -345,7 +366,7 @@
     "message": "Confirm"
   },
   "confirm_password": {
-    "message": "Confirm Password"
+    "message": "Confirm password"
   },
   "confirmations_count": {
     "message": "Confirmations"
@@ -588,7 +609,7 @@
     "message": "I already have a wallet"
   },
   "i_saved_my_secret_recovery_phrase": {
-    "message": "I saved My Secret Recovery Phrase"
+    "message": "I securely saved my seed phrase"
   },
   "i_understand_continue": {
     "message": "I understand, continue"
@@ -642,7 +663,7 @@
     "message": "Language"
   },
   "loading": {
-    "message": "loading..."
+    "message": "Loading..."
   },
   "loading_contacts": {
     "message": "Loading..."
@@ -1137,7 +1158,7 @@
     "message": "Strong"
   },
   "strong_password_tip": {
-    "message": "A strong password can better protect the security of your assets"
+    "message": "A stronger password can better protect the security of your assets"
   },
   "submit": {
     "message": "Submit"
@@ -1167,7 +1188,7 @@
     "message": "Think this is a false positive? Click here to report an issue →"
   },
   "this_account_has_no_transactions": {
-    "message": "This account has no transactions"
+    "message": "This wallet has no transactions"
   },
   "this_action_is_not_reversible": {
     "message": "This action is not reversible."
@@ -1176,7 +1197,7 @@
     "message": "This network is not available"
   },
   "this_phrase_is_the_only_way_to_recover_your_wallet": {
-    "message": "This phrase is the ONLY way to recover your wallet. Do NOT share it with anyone!"
+    "message": "This phrase is the only way to recover your wallet. Write it down somewhere secure. Do not share it with anyone."
   },
   "to": {
     "message": "To"
@@ -1188,7 +1209,7 @@
     "message": "to sign"
   },
   "wallet_balance": {
-    "message": "Wallet Balance"
+    "message": "Wallet balance"
   },
   "transaction": {
     "message": "Transaction"
@@ -1563,10 +1584,10 @@
     "message": "This transaction contains an unknown risk. Please review it carefully before proceeding."
   },
   "enter_requested_recovery_phrase_words": {
-    "message": "Enter the requested words from your saved recovery phrase."
+    "message": "Confirm the requested words from your saved seed phrase."
   },
-  "qbit_recovery_status_seed_only": {
-    "message": "Recovery status: seed-only restored"
+  "qbit_recovery_status_migrating": {
+    "message": "Recovery status: moving funds to the new wallet"
   },
   "qbit_counter_confidence_chain_floor_only": {
     "message": "Counter confidence: chain floor only"
@@ -1577,32 +1598,8 @@
   "qbit_known_onchain_usage_none": {
     "message": "Known on-chain usage: none"
   },
-  "qbit_recovery_warning_title": {
-    "message": "Recovered Qbit wallet needs attention"
-  },
-  "qbit_recovery_warning_body": {
-    "message": "Recovering a wallet using a seed phrase may not recover its latest PQC signing history (signed messages, off-chain or never-broadcast signatures)"
-  },
-  "qbit_recovery_warning_recommendation": {
-    "message": "It's strongly recommended to move funds to a fresh wallet and retire use of the old seed for maximum safety."
-  },
-  "qbit_recovery_or_divider": {
-    "message": "OR"
-  },
-  "qbit_recovery_continue_confirmation": {
-    "message": "I understand the risks with re-using this wallet given the exact counter is unknown and each signing request will require another explicit confirmation."
-  },
-  "qbit_recovery_continue_using": {
-    "message": "Continue using wallet"
-  },
   "qbit_recovery_move_funds": {
-    "message": "Move funds to a fresh wallet"
-  },
-  "qbit_recovery_warning_collapsed_title": {
-    "message": "Warning: this is a recovered wallet"
-  },
-  "qbit_recovery_dismiss_warning": {
-    "message": "Dismiss this warning permanently"
+    "message": "Move funds to a new wallet"
   },
   "qbit_recovery_signing_warning_title": {
     "message": "Recovered-floor signing warning"
@@ -1611,7 +1608,7 @@
     "message": "The shown usage is a chain-derived lower bound, not an exact counter or remaining signing budget."
   },
   "qbit_recovery_signing_confirmation": {
-    "message": "I reviewed this exact request and accept the restored-counter risk."
+    "message": "I reviewed this exact request."
   },
   "qbit_recovery_counter_approximate_tip": {
     "message": "This is an approximate signature counter since this wallet was restored from a seed phrase."
@@ -1620,22 +1617,22 @@
     "message": "Review and confirm each recovered-wallet signing request individually."
   },
   "qbit_recovery_migrating_title": {
-    "message": "Fresh-wallet migration in progress"
+    "message": "Migration to the new wallet in progress"
   },
   "qbit_recovery_migrating_body": {
     "message": "The recovered wallet remains available while signed transactions are broadcast and confirmed. Resume here after an interruption."
   },
   "qbit_recovery_destination_value": {
-    "message": "Fresh destination: $1"
+    "message": "New destination: $1"
   },
   "qbit_recovery_destination_label": {
-    "message": "Fresh destination:"
+    "message": "New wallet address:"
   },
   "qbit_recovery_progress": {
     "message": "Confirmed movements: $1 of $2"
   },
   "qbit_recovery_resume_migration": {
-    "message": "Resume fresh-wallet migration"
+    "message": "Resume migration to the new wallet"
   },
   "qbit_recovery_archived_title": {
     "message": "Archived recovered wallet"
@@ -1665,7 +1662,7 @@
     "message": "Confirm Wallet Transfer"
   },
   "qbit_recovery_review_intro": {
-    "message": "Your wallet accounts and funds will be moved to fresh addresses. See below for a summary of transfers and new wallet addresses."
+    "message": "Your wallet accounts and funds will be moved to the new wallet. See below for a summary of transfers and new wallet addresses."
   },
   "qbit_recovery_amount_label": {
     "message": "Amount:"
@@ -1674,13 +1671,13 @@
     "message": "Network fees:"
   },
   "qbit_recovery_migration_action": {
-    "message": "Move recovered funds to fresh wallet"
+    "message": "Move recovered funds to the new wallet"
   },
   "qbit_recovery_migration_consequence": {
-    "message": "This signs and broadcasts spendable balances to the fresh destination. Dust that cannot fund a standard movement stays in the retained source. A failure or interruption keeps both wallets and the recovery record available."
+    "message": "This signs and broadcasts spendable balances to the new wallet. Dust that cannot fund a standard movement stays in the retained source. A failure or interruption keeps both wallets and the recovery record available."
   },
   "qbit_recovery_migration_confirmation": {
-    "message": "I verified the fresh destination addresses, amounts and fees (required)"
+    "message": "I verified the new wallet addresses, amounts and fees (required)"
   },
   "qbit_recovery_pending_title": {
     "message": "Movement awaiting confirmation"
@@ -1710,10 +1707,10 @@
     "message": "Confirmed"
   },
   "qbit_recovery_complete_title": {
-    "message": "Fresh wallet migration complete"
+    "message": "Migration to the new wallet complete"
   },
   "qbit_recovery_complete_body": {
-    "message": "All economically spendable recovered funds were confirmed at the fresh destination. Dust that cannot fund a standard movement remains in the read-only recovered wallet."
+    "message": "All economically spendable recovered funds were confirmed at the new destination. Dust that cannot fund a standard movement remains in the read-only recovered wallet."
   },
   "qbit_recovery_complete_archived_body": {
     "message": "The originally recovered wallet is read-only. Its keys and recovery record remain available so failed, reorganized, or newly received funds can be detected and moved safely."
@@ -1732,6 +1729,9 @@
   },
   "qbit_recovery_error_body": {
     "message": "The migration could not continue safely. Both wallets and the encrypted recovery record remain available; check the network and try again."
+  },
+  "qbit_recovery_floors_pending": {
+    "message": "This wallet cannot sign until its signature scan completes, so its funds cannot move yet. The scan is tried again when you unlock the wallet. Nothing was changed."
   },
   "qbit_recovery_review_interrupted": {
     "message": "The review was interrupted before every movement was signed. Review the remaining movements and sign again."
@@ -1753,6 +1753,9 @@
   },
   "qbit_recovery_archived_signing_blocked": {
     "message": "This recovered wallet is archived and read-only."
+  },
+  "qbit_recovery_unknown_status_signing_blocked": {
+    "message": "This wallet's recovery record is not one this version of Qbit Wallet knows, so it cannot sign. Update Qbit Wallet and try again."
   },
   "qbit_recovery_migration_signing_only": {
     "message": "While migration is active, the recovered wallet can sign only its reviewed fund movements."
@@ -1803,7 +1806,7 @@
     "message": "Check status and resume"
   },
   "qbit_recovery_return_home": {
-    "message": "Continue to fresh wallet"
+    "message": "Continue to the new wallet"
   },
   "qbit_core_recovery_descriptors": {
     "message": "qbit Core recovery descriptors"
@@ -1881,7 +1884,7 @@
     "message": "Touch ID unlock was turned off. You can re-enable it in Settings."
   },
   "touch_id_onboarding_desc": {
-    "message": "You can unlock your wallet with Touch ID instead of your password. You can also enable this later in Settings."
+    "message": "You can unlock your wallet with Touch ID instead of your password."
   },
   "send_all_leaves_outputs_behind": {
     "message": "MAX sends your $1 largest outputs, the most one transaction can carry. $2 $3 in $4 smaller outputs stays in this account."
@@ -2642,11 +2645,11 @@
   "wallet_menu_backup_seed_phrase": {
     "message": "Backup/Show Seed Phrase"
   },
+  "wallet_menu_move_funds": {
+    "message": "Move Funds to a New Wallet"
+  },
   "wallet_tag_read_only": {
     "message": "Read Only"
-  },
-  "wallet_tag_recovered": {
-    "message": "Recovered"
   },
   "wallet_tag_archived": {
     "message": "Archived"
@@ -2677,5 +2680,269 @@
   },
   "wallet_color_indigo": {
     "message": "Indigo"
+  },
+  "wallet_activity": {
+    "message": "Activity"
+  },
+  "nav_home": {
+    "message": "Wallet"
+  },
+  "nav_buy": {
+    "message": "Buy"
+  },
+  "buy_title": {
+    "message": "Buy QBT"
+  },
+  "buy_swap": {
+    "message": "Swap"
+  },
+  "buy_bridge": {
+    "message": "Bridge"
+  },
+  "buy_swap_title": {
+    "message": "Swap for wQBT"
+  },
+  "buy_swap_info": {
+    "message": "Pay with another coin and receive wQBT on Ethereum. Use Bridge to move it to Qbit."
+  },
+  "buy_bridge_title": {
+    "message": "Move between networks"
+  },
+  "buy_bridge_info": {
+    "message": "Move between wQBT on Ethereum and QBT on Qbit. Bridge and network fees may apply."
+  },
+  "buy_pay": {
+    "message": "You pay"
+  },
+  "buy_send": {
+    "message": "You send"
+  },
+  "buy_receive": {
+    "message": "You receive"
+  },
+  "buy_asset": {
+    "message": "Payment coin and network"
+  },
+  "buy_direction": {
+    "message": "Change bridge direction"
+  },
+  "buy_invalid": {
+    "message": "Enter a positive amount with up to $1 decimal places. Use a decimal point and no grouping."
+  },
+  "buy_limit": {
+    "message": "The maximum is 210,000,000 QBT."
+  },
+  "buy_continue": {
+    "message": "Continue on qbit.org"
+  },
+  "buy_open_error": {
+    "message": "Couldn’t open qbit.org. Try again."
+  },
+  "buy_mainnet": {
+    "message": "qbit.org uses real mainnet funds, even while this wallet is on a test network."
+  },
+  "buy_market_price": {
+    "message": "1 wQBT before fees"
+  },
+  "buy_estimate": {
+    "message": "You receive (estimated)"
+  },
+  "buy_min_receive": {
+    "message": "You receive at least"
+  },
+  "buy_quoting": {
+    "message": "Getting quote…"
+  },
+  "buy_quote_minimum": {
+    "message": "Minimum amount: $1 $2"
+  },
+  "buy_quote_too_small": {
+    "message": "Amount too small for a quote."
+  },
+  "buy_quote_too_large": {
+    "message": "Amount too large. Try a smaller amount."
+  },
+  "buy_quote_paused": {
+    "message": "This bridge direction is paused."
+  },
+  "buy_quote_busy": {
+    "message": "Quotes are busy. Try again shortly."
+  },
+  "buy_quote_unavailable": {
+    "message": "Quote unavailable. Check on qbit.org."
+  },
+  "buy_impact_high": {
+    "message": "High price impact. Review the rate on qbit.org."
+  },
+  "buy_impact_unknown": {
+    "message": "Price impact is unknown. Check the rate on qbit.org."
+  },
+  "buy_price_on_site": {
+    "message": "See price on qbit.org"
+  },
+  "nav_mine": {
+    "message": "Mine"
+  },
+  "nav_discover": {
+    "message": "Explore"
+  },
+  "secure_your_wallet": {
+    "message": "Secure your wallet"
+  },
+  "create_password_subtitle": {
+    "message": "Enter a password you'll use to unlock your wallet"
+  },
+  "confirm_your_password": {
+    "message": "Confirm your password"
+  },
+  "confirm_passwords_match": {
+    "message": "Confirm your passwords match"
+  },
+  "welcome_tagline": {
+    "message": "Quantum-safe money, secured by Bitcoin miners."
+  },
+  "welcome_create_wallet": {
+    "message": "Create a new wallet"
+  },
+  "welcome_restore_wallet": {
+    "message": "Restore an existing wallet"
+  },
+  "exit_wallet_setup_title": {
+    "message": "Exit wallet setup?"
+  },
+  "exit_wallet_setup_description": {
+    "message": "Your setup progress and generated seed phrase will be discarded. You'll need to start again."
+  },
+  "continue_wallet_setup": {
+    "message": "Continue setup"
+  },
+  "exit_wallet_setup": {
+    "message": "Exit setup"
+  },
+  "confirm_wallet_details": {
+    "message": "Confirm wallet details"
+  },
+  "setup_seed_12_words": {
+    "message": "12-word"
+  },
+  "setup_seed_24_words": {
+    "message": "24-word"
+  },
+  "setup_add_passphrase": {
+    "message": "Add"
+  },
+  "setup_passphrase_placeholder": {
+    "message": "Passphrase (optional)"
+  },
+  "setup_passphrase_unlock_difference": {
+    "message": "This is not the same as your wallet unlock password."
+  },
+  "setup_confirm_passphrase": {
+    "message": "Confirm passphrase"
+  },
+  "setup_passphrase_strength": {
+    "message": "Passphrase strength"
+  },
+  "setup_passphrases_must_match": {
+    "message": "Passphrases must match."
+  },
+  "setup_passphrase_optional": {
+    "message": "Passphrase (Optional)"
+  },
+  "setup_passphrase_explanation": {
+    "message": "An extra secret for your wallet. If you add one, you'll need both it and your seed phrase to recover your wallet."
+  },
+  "setup_create_wallet": {
+    "message": "Create Wallet"
+  },
+  "seed_phrase": {
+    "message": "Seed Phrase"
+  },
+  "regenerate_seed_title": {
+    "message": "Generate a new seed phrase?"
+  },
+  "regenerate_seed_description": {
+    "message": "Changing the word count will generate a new seed phrase, even if you switch back."
+  },
+  "keep_current_phrase": {
+    "message": "Keep current phrase"
+  },
+  "generate_new_phrase": {
+    "message": "Generate new phrase"
+  },
+  "scroll_to_bottom_to_confirm": {
+    "message": "Scroll to bottom to confirm"
+  },
+  "welcome_back": {
+    "message": "Welcome back"
+  },
+  "unlock_instruction": {
+    "message": "Unlock your Qbit wallet"
+  },
+  "unlock_wallet": {
+    "message": "Unlock wallet"
+  },
+  "show_password": {
+    "message": "Show password"
+  },
+  "hide_password": {
+    "message": "Hide password"
+  },
+  "wallet_menu": {
+    "message": "Wallet menu"
+  },
+  "sidebar": {
+    "message": "Sidebar"
+  },
+  "lock": {
+    "message": "Lock"
+  },
+  "address_copy_failed": {
+    "message": "Could not copy address"
+  },
+  "balance_unavailable_reason": {
+    "message": "Funds may be unavailable while transactions confirm or mining rewards mature."
+  },
+  "total_balance": {
+    "message": "Total Balance"
+  },
+  "total": {
+    "message": "Total"
+  },
+  "recent_activity": {
+    "message": "Recent activity"
+  },
+  "view_all": {
+    "message": "View all"
+  },
+  "received": {
+    "message": "Received"
+  },
+  "sent": {
+    "message": "Sent"
+  },
+  "confirmed": {
+    "message": "Confirmed"
+  },
+  "history_expired": {
+    "message": "Activity expired. Refreshing…"
+  },
+  "history_stale": {
+    "message": "Showing saved activity. Refresh failed."
+  },
+  "balance_details": {
+    "message": "Balance details"
+  },
+  "provider_origin": {
+    "message": "Origin"
+  },
+  "provider_account": {
+    "message": "Account"
+  },
+  "provider_chain": {
+    "message": "Chain"
+  },
+  "no_active_account": {
+    "message": "No active account"
   }
 }

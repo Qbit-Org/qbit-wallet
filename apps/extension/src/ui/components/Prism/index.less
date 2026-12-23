@@ -1,0 +1,79 @@
+.prism-art {
+  display: block;
+  width: 100%;
+  pointer-events: none;
+  user-select: none;
+}
+.qbit-hero {
+  max-height: 226px;
+  min-height: 0;
+  overflow: visible;
+  color: #2c4a39;
+}
+.prism-waves {
+  position: absolute;
+  top: -32px;
+  left: calc(-1 * var(--gutter));
+  width: calc(100% + 2 * var(--gutter));
+  height: 160px;
+  mask-image: linear-gradient(transparent, black 28%, black 74%, transparent);
+}
+[data-theme='light'] {
+  .prism-waves {
+    opacity: 0.55;
+  }
+  .qbit-hero {
+    color: #94b9a4;
+    .hero-glow {
+      opacity: 0.5;
+    }
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .prism-art {
+    .hero-pass {
+      // The mark is centered at (0, 0) in the SVG viewBox.
+      transform-origin: 0 0;
+      opacity: 1;
+      animation: qbit-pass 5.4s linear infinite;
+    }
+    .hero-cell {
+      animation: qbit-cell 5s ease-in-out infinite alternate;
+    }
+    .wave-field {
+      animation: prism-wave 9s ease-in-out infinite;
+    }
+    .wave-field path:nth-child(3n + 1) {
+      animation: prism-wave 6s ease-in-out infinite;
+    }
+  }
+  .prism-art[data-paused] *,
+  body:has(.popover-container, .switcher-menu-backdrop, [aria-modal='true'], .loading-container, dialog[open]) .prism-art * {
+    animation-play-state: paused !important;
+  }
+}
+@keyframes qbit-pass {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(-360deg);
+  }
+}
+@keyframes qbit-cell {
+  from {
+    opacity: 0.16;
+  }
+  to {
+    opacity: 0.86;
+  }
+}
+@keyframes prism-wave {
+  0%,
+  100% {
+    transform: translateY(-3px);
+  }
+  50% {
+    transform: translateY(5px);
+  }
+}

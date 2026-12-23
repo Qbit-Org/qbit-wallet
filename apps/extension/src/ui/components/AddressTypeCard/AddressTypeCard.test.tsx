@@ -44,7 +44,7 @@ describe('AddressTypeCard', () => {
 
     fireEvent.click(screen.getByText('qbrt1zfj...0qv7muvy'));
     expect(clipboard.copyToClipboard).toHaveBeenCalledWith(ADDRESS);
-    await waitFor(() => expect(tools.toastSuccess).toHaveBeenCalledWith('copied'));
+    await waitFor(() => expect(tools.toastSuccess).toHaveBeenCalledWith('qbit_receive_address_copied'));
   });
 
   it.each([

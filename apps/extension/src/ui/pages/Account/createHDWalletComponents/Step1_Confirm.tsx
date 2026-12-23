@@ -17,10 +17,10 @@ export function Step1_Confirm({
   const { t } = useI18n();
   const challengeIndexes = useMemo(() => {
     const last = Math.max(words.length - 1, 0);
-    return [Math.min(2, last), Math.min(7, last)];
+    return [Math.min(2, last), Math.min(7, last), Math.max(words.length - 3, 0)];
   }, [words.length]);
   const [answers, setAnswers] = useState<Record<number, string>>({});
-  const verified = challengeIndexes.every(
+  const verified = (words.length === 12 || words.length === 24) && challengeIndexes.every(
     (index) => answers[index]?.trim().toLowerCase() === words[index]?.toLowerCase()
   );
 
@@ -41,9 +41,10 @@ export function Step1_Confirm({
             return (
               <Row key={index} itemsCenter>
                 <Card
+                  role="presentation"
                   preset="style2"
                   gap="zero"
-                  style={{ width: 200, paddingLeft: spacingGap.sm }}
+                  style={{ width: 240, borderRadius: 6, paddingLeft: spacingGap.sm }}
                   onClick={(event) => {
                     event.currentTarget.querySelector('input')?.focus();
                   }}
@@ -74,7 +75,7 @@ export function Step1_Confirm({
           })}
         </Column>
       </Row>
-      <FooterButtonContainer>
+      <FooterButtonContainer compact>
         <Button
           disabled={!verified}
           text={t('continue')}

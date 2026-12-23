@@ -65,7 +65,7 @@ function TermRow({ label, value, detail, testId }: { label: string; value: strin
       style={{
         borderWidth: 1,
         borderColor: 'var(--qbit-line)',
-        borderRadius: 0
+        borderRadius: 12
       }}
     >
       <Row justifyBetween itemsCenter fullX>
@@ -97,7 +97,7 @@ function RelativeLockRow({
       style={{
         borderWidth: 1,
         borderColor: 'var(--qbit-line)',
-        borderRadius: 0
+        borderRadius: 12
       }}
     >
       <Row justifyBetween itemsCenter fullX>
@@ -320,7 +320,7 @@ export default function TransactionOverviewSection({
           style={{
             borderWidth: 1,
             borderColor: 'var(--qbit-line)',
-            borderRadius: 0
+            borderRadius: 12
           }}
         >
           <Row justifyBetween itemsCenter fullX>
@@ -334,7 +334,7 @@ export default function TransactionOverviewSection({
           style={{
             borderWidth: 1,
             borderColor: 'var(--qbit-line)',
-            borderRadius: 0
+            borderRadius: 12
           }}
         >
           <Row justifyBetween itemsCenter fullX>

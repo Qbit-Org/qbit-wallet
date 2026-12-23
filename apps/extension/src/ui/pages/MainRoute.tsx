@@ -14,10 +14,12 @@ import UnlockScreen from './Account/UnlockScreen';
 import ApprovalScreen from './Approval/ApprovalScreen';
 import ConnectedSitesScreen from './Approval/ConnectedSitesScreen';
 import BoostScreen from './Main/BoostScreen';
+import BuyTabScreen from './Main/BuyTabScreen';
 import DiscoverTabScreen from './Main/DiscoverTabScreen';
 import MineTabScreen from './Main/MineTabScreen';
 import SettingsTabScreen from './Main/SettingsTabScreen';
 import WalletTabScreen from './Main/WalletTabScreen';
+import { BalanceRefreshDelay } from './Main/WalletTabScreen/components/BalanceRefreshDelay';
 import WelcomeScreen from './Main/WelcomeScreen';
 import PhishingScreen from './Phishing/PhishingScreen';
 import AboutUsScreen from './Settings/AboutUsScreen';
@@ -63,6 +65,10 @@ export const routes = {
   MainScreen: {
     path: '/main',
     element: <WalletTabScreen />
+  },
+  BuyTabScreen: {
+    path: '/buy',
+    element: <BuyTabScreen />
   },
   MineTabScreen: {
     path: '/mine',
@@ -306,13 +312,15 @@ const Main = () => (
     <HashRouter useTransitions={false}>
       <NavigationProvider>
         <ApprovalProvider>
-          <Routes>
-            {Object.keys(routes)
-              .map((v) => routes[v])
-              .map((v) => (
-                <Route key={v.path} path={v.path} element={<ErrorBoundary>{v.element}</ErrorBoundary>} />
-              ))}
-          </Routes>
+          <BalanceRefreshDelay>
+            <Routes>
+              {Object.keys(routes)
+                .map((v) => routes[v])
+                .map((v) => (
+                  <Route key={v.path} path={v.path} element={<ErrorBoundary>{v.element}</ErrorBoundary>} />
+                ))}
+            </Routes>
+          </BalanceRefreshDelay>
         </ApprovalProvider>
       </NavigationProvider>
     </HashRouter>

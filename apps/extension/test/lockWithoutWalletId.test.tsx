@@ -441,6 +441,8 @@ describe('a page without its id, through the wallet-id rule, on stand-in screens
     await goTo('/settings/contacts', 'wallet-screen');
     expect(getShownWalletId()).toBeUndefined();
     expect(store.getState().global).toMatchObject({ isBooted: false, isUnlocked: true });
+    // The screen is in the page before React runs the effect that sets its submit.
+    await waitFor(() => expect(submitFromScreen).toBeDefined());
     // What the screen writes is refused.
     const writes = await submitFromScreen?.();
     expect(writes?.map((write) => write.status)).toEqual(['rejected', 'rejected']);

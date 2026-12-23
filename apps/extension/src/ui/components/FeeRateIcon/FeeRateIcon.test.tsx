@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import type { FeeSummary } from '@qbit/wallet-shared';
 import { useChainType, useI18n, useWallet } from '@qbit/wallet-state';
 import { ChainType } from '@qbit/wallet-types';
@@ -79,7 +79,7 @@ describe('FeeRateIcon', () => {
     );
 
     expect(headline.textContent).toBe('-');
-    expect(headline.getAttribute('data-color')).toBe('textDim');
+    expect(headline.getAttribute('data-color')).toBe('muted');
 
     fireEvent.click(headline);
 
@@ -103,7 +103,7 @@ describe('FeeRateIcon', () => {
     const headline = await renderSummary(summary);
 
     expect(headline.textContent).toBe('15');
-    expect(headline.getAttribute('data-color')).toBe('green');
+    expect(headline.getAttribute('data-color')).toBe('muted');
 
     fireEvent.click(headline);
 
@@ -125,6 +125,24 @@ describe('FeeRateIcon', () => {
     );
 
     expect(headline.textContent).toBe('0.5');
-    expect(headline.getAttribute('data-color')).toBe('green');
+    expect(headline.getAttribute('data-color')).toBe('muted');
+  });
+
+  it('closes from the overlay but stays open for clicks inside the fee popup', async () => {
+    await renderSummary(feeSummary(15));
+    const opener = screen.getByTestId('network-fees-button');
+    fireEvent.click(opener);
+    const popup = screen.getByTestId('network-fees-popover');
+
+    fireEvent.click(popup);
+    fireEvent.click(screen.getByText('low_priority'));
+    expect(screen.getByTestId('network-fees-popover')).toBe(popup);
+
+    fireEvent.click(popup.closest('.popover-container')!);
+    await waitFor(() => expect(screen.queryByTestId('network-fees-popover')).toBeNull());
+
+    fireEvent.click(opener);
+    fireEvent.click(screen.getByTestId('popover-close'));
+    await waitFor(() => expect(screen.queryByTestId('network-fees-popover')).toBeNull());
   });
 });

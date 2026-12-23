@@ -111,7 +111,7 @@ describe('Step1_Confirm', () => {
     expect(document.activeElement).toBe(screen.getByTestId('mnemonic-confirm-word-7'));
   });
 
-  it('continues on Enter once both requested words are verified', () => {
+  it('continues on Enter only once all three requested words are verified', () => {
     const updateContextData = vi.fn();
     render(<Step1_Confirm contextData={contextData} updateContextData={updateContextData} />);
 
@@ -123,6 +123,13 @@ describe('Step1_Confirm', () => {
 
     fireEvent.change(eighthWordInput, { target: { value: 'desk' } });
     fireEvent.keyUp(eighthWordInput, { key: 'Enter' });
+    expect(updateContextData).not.toHaveBeenCalled();
+    const tenthWordInput = screen.getByTestId('mnemonic-confirm-word-9');
+    fireEvent.change(tenthWordInput, { target: { value: 'wrong' } });
+    fireEvent.keyUp(tenthWordInput, { key: 'Enter' });
+    expect(updateContextData).not.toHaveBeenCalled();
+    fireEvent.change(tenthWordInput, { target: { value: ' URGE ' } });
+    fireEvent.keyUp(tenthWordInput, { key: 'Enter' });
 
     expect(updateContextData).toHaveBeenCalledTimes(1);
     expect(updateContextData).toHaveBeenCalledWith({
@@ -130,4 +137,16 @@ describe('Step1_Confirm', () => {
       tabType: TabType.CHOOSE_ADDRESS_TYPE
     });
   });
+  it('asks for word 22 in a 24-word phrase and blocks continuation until it matches', () => {
+    const updateContextData = vi.fn();
+    render(<Step1_Confirm contextData={{ ...contextData, mnemonics: `${contextData.mnemonics} ${contextData.mnemonics}` }} updateContextData={updateContextData} />);
+    fireEvent.change(screen.getByTestId('mnemonic-confirm-word-2'), { target: { value: 'decorate' } });
+    fireEvent.change(screen.getByTestId('mnemonic-confirm-word-7'), { target: { value: 'desk' } });
+    fireEvent.click(screen.getByTestId('mnemonic-confirm-continue-button'));
+    expect(updateContextData).not.toHaveBeenCalled();
+    fireEvent.change(screen.getByTestId('mnemonic-confirm-word-21'), { target: { value: 'urge' } });
+    fireEvent.click(screen.getByTestId('mnemonic-confirm-continue-button'));
+    expect(updateContextData).toHaveBeenCalledTimes(1);
+  });
+
 });

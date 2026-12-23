@@ -29,6 +29,7 @@ const $cardStyle: CSSProperties = {
   alignItems: 'center',
   gap: spacing.small,
   maxWidth: 280,
+  borderRadius: 14,
   padding: spacing.large,
   boxSizing: 'border-box',
   backgroundColor: colors.surface,
@@ -39,7 +40,7 @@ const $cardStyle: CSSProperties = {
 export function Loading(props: LoadingProps) {
   const { text } = props;
   return (
-    <div className="loading-container">
+    <div className="loading-container" role="status" aria-live="polite">
       <div style={$scrimStyle}>
         <div style={$cardStyle} data-testid="loading-overlay">
           <Spin size="large" />

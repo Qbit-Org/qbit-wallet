@@ -25,7 +25,7 @@ export const VersionNotice = ({ notice, onClose }: VersionNoticeProps) => {
       contentStyle={{
         width: 270,
         flexShrink: 0,
-        borderRadius: 0,
+        borderRadius: 12,
         background: colors.surface,
         color: colors.text,
         border: `1px solid ${colors.border}`,
@@ -85,7 +85,7 @@ export const VersionNotice = ({ notice, onClose }: VersionNoticeProps) => {
                   display: 'inline-block',
                   width: 6,
                   height: 6,
-                  borderRadius: 0,
+                  borderRadius: 12,
                   background: colors.accent,
                   marginTop: 7,
                   marginRight: 8,

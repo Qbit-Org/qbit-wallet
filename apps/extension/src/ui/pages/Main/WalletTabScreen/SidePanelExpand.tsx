@@ -4,12 +4,10 @@ import { Icon, Row, Tooltip } from '@/ui/components';
 import { getUiType } from '@/ui/web';
 import { useI18n, useWallet } from '@qbit/wallet-state';
 
-export function SidePanelExpand() {
-  const { t } = useI18n();
+export function useSidePanelToggle() {
   const UIType = getUiType();
   const isInSidePanel = UIType.isSidePanel;
   const wallet = useWallet();
-  const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
     if (isInSidePanel) {
@@ -35,6 +33,13 @@ export function SidePanelExpand() {
     }
   };
 
+  return { isInSidePanel, toggleSidePanel };
+}
+
+export function SidePanelExpand({ isInSidePanel, toggleSidePanel }: ReturnType<typeof useSidePanelToggle>) {
+  const { t } = useI18n();
+  const [isHovered, setIsHovered] = useState(false);
+
   return (
     <Row
       style={{
@@ -52,21 +57,20 @@ export function SidePanelExpand() {
         }}
         placement="bottom"
       >
-        <div
+        <button
+          type="button"
+          className="prism-icon"
+          aria-label={isInSidePanel ? t('open_as_popup') : t('open_as_side_bar')}
           onClick={toggleSidePanel}
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
-          style={{ display: 'inline-block', cursor: 'pointer' }}
         >
           <Icon
             icon={isInSidePanel ? 'side-panel-logo-close' : 'side-panel-logo'}
-            size={20}
-            color={isHovered ? 'accent' : 'muted'}
-            containerStyle={{
-              opacity: isHovered ? 1 : 0.8
-            }}
+            size={18}
+            color={isHovered ? 'accentDark' : 'muted'}
           />
-        </div>
+        </button>
       </Tooltip>
     </Row>
   );

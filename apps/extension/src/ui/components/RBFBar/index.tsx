@@ -12,7 +12,7 @@ export function RBFBar({ value, onChange }: { value: boolean; onChange: (val: bo
   const { t } = useI18n();
 
   return (
-    <Card>
+    <Card style={{ background: 'transparent', border: 0, padding: '2px 0' }}>
       <Row justifyBetween fullX itemsCenter>
         <Tooltip
           title={t('rbf_tip')}
