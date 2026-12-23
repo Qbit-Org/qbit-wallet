@@ -1,7 +1,7 @@
 import { ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from 'react-redux';
 
-import type { Account } from '@qbit/wallet-shared';
+import { type Account, readLatestVersionStatus } from '@qbit/wallet-shared';
 import {
   accountActions,
   type AppState,
@@ -72,7 +72,7 @@ async function startWithRetries(
   }
 }
 
-type QuietSetting = 'skippedVersion' | 'autoLockTimeId' | 'developerMode';
+type QuietSetting = 'skippedVersion' | 'latestVersionStatus' | 'autoLockTimeId' | 'developerMode';
 
 /** PageStartup's runs of its start-up routine. */
 interface Runs {
@@ -216,6 +216,13 @@ export function PageStartup({ children }: { children: ReactNode }) {
         'skippedVersion',
         () => wallet.getSkippedVersion(),
         (data) => dispatch(settingsActions.updateSettings({ skippedVersion: data }))
+      );
+      // What the background knows of the latest release; later changes come
+      // as LATEST_VERSION_CHANGED (AccountUpdater).
+      readQuietly(
+        'latestVersionStatus',
+        () => wallet.getLatestVersionStatus(),
+        (data) => dispatch(settingsActions.updateSettings({ latestVersionStatus: readLatestVersionStatus(data) }))
       );
       readQuietly(
         'autoLockTimeId',

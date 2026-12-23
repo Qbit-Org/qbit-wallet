@@ -13,5 +13,5 @@ test('About omits terms and privacy actions while retaining the update action', 
   assert.doesNotMatch(aboutSource, /PRIVACY_POLICY_URL/);
   assert.doesNotMatch(aboutSource, /text=\{t\(['"]terms_of_service['"]\)\}/);
   assert.doesNotMatch(aboutSource, /text=\{t\(['"]privacy_policy['"]\)\}/);
-  assert.match(aboutSource, /nav\.navToUrl\(UPDATE_URL\)/);
+  assert.match(aboutSource, /nav\.navToUrl\(CHROME_WEB_STORE_LISTING_URL\)/);
 });

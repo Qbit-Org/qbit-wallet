@@ -2962,5 +2962,14 @@
   },
   "no_active_account": {
     "message": "Нет активного аккаунта"
+  },
+  "update_banner_available": {
+    "message": "Доступна версия Qbit Wallet $1"
+  },
+  "update_banner_update": {
+    "message": "Обновить"
+  },
+  "update_banner_dismiss": {
+    "message": "Закрыть уведомление об обновлении"
   }
 }

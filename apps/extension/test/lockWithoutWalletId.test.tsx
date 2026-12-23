@@ -139,6 +139,7 @@ function createBackground() {
     getChainType: vi.fn(async () => ChainType.QBIT_MAINNET),
     getLocale: vi.fn(async () => 'en'),
     getSkippedVersion: vi.fn(async () => ''),
+    getLatestVersionStatus: vi.fn(async () => ({ latestVersion: null, updateAvailable: false })),
     getAutoLockTimeId: vi.fn(async () => 0),
     getDeveloperMode: vi.fn(async () => false),
     getWalletConfig: vi.fn(async () => ({})),

@@ -16,6 +16,7 @@ const {
   EXPECTED_MV3_OPTIONAL_HOST_PERMISSIONS,
   EXPECTED_MV3_PERMISSIONS,
   EXPECTED_MV3_PHISHING_HOST_PERMISSIONS,
+  LATEST_VERSION_URL,
   REGTEST_HOST_PERMISSION,
   REGTEST_ORIGIN,
   assertArchiveManifestEntryList,
@@ -142,7 +143,20 @@ test('checked-in Chrome MV3 store manifest matches the reviewed release boundary
     .find((directive) => directive.startsWith('connect-src'))
     .split(/\s+/)
     .slice(1);
-  assert.deepEqual(connectSrc, ["'self'", 'https://mempool.qbit.org', 'https://mempool-testnet.qbit.org', 'https://qbit.org/wallet/buy.json', 'https://qbit.org/wallet/quote.json', REGTEST_ORIGIN]);
+  assert.deepEqual(connectSrc, [
+    "'self'",
+    'https://mempool.qbit.org',
+    'https://mempool-testnet.qbit.org',
+    'https://qbit.org/wallet/buy.json',
+    'https://qbit.org/wallet/quote.json',
+    'https://qbit.org/wallet/version.json',
+    REGTEST_ORIGIN
+  ]);
+  // qbit.org is reachable for these three documents only: it is no host
+  // permission, required or optional.
+  assert.equal(LATEST_VERSION_URL, 'https://qbit.org/wallet/version.json');
+  assert.ok(!manifest.host_permissions.some((pattern) => pattern.includes('://qbit.org')));
+  assert.ok(!manifest.optional_host_permissions.some((pattern) => pattern.includes('://qbit.org')));
   assert.equal(Object.prototype.hasOwnProperty.call(manifest, 'optional_permissions'), false);
   assert.doesNotThrow(() => assertSecureMv3Manifest(manifest));
 });

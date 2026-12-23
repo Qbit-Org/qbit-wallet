@@ -267,6 +267,19 @@ export async function restoreAppState() {
     } catch (engineError) {
       logger.error('[Background] send plans failed to start advancing', engineError);
     }
+
+    // The daily check for a newer release starts last, after start-up is
+    // over: its first request goes a short while later, and nothing waits
+    // for it or depends on it.
+    try {
+      walletController.startLatestVersionChecks({
+        installedVersion: () => globalThis.chrome.runtime.getManifest().version
+      });
+    } catch (versionCheckError) {
+      logger.warn('[Background] the latest-version check did not start', {
+        name: (versionCheckError as { name?: unknown })?.name
+      });
+    }
   } catch (err) {
     console.error('[Background] Initialization failed', err);
     const reason = proxyStorage.isStartupReadError(err) ? 'stored-settings-unreadable' : 'unknown';

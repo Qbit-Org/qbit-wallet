@@ -56,10 +56,23 @@ const EXPECTED_MV3_HOST_PERMISSIONS = Object.freeze([
   ...EXPECTED_MV3_PHISHING_HOST_PERMISSIONS
 ]);
 const EXPECTED_MV3_OPTIONAL_HOST_PERMISSIONS = Object.freeze([REGTEST_HOST_PERMISSION]);
+// The one document the latest-version check fetches (LATEST_VERSION_URL in
+// @qbit/wallet-shared), named exactly in connect-src only: no host
+// permission, as the document allows every origin and a plain GET needs no
+// preflight.
+const LATEST_VERSION_URL = 'https://qbit.org/wallet/version.json';
 const EXPECTED_MV3_CSP = [
   "script-src 'self' 'wasm-unsafe-eval'",
   "object-src 'none'",
-  ["connect-src 'self'", 'https://mempool.qbit.org', 'https://mempool-testnet.qbit.org', 'https://qbit.org/wallet/buy.json', 'https://qbit.org/wallet/quote.json', REGTEST_ORIGIN].join(' ')
+  [
+    "connect-src 'self'",
+    'https://mempool.qbit.org',
+    'https://mempool-testnet.qbit.org',
+    'https://qbit.org/wallet/buy.json',
+    'https://qbit.org/wallet/quote.json',
+    LATEST_VERSION_URL,
+    REGTEST_ORIGIN
+  ].join(' ')
 ].join('; ');
 // Host patterns that must never appear in any permission list or connect-src,
 // regardless of the exact-allowlist checks: wildcard schemes/hosts, unscoped
@@ -425,6 +438,7 @@ module.exports = {
   EXPECTED_MV3_PHISHING_HOST_PERMISSIONS,
   FORBIDDEN_HOST_PATTERNS,
   FORBIDDEN_PACKAGE_PATH_PATTERNS,
+  LATEST_VERSION_URL,
   REGTEST_HOST_PERMISSION,
   REGTEST_ORIGIN,
   REQUIRED_ARCHIVE_ENTRIES,

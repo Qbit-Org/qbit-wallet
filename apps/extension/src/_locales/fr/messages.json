@@ -2962,5 +2962,14 @@
   },
   "no_active_account": {
     "message": "Aucun compte actif"
+  },
+  "update_banner_available": {
+    "message": "Qbit Wallet $1 est disponible"
+  },
+  "update_banner_update": {
+    "message": "Mettre à jour"
+  },
+  "update_banner_dismiss": {
+    "message": "Fermer l'avis de mise à jour"
   }
 }

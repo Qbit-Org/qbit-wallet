@@ -426,6 +426,46 @@ dApp fixture may add only its own loopback HTTP origin. Add intentional chain
 endpoints with `QBIT_E2E_ALLOWED_NETWORK_ENDPOINTS` as a comma-separated list;
 never add a broad hostname exception just to clear a failure.
 
+The one other URL it allows is exact: `https://qbit.org/wallet/version.json`,
+the latest-version document the wallet fetches 30 to 60 seconds after its
+background starts and then daily. No browser of the gate can reach it:
+`ExtensionSession` launches every one with qbit.org unresolvable
+(`support/qbit-org-unresolvable.ts`), the release-storage capture too. One
+`--host-resolver-rules` switch carries `MAP qbit.org ~NOTFOUND` first and
+then the launcher's own rules, since Chromium keeps only the last such
+switch and the first matching MAP rule decides; a launcher's EXCLUDE rule
+that matches qbit.org, which would cancel the MAP, is refused. The switches
+also include `--no-proxy-server` and refuse a proxy switch, because a request
+sent through a proxy is resolved by the proxy and no resolver rule applies.
+The rule names that exact host: `mempool.qbit.org`, the loopback regtest
+indexer and the fixture servers resolve as before. The wallet's request then
+fails in the browser at once with `net::ERR_NAME_NOT_RESOLVED`, for the
+service worker as for the pages, which the wallet treats as no answer: no
+scenario contacts qbit.org, none shows the update banner whatever the
+extension's version, and a check under way when a scenario ends leaves no
+request open. Nothing is intercepted, and the HTTP cache stays on.
+
+Every G3 browser runs with no proxy (`--no-proxy-server`), because
+host-resolver rules do not apply to a request sent through a proxy, which
+resolves the host itself. CI runners set no proxy, so on CI the gate's
+conditions are what they were before the check existed. A local run on a
+host with an environment proxy now goes direct where its browsers used that
+proxy before. On a host whose proxy Chrome refuses (one that asks for
+credentials), public explorer reads that used to fail at once now reach
+`mempool.qbit.org` and `mempool-testnet.qbit.org`, so rows that make them
+take longer: on 2026-12-15 the send row went from 43 s to 72 s and the
+recovery row from 43 s to 90 s, against 67.7 s and 126 s on CI.
+
+The audit still sees the attempted request, and allows that URL alone, not
+qbit.org: anything else on the host, the same path with a query included,
+is still a violation. It allows only an attempt that fails: a response of
+any status for that URL means qbit.org resolved, and is a violation too
+(`NetworkAudit.inspectResponse`). So a launcher that let qbit.org resolve
+fails the gate instead of reading the live document, which no scenario may
+see. G3 runs the code the store ships, rather than a build that leaves the
+check out. No scenario may answer the document with a fixed version, which a
+version bump could cross (see `docs/ci-docs-only.md`).
+
 ## Retry, Flake, and Quarantine Policy
 
 - Local runs have no retries. CI has exactly one retry to collect a second set

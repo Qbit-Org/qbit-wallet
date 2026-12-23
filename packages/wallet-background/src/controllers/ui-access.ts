@@ -116,6 +116,7 @@ export const UI_CONTROLLER_METHODS = [
   'getIsFirstOpen',
   'getKeptAddressBalance',
   'getKeyrings',
+  'getLatestVersionStatus',
   'getLocale',
   'getLockOnComputerLock',
   'getLockOnWindowsClosed',
