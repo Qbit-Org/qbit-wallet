@@ -63,7 +63,7 @@ export function RecentActivity() {
   const nav = useNavigation();
   const scope = useHistoryScopeKey();
   const address = useAccountAddress();
-  const wallet = useCurrentKeyring();
+  const keyring = useCurrentKeyring();
   const chain = useChain();
   const history = useHistory();
   const retry = useHistoryAutoRefresh();
@@ -101,7 +101,7 @@ export function RecentActivity() {
         </div>
       )}
       <ActivityRows
-        key={JSON.stringify([wallet.key, chain.enum, scope, address, hidden])}
+        key={JSON.stringify([keyring.key, chain.enum, scope, address, hidden])}
         rows={rows}
         hidden={hidden}
       />

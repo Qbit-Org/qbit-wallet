@@ -308,7 +308,6 @@ export interface WalletController {
 
   getQbitReceiveState(): Promise<QbitReceiveState>
   ensureQbitReceiveIntent(): Promise<QbitReceiveState>
-  createQbitReceiveIntent(): Promise<QbitReceiveState>
 
   removeKeyring(keyring: WalletKeyring, options?: QbitRemoveKeyringOptions): Promise<WalletKeyring>
   deriveNewAccountFromMnemonic(

@@ -1227,7 +1227,7 @@ describe('a reset that fails after the keys are erased', () => {
     await createWallet()
 
     const [created] = (await wallet.getKeyrings()) as any[]
-    expect(created.alianName).toBe('Wallet 1')
+    expect(created.alianName).toBe('Main Wallet')
     expect(created.accounts[0].alianName).toBe('Account 1')
     expect(preferenceService.getCurrentAccount()?.pubkey).toBe(created.accounts[0].pubkey)
     expect(permissionService.getConnectedSites()).toEqual([])

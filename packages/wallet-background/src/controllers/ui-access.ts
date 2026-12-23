@@ -81,7 +81,6 @@ export const UI_CONTROLLER_METHODS = [
   'createKeyringWithMnemonics',
   'createKeyringWithPublicKey',
   'createQbitConsolidationPsbt',
-  'createQbitReceiveIntent',
   'createQbitRecoveryMigrationWallet',
   'createSendAllQbitPsbt',
   'createSendQbitPsbt',

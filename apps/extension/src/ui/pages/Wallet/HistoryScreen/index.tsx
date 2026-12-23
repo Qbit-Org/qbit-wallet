@@ -280,11 +280,11 @@ export function toHistoryGroups(details: TxHistoryItem[], address: string, unava
 
 export default function HistoryScreen() {
   const unlocked = useIsUnlocked();
-  const wallet = useCurrentKeyring();
+  const keyring = useCurrentKeyring();
   const chain = useChainType();
   const scope = useHistoryScopeKey();
   const address = useAccountAddress();
-  return unlocked ? <HistoryList key={JSON.stringify([wallet.key,chain,scope,address])}/> : <Layout />;
+  return unlocked ? <HistoryList key={JSON.stringify([keyring.key,chain,scope,address])}/> : <Layout />;
 }
 
 function HistoryList() {
