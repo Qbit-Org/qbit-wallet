@@ -1,6 +1,6 @@
 # Qbit Wallet privacy and network behavior
 
-Last reviewed against the production source on 2026-09-04. The local-storage, audit-scope and reporting sections were rechecked on 2026-10-23. The "Account switcher balances" section was added on 2026-11-16, checked against the source of that change only.
+Last reviewed against the production source on 2026-09-04. The local-storage, audit-scope and reporting sections were rechecked on 2026-10-23. The "Account switcher balances" section was added on 2026-11-16, checked against the source of that change only. The "Buy tab" section, and what the other sections say of the Buy tab, were added on 2026-12-23, checked against the source of the Buy tab only.
 
 This is an engineering description of what the browser extension does today. It is not a promise that a website, browser, extension store, chain API, explorer, or other service outside this repository follows the same practices.
 
@@ -8,7 +8,7 @@ This is an engineering description of what the browser extension does today. It 
 
 Qbit Wallet does not send analytics, crash reports, install pings, device identifiers, wallet-identifier telemetry headers, remote notification read receipts, or website-safety queries. Wallet configuration and website-safety policy are bundled with each extension release.
 
-The wallet still needs network access for chain data and transaction broadcast. Those requests expose ordinary network metadata, including the user's IP address, to the configured endpoint operator. Address, transaction, outpoint, public-key, recipient, amount, fee, or raw-transaction data may also be present when required by the requested wallet action. Seed phrases, private keys, the wallet password, and signing keys are not sent to those endpoints.
+The wallet still needs network access for chain data and transaction broadcast, and the Buy tab contacts qbit.org for a market price and for quotes. All of these requests expose ordinary network metadata, including the user's IP address, to the operator of the endpoint they go to. A request to the chain API may also carry address, transaction, outpoint, public-key, recipient, amount, fee, or raw-transaction data when required by the requested wallet action. A quote request to qbit.org carries the amount typed on the Buy tab and the coin or bridge direction chosen there, and nothing else from the wallet. Seed phrases, private keys, the wallet password, and signing keys are not sent to any of those endpoints.
 
 ## Automatic network destinations
 
@@ -20,11 +20,28 @@ The production chain matrix is defined in `packages/wallet-shared/src/constants/
 | Qbit Testnet4 | `https://mempool-testnet.qbit.org/api` | `https://mempool-testnet.qbit.org` |
 | Qbit Regtest | `http://127.0.0.1:3002` (optional, off by default; see below) | None |
 
-The repository configures Mainnet at `mempool.qbit.org` and Testnet4 at `mempool-testnet.qbit.org`, but does not establish the legal operator, production logging, or retention policy for either destination. That is a deployment-level privacy uncertainty and must be resolved separately from the client-side controls documented here.
+The Buy tab has one more destination, the same on every network:
 
-Normal automatic wallet requests stay below the selected chain API base. They include the requests needed for balances, UTXOs, history, fee estimates, transaction status, block data used by the UI, and transaction broadcast. Mainnet and Testnet4 use the configured mempool-qbit API; Regtest uses the loopback Esplora API, and only after the optional local connection has been enabled (see below).
+| Feature | Endpoints |
+| --- | --- |
+| Buy tab (see below) | `https://qbit.org/wallet/buy.json` and `https://qbit.org/wallet/quote.json` |
+
+The repository configures Mainnet at `mempool.qbit.org`, Testnet4 at `mempool-testnet.qbit.org` and the Buy tab at `qbit.org`, but does not establish the legal operator, production logging, or retention policy for any of these destinations. That is a deployment-level privacy uncertainty and must be resolved separately from the client-side controls documented here.
+
+Normal automatic wallet requests stay below the selected chain API base, except the Buy tab's two, which go to qbit.org (see below). Those below the chain API base include the requests needed for balances, UTXOs, history, fee estimates, transaction status, block data used by the UI, and transaction broadcast. Mainnet and Testnet4 use the configured mempool-qbit API; Regtest uses the loopback Esplora API, and only after the optional local connection has been enabled (see below).
 
 Explorer URLs are opened only after a user action, such as viewing an address, block, or transaction. The identifier being viewed is part of the explorer URL.
+
+### Buy tab
+
+While the Buy tab is open, the wallet is unlocked and the page is visible, the wallet page itself sends two kinds of request to qbit.org. Neither waits for a click, and both are sent whatever network is selected, Testnet4 and Regtest included.
+
+- **Market price:** `GET https://qbit.org/wallet/buy.json`, as the tab opens, again one minute after the previous request ended, and whenever the page becomes visible again. The request carries no data: no parameter and no body.
+- **Quote:** `POST https://qbit.org/wallet/quote.json`, only once a valid amount above zero is typed. It is sent 550 milliseconds after the last change of the amount, the coin, the bridge direction or the Swap and Bridge selection, again 30 seconds after the previous request ended, and 550 milliseconds after the page becomes visible again. Its JSON body has two fields: `amount`, the amount typed, and either `coin`, the code of the coin to pay with and its network, such as `usdc-ethereum`, or `direction`, `withdraw` or `deposit`, for the bridge.
+
+Neither request carries a wallet address, public key, balance, account or device identifier, or the selected network. Both are sent without cookies or other credentials and without a referrer, are not cached, and fail instead of following a redirect. The browser adds its normal headers. qbit.org therefore sees the user's IP address, when the Buy tab is open, and the amounts and coins or directions asked about, also those the user only typed in passing. A price request is given up after 8 seconds and a quote request after 10. Leaving the tab, hiding the page or locking the wallet cancels the request in flight and stops further ones; a request already sent may still reach qbit.org. The prices, quotes and typed amounts stay in the memory of the open page and are never written to storage.
+
+The extension-page CSP names these two URLs and nothing else on qbit.org, and the manifest asks for no host permission for it.
 
 ### Account switcher balances
 
@@ -122,13 +139,13 @@ The wallet password and decrypted key material exist in extension memory while n
 
 The extension runs a content script on web pages, including frames embedded in them such as token swap widgets, so a dapp can discover the Qbit provider and request access. A frame asks under its own origin, not that of the page around it. A dapp receives an account address only after the user approves connection. Requested messages, PSBTs, transaction parameters, and returned signatures are exchanged with that requesting page through extension messaging. Signing is local; broadcasting a signed transaction contacts the selected chain API.
 
-The wallet contains explicit links to Qbit websites, configured explorers, the source repository, social/community sites, documentation, and a release-owned local dapp catalog. Following one of those links leaves the extension and gives the destination the normal data associated with a browser visit. Dapps can also make their own network requests independently of the wallet.
+The wallet contains explicit links to Qbit websites, configured explorers, the source repository, social/community sites, documentation, and a release-owned local dapp catalog. Following one of those links leaves the extension and gives the destination the normal data associated with a browser visit. The Buy tab's "Continue on qbit.org" link also puts the coin or bridge direction chosen there, and the amount if one is typed, in the URL it opens. Dapps can also make their own network requests independently of the wallet.
 
 ## Enforcement and audit scope
 
 `apps/extension/scripts/privacy-source-guard.js` scans shipped app and package source and fails on disallowed remote website/config and phishing routes, notification/version/announcement routes, identifying header names, generated device-ID vocabulary, and dapp-controlled session-icon loading. Seeded tests prove every rule detects a violation.
 
-`apps/extension/scripts/runtime-network-audit.test.js` drives one HTTP stack, the qbit-js chain client (`MempoolQbitClient` for Mainnet and Testnet4, `EsploraClient` for Regtest), through five calls on each network: address stats (balance), UTXOs, transaction status, fee estimates, and broadcast. It asserts exactly 15 requests, requires every request to remain beneath the exact configured chain API base, and checks the generated explorer address, block, and transaction URLs. It does not cover history or signing-support requests. The `/v5/default/check-website` and `/v5/default/config` routes are rejected only by the static source guard above.
+`apps/extension/scripts/runtime-network-audit.test.js` drives one HTTP stack, the qbit-js chain client (`MempoolQbitClient` for Mainnet and Testnet4, `EsploraClient` for Regtest), through five calls on each network: address stats (balance), UTXOs, transaction status, fee estimates, and broadcast. It asserts exactly 15 requests, requires every request to remain beneath the exact configured chain API base, and checks the generated explorer address, block, and transaction URLs. It does not cover history or signing-support requests, or the Buy tab's requests to qbit.org. The `/v5/default/check-website` and `/v5/default/config` routes are rejected only by the static source guard above.
 
 The audit is deterministic and does not contact live services. It verifies routing behavior in the wallet clients; it does not make claims about browser-store update traffic, a destination's server-side retention, user-selected websites, or requests made independently by a connected dapp.
 
