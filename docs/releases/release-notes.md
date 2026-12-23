@@ -7,16 +7,115 @@ repository.
 
 ## 1.0.14
 
+### A new design
+
+- The wallet has a new look on every screen, in light and in dark (#275):
+  new colors, rounded cards and buttons, and larger small text. In a full
+  browser tab, a screen is at most 600 pixels wide and centered.
+- The tabs at the bottom now have names: Wallet, Buy, Mine and Explore.
+  Explore was titled "App Center". Settings is no longer a tab. It opens
+  from the menu at the top right of the home screen, which also has Lock.
+- The network is switched in Settings. The home screen names the network
+  when it is not mainnet. Before, the home and Explore screens had a
+  network switch of their own.
+- Buttons can be reached with Tab and pressed with Enter or Space, and the
+  control in focus is outlined. In a password field, F2 moves to the button
+  that shows the password. An open dialog keeps the focus inside it. With
+  the system's reduced motion setting on, the new artwork does not move.
+
+### Home and activity
+
+- The home screen shows Available and Unavailable under the total, with a
+  bar for the share of each (#275). Pressing them opens "Wallet balance",
+  with all eight decimals and the reason why funds can be unavailable.
+  Before, the two amounts showed only once the card was opened.
+- The balance's refresh button appears once a wallet window has been open
+  and unlocked for 30 seconds, so in the popup 30 seconds after each
+  opening, or at once when the balance cannot be read (#276). Before, it
+  was always there. The balance still updates by itself, as before.
+- "Recent activity" on the home screen lists the account's three latest
+  transactions, and pressing one opens its details. "View all" opens the
+  full list, now titled "Activity". They replace the History button. While
+  the home screen is open, it reads the account's transactions from the
+  explorer every minute, as only the History screen did before.
+- Hiding the balance now also hides the amounts in the list of
+  transactions, and a transaction's details show only after "Show balance"
+  is pressed. Before, History showed every amount while the balance was
+  hidden.
+- The account card shows the account's name and address, with the wallet's
+  color at its side. The wallet's name is in the account switcher, which
+  the card opens.
+- Copying an address now says "Address copied", and shows an error when the
+  copy fails. Before, it said "Copied", and a failed copy said nothing.
+
+### Buying QBT
+
+- The new Buy tab shows estimates for a swap and for the bridge, both of
+  which are then made on qbit.org (#275). Swap is from another coin, such
+  as BTC, ETH, SOL or USDC, to wQBT on Ethereum. Bridge is between wQBT on
+  Ethereum and QBT on Qbit, in either direction. "Continue on qbit.org"
+  opens the site in a new tab with the form filled in. The wallet itself
+  places no order, and signs and sends no transaction.
+- While it is open and visible, the tab asks qbit.org for the price of wQBT
+  every minute, and, once an amount is entered, for a quote about every 30
+  seconds. A quote request carries the amount and the coin or the direction
+  of the bridge, and no wallet address, account or cookie. Nothing is
+  asked before the tab is opened, or while the wallet is locked. The
+  extension's content security policy now allows the two files these
+  answers come from, `https://qbit.org/wallet/buy.json` and
+  `https://qbit.org/wallet/quote.json`; its permissions are unchanged.
+- qbit.org uses real funds. On a test network, the tab says so.
+
+### Receiving
+
+- The Receive screen shows the whole address and one "Copy Address" button
+  (#275). Earlier addresses are behind "Show previous addresses".
+- The amount and label fields, "Copy qbit: URI" and "New Address" are
+  removed. For a new address, use Add Account in the account switcher.
+- An address no longer shows how many signatures it has left. It is marked
+  when they are running low, almost used up or gone. In a restored wallet
+  it also keeps its "Restored floor" mark.
+- The note on a used address now recommends a new address for each payment,
+  to keep payments from being linked to each other.
+
 ### Setting up a wallet
 
-- A first-time setup that takes more than ten minutes no longer ends at a
-  "Create wallet" button that can only fail (#276). When the ten minutes are
-  over, the wallet goes back to the password, says why, and setup starts
-  over with a new seed phrase. It does the same when the setup page reloads
-  or loses its connection to the extension before the wallet is saved. The
-  ten minutes still lock a wallet that is already set up.
+- The password is chosen on one screen and confirmed on the next, with a
+  meter for its strength (#275).
+- The password, and Touch ID when it is turned on, are now saved together
+  with the first wallet. A setup that is left before then leaves nothing
+  behind. Before, the extension kept the password, and once locked it asked
+  for it although there was no wallet to unlock.
+- A first-time setup still has ten minutes, counted from the screen after
+  the password. When they are over, the wallet now goes back to the
+  password, says why, and setup starts over, with a new seed phrase unless
+  a wallet is being restored (#276). Before, it stayed on the setup, whose
+  last button could then only fail. It also goes back to the password when
+  the setup page reloads or loses its connection to the extension before
+  the wallet is saved, and when setup is started in another window. The ten
+  minutes still lock a wallet that is already set up.
 - When a seed phrase cannot be generated, the setup says why and offers "Try
   again" instead of showing a blank phrase (#276).
+- Changing between 12 and 24 words asks first, since it generates a new
+  seed phrase. The setup then asks for three words of the phrase, where it
+  asked for two.
+- Back goes to the previous step. From the first step, the wallet asks
+  before it leaves the setup and discards the phrase.
+- The optional passphrase is explained and hidden as it is typed, also in a
+  restore. In a new wallet it is entered twice and has to match.
+- The first wallet is named "Main Wallet" when no name is given. Wallets
+  that already exist keep their names.
+
+### Sending
+
+- "Next" stays in view at the bottom of the send form (#275). The notice
+  that a payment has to combine funds first is now above the fee options.
+
+### Websites and approvals
+
+- The origin, account, chain and network of a website's request are now
+  labeled in the wallet's language (#275). The labels were always in
+  English.
 
 ### Locking and unlocking
 
@@ -67,6 +166,7 @@ repository.
 
 ### Repository and release
 
+- The extension version is 1.0.14.
 - The workspace builds with pnpm alone, and `lerna` is removed (#267, #270). The
   root `build` script runs `corepack pnpm -r --if-present run build`,
   which builds the packages in dependency order, as `lerna run build` did.
@@ -90,14 +190,25 @@ repository.
 - The wallet's router, `react-router-dom`, moves from 6.3.0 to 7.18.7 for
   the advisory GHSA-x8j4-g9rr-8j87 (#267, #269). Screens and navigation
   behave as before, as do the returns to the send form and to a send plan's
-  screens after an unlock, apart from the change to Back above. The store
-  ZIP grows by 12,177 bytes, to 1,701,984, all of it in the UI's script.
+  screens after an unlock, apart from the change to Back above. This change
+  adds 12,177 bytes to the store ZIP, all of it in the UI's script.
 - The build and test tooling's `vite` is held at 6.4.6, `parse5` at 8.1.1,
   `probe-image-size` at 7.5.0 and `domutils` at 4.1.2, with `css-select` 7.0.0
   and `htmlparser2` 12.0.0, for the advisories GHSA-p4f5-76q4-ffq7,
   GHSA-wp8c-jm64-5g84, GHSA-gvwc-5hr5-44p8, GHSA-42h4-gpjh-8xhf and
   GHSA-67qx-9g9r-35qr (#275). The packaged extension is byte-identical with
   and without the change.
+
+### Known limitations
+
+- "Move funds to a new wallet", on the page after a restore, stays
+  unavailable while the signature scan of another restored wallet keeps
+  failing, even once the restored wallet's own scan has completed (#277).
+  "Move Funds to a New Wallet" in the wallet's menu in the account switcher
+  is available then.
+- When the address of a wallet's only account cannot be used to receive,
+  the Receive screen says to select another account, and there is none
+  (#277). Add Account in the account switcher makes one.
 
 ## 1.0.13
 
