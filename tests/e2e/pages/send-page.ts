@@ -121,7 +121,8 @@ export class SendPage extends ExtensionPageObject {
   async expectNextDisabled(): Promise<void> {
     await expect(this.nextButton).toBeVisible()
     await expect(this.nextButton).toHaveCSS('cursor', 'not-allowed')
-    await this.nextButton.click()
+    await expect(this.nextButton).toBeDisabled()
+    await this.nextButton.click({ force: true })
     await this.waitForCreate()
   }
 

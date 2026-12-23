@@ -14,10 +14,12 @@ import UnlockScreen from './Account/UnlockScreen';
 import ApprovalScreen from './Approval/ApprovalScreen';
 import ConnectedSitesScreen from './Approval/ConnectedSitesScreen';
 import BoostScreen from './Main/BoostScreen';
+import BuyTabScreen from './Main/BuyTabScreen';
 import DiscoverTabScreen from './Main/DiscoverTabScreen';
 import MineTabScreen from './Main/MineTabScreen';
 import SettingsTabScreen from './Main/SettingsTabScreen';
 import WalletTabScreen from './Main/WalletTabScreen';
+import { BalanceRefreshDelay } from './Main/WalletTabScreen/components/BalanceRefreshDelay';
 import WelcomeScreen from './Main/WelcomeScreen';
 import PhishingScreen from './Phishing/PhishingScreen';
 import AboutUsScreen from './Settings/AboutUsScreen';
@@ -63,6 +65,10 @@ export const routes = {
   MainScreen: {
     path: '/main',
     element: <WalletTabScreen />
+  },
+  BuyTabScreen: {
+    path: '/buy',
+    element: <BuyTabScreen />
   },
   MineTabScreen: {
     path: '/mine',
@@ -293,18 +299,28 @@ export function useNavigate() {
   );
 }
 
+// Route changes stay urgent updates, as they were with react-router 6. Version
+// 7 wraps them in React.startTransition unless told not to, and a screen can
+// then paint before its mount effects have run, most often after a step back
+// on a busy page. The unlock returns (sendFormReturn.ts, sendPlanReturn.ts)
+// and the history helpers were written for a screen whose effects have run
+// once it shows: without this, the step back to a send plan's screen after an
+// unlock failed under load. The tests "route updates stay urgent" in
+// test/sendPlanReturn.test.tsx fail without it.
 const Main = () => (
   <PageStartup>
-    <HashRouter>
+    <HashRouter useTransitions={false}>
       <NavigationProvider>
         <ApprovalProvider>
-          <Routes>
-            {Object.keys(routes)
-              .map((v) => routes[v])
-              .map((v) => (
-                <Route key={v.path} path={v.path} element={<ErrorBoundary>{v.element}</ErrorBoundary>} />
-              ))}
-          </Routes>
+          <BalanceRefreshDelay>
+            <Routes>
+              {Object.keys(routes)
+                .map((v) => routes[v])
+                .map((v) => (
+                  <Route key={v.path} path={v.path} element={<ErrorBoundary>{v.element}</ErrorBoundary>} />
+                ))}
+            </Routes>
+          </BalanceRefreshDelay>
         </ApprovalProvider>
       </NavigationProvider>
     </HashRouter>

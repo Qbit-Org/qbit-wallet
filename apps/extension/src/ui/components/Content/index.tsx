@@ -14,6 +14,8 @@ export interface ContentProps extends BaseViewProps {
 const $contentStyle = {
   backgroundColor: colors.background,
   display: 'flex',
+  boxSizing: 'border-box',
+  minHeight: 0,
   flex: 1,
   flexDirection: 'column',
   justifyItems: 'center',
@@ -27,12 +29,12 @@ const $contentStyle = {
 const $viewPresets = {
   large: Object.assign({}, $contentStyle, {
     alignItems: 'stretch',
-    padding: spacing.medium
+    padding: `16px ${spacing.gutter}px`
   }),
   middle: Object.assign({}, $contentStyle, {
     alignItems: 'center',
-    justifyContent: 'center',
-    width: 285,
+    justifyContent: 'safe center',
+    width: 'min(324px, calc(100% - 44px))',
     alignSelf: 'center'
   } as CSSProperties)
 };
@@ -45,11 +47,11 @@ export function Content(props: ContentProps) {
     () => ({
       large: Object.assign({}, $contentStyle, {
         alignItems: 'stretch',
-        padding: spacing.medium
+        padding: `16px ${spacing.gutter}px`
       }),
       middle: Object.assign({}, $contentStyle, {
         alignItems: 'center',
-        justifyContent: 'center',
+        justifyContent: 'safe center',
         width: '100%',
         maxWidth: '400px',
         alignSelf: 'center',

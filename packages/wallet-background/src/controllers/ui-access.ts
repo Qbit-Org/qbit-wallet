@@ -58,7 +58,6 @@ function originOf(url: unknown): string | undefined {
  */
 export const UI_CONTROLLER_METHODS = [
   'abandonQbitSendBroadcastClaim',
-  'acknowledgeQbitRecoveryRisk',
   'acknowledgeRegtestAccess',
   'addAddressFlag',
   'addContact',
@@ -82,7 +81,6 @@ export const UI_CONTROLLER_METHODS = [
   'createKeyringWithMnemonics',
   'createKeyringWithPublicKey',
   'createQbitConsolidationPsbt',
-  'createQbitReceiveIntent',
   'createQbitRecoveryMigrationWallet',
   'createSendAllQbitPsbt',
   'createSendQbitPsbt',
@@ -92,7 +90,6 @@ export const UI_CONTROLLER_METHODS = [
   'decodePsbt',
   'deriveNewAccountFromMnemonic',
   'disableRegtestAccess',
-  'dismissQbitRecoveryWarning',
   'dismissQbitSendPlan',
   'ensureQbitReceiveIntent',
   'exportP2mrDescriptors',
@@ -126,6 +123,7 @@ export const UI_CONTROLLER_METHODS = [
   'getMnemonics',
   'getMultiAddressSummaries',
   'getNextAlianName',
+  'getOnboardingState',
   'getPrivateKey',
   'getQbitAccountTotals',
   'getQbitConcurrentInstanceHint',

@@ -62,10 +62,12 @@ export const $baseContainerStyle: CSSProperties = {
   alignItems: 'center',
   backgroundColor: colors.surface,
   padding: 0,
-  borderRadius: 0,
+  borderRadius: 13,
+  minHeight: 46,
+  boxSizing: 'border-box',
   alignSelf: 'stretch',
-  border: `1px solid ${colors.line}`,
-  boxShadow: `0 1px 0 ${colors.shadow}`
+  border: `1px solid var(--qbit-control)`,
+  boxShadow: 'none'
 };
 
 export const $baseInputStyle: CSSProperties = Object.assign({}, $textPresets.regular, {

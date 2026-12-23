@@ -22,18 +22,20 @@ vi.mock('@/ui/components', async () => {
   }) => React.createElement('div', { style, 'data-testid': dataTestId }, children);
   const Button = ({
     text,
+    preset,
     onClick,
     disabled,
     'data-testid': dataTestId
   }: {
     text?: string;
+    preset?: string;
     onClick?: () => void;
     disabled?: boolean;
     'data-testid'?: string;
   }) =>
     React.createElement(
       'button',
-      { onClick: disabled ? undefined : onClick, disabled, 'data-testid': dataTestId },
+      { onClick: disabled ? undefined : onClick, disabled, 'data-testid': dataTestId, 'data-preset': preset },
       text
     );
   const Checkbox = ({
@@ -66,7 +68,10 @@ vi.mock('@/ui/components', async () => {
     Column: Container,
     Grid: Container,
     Radio: Container,
-    RadioGroup: Container,
+    RadioGroup: ({ children, onChange }: any) => React.createElement('div', null,
+      React.Children.map(children, (child: any) => React.createElement('button', {
+        onClick: () => onChange(child.props.value)
+      }, child.props.children))),
     Row: Container,
     Text
   };
@@ -124,7 +129,24 @@ describe('Step1_Create mnemonic generation lifecycle', () => {
   });
 
   afterEach(() => {
+    window.getSelection()?.removeAllRanges();
     cleanup();
+  });
+
+  it('copies only selected seed words separated by spaces, without their visual numbers', () => {
+    render(<StatefulStep1 initialContext={createContext(WordsType.WORDS_12, WORDS_12)} />);
+    const panel = screen.getByTestId('mnemonic-phrase');
+    const selection = window.getSelection()!;
+    const range = document.createRange();
+    range.selectNodeContents(panel);
+    selection.addRange(range);
+    const setData = vi.fn();
+    fireEvent.copy(panel, { clipboardData: { setData } });
+    expect(setData).toHaveBeenLastCalledWith('text/plain', WORDS_12);
+
+    range.selectNodeContents(screen.getByTestId('mnemonic-word-2'));
+    fireEvent.copy(panel, { clipboardData: { setData } });
+    expect(setData).toHaveBeenLastCalledWith('text/plain', 'charlie');
   });
 
   it('generates and renders 24 words for the 256-bit selection', async () => {
@@ -192,6 +214,19 @@ describe('Step1_Create mnemonic generation lifecycle', () => {
     expect(updateContextData).not.toHaveBeenCalled();
   });
 
+  it('says why no phrase could be made, instead of a blank one, and makes one on a retry', async () => {
+    // As the wallet proxy rejects it: a plain object.
+    generatePreMnemonic.mockRejectedValueOnce({ message: 'encryption failed' }).mockResolvedValueOnce(WORDS_24);
+    render(<StatefulStep1 initialContext={createContext(WordsType.WORDS_24, '')} />);
+
+    expect((await screen.findByTestId('mnemonic-error')).textContent).toContain('encryption failed');
+    expect((screen.getByTestId('mnemonic-continue-button') as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByTestId('mnemonic-retry-button'));
+
+    await screen.findByTestId('mnemonic-word-23');
+    expect(screen.queryByTestId('mnemonic-error')).toBeNull();
+  });
+
   it('disables acknowledgement and continuation until the initial phrase is ready', async () => {
     const pending = deferred<string>();
     generatePreMnemonic.mockReturnValue(pending.promise);
@@ -217,4 +252,31 @@ describe('Step1_Create mnemonic generation lifecycle', () => {
     expect(checkbox.checked).toBe(true);
     expect(continueButton.disabled).toBe(false);
   });
+  it('keeps the phrase when regeneration is cancelled and generates a fresh one on each confirmed change', async () => {
+    const fresh24 = WORDS_24.split(' ').reverse().join(' ');
+    generatePreMnemonic.mockResolvedValueOnce(WORDS_12).mockResolvedValueOnce(fresh24);
+    render(<StatefulStep1 initialContext={createContext(WordsType.WORDS_24, WORDS_24)} />);
+    fireEvent.click(screen.getByText('mnemonics_12_words'));
+    const dialog = await screen.findByTestId('regenerate-seed');
+    const actions = Array.from(dialog.querySelectorAll('button'));
+    expect(actions.map(({ dataset }) => [dataset.testid, dataset.preset])).toEqual([
+      ['regenerate-seed-confirm', 'primary'],
+      ['regenerate-seed-cancel', 'default']
+    ]);
+    expect(generatePreMnemonic).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByTestId('regenerate-seed-cancel'));
+    expect(screen.getAllByTestId(/^mnemonic-word-/)).toHaveLength(24);
+    expect(screen.getByTestId('mnemonic-word-0').textContent).toBe('alpha');
+    fireEvent.click(screen.getByText('mnemonics_12_words'));
+    fireEvent.click(await screen.findByTestId('regenerate-seed-confirm'));
+    await screen.findByTestId('mnemonic-word-11');
+    expect(generatePreMnemonic).toHaveBeenLastCalledWith(128);
+    fireEvent.click(screen.getByText('mnemonics_24_words'));
+    fireEvent.click(await screen.findByTestId('regenerate-seed-confirm'));
+    await screen.findByTestId('mnemonic-word-23');
+    expect(generatePreMnemonic).toHaveBeenLastCalledWith(256);
+    expect(screen.getByTestId('mnemonic-word-0').textContent).toBe('xray');
+    expect((screen.getByTestId('mnemonic-saved-checkbox') as HTMLInputElement).checked).toBe(false);
+  });
+
 });

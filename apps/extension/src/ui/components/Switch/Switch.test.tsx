@@ -137,7 +137,7 @@ describe('Switch', () => {
     expect(control.style.width).toBe('44px');
     expect(control.style.height).toBe('22px');
     expect(control.style.borderRadius).toBe('11px');
-    expect(control.style.backgroundColor).toBe('var(--qbit-accent)');
+    expect(control.style.backgroundColor).toBe('var(--qbit-accent-dark)');
     expect(control.style.cursor).toBe('pointer');
     expect(control.style.opacity).toBe('1');
     expect((control.firstChild as HTMLElement).style.left).toBe('24px');
@@ -145,7 +145,7 @@ describe('Switch', () => {
     rerender(<Switch aria-label="lock" size="small" disabled className="extra" style={{ marginLeft: 4 }} />);
     expect(control.style.width).toBe('28px');
     expect(control.style.height).toBe('16px');
-    expect(control.style.backgroundColor).toBe('rgb(184, 199, 190)');
+    expect(control.style.backgroundColor).toBe('var(--qbit-switch-off)');
     expect(control.style.cursor).toBe('not-allowed');
     expect(control.style.opacity).toBe('0.6');
     expect(control.style.marginLeft).toBe('4px');

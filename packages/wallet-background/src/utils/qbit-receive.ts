@@ -1,4 +1,6 @@
-export const QBIT_RECEIVE_GAP_LIMIT = 20
+import { DEFAULT_QBIT_RESTORE_GAP_LIMIT, DEFAULT_QBIT_RESTORE_MAX_INDEXES } from './qbit-api'
+
+export const QBIT_RECEIVE_GAP_LIMIT = DEFAULT_QBIT_RESTORE_GAP_LIMIT
 
 export interface QbitReceiveAllocationAddress {
   index: number
@@ -14,7 +16,7 @@ export interface QbitReceiveIntentPlan {
 
 export interface QbitReceiveGapPlan {
   highestUsedIndex: number
-  /** Highest index a standard trailing gap scan still reaches. */
+  /** Highest index a default restore reaches (`lastQbitRestoreIndex`). */
   lastDiscoverableIndex: number
   trailingUnusedCount: number
   remainingIntentCapacity: number
@@ -22,8 +24,24 @@ export interface QbitReceiveGapPlan {
 }
 
 /**
- * Pick the lowest never-issued, unused, non-exhausted index that remains
- * discoverable by a standard trailing gap scan. Existing active indexes from
+ * The highest index a default restore from the seed phrase scans
+ * (`discoverQbitActiveIndexes`) when the indexes with activity are
+ * `usedIndexes`. The scan starts at index 0 and stops after a full gap of
+ * unused indexes, so a used index beyond such a gap is never reached and does
+ * not extend it.
+ */
+export function lastQbitRestoreIndex(usedIndexes: Iterable<number>): number {
+  let last = DEFAULT_QBIT_RESTORE_GAP_LIMIT - 1
+  for (const index of [...usedIndexes].sort((left, right) => left - right)) {
+    if (index > last) break
+    last = index + DEFAULT_QBIT_RESTORE_GAP_LIMIT
+  }
+  return Math.min(last, DEFAULT_QBIT_RESTORE_MAX_INDEXES - 1)
+}
+
+/**
+ * Pick the lowest never-issued, unused, non-exhausted index that a default
+ * restore still reaches. Existing active indexes from
  * another network are reusable as derivation slots, but still count against
  * this network's gap once they are issued here. A reserved index, one that a
  * recovery migration pays, is never picked, whether or not it is active or
@@ -31,13 +49,8 @@ export interface QbitReceiveGapPlan {
  */
 export function planQbitReceiveIntent(
   addresses: readonly QbitReceiveAllocationAddress[],
-  reservedIndexes: ReadonlySet<number> = new Set(),
-  gapLimit = QBIT_RECEIVE_GAP_LIMIT
+  reservedIndexes: ReadonlySet<number> = new Set()
 ): QbitReceiveGapPlan {
-  if (!Number.isInteger(gapLimit) || gapLimit < 1) {
-    throw new Error('qbit receive gap limit must be a positive integer')
-  }
-
   const highestUsedIndex = addresses.reduce(
     (highest, address) => (address.used ? Math.max(highest, address.index) : highest),
     -1
@@ -47,8 +60,13 @@ export function planQbitReceiveIntent(
     Math.max(-1, ...reservedIndexes)
   )
   const trailingUnusedCount = Math.max(0, highestIssuedIndex - highestUsedIndex)
-  const remainingIntentCapacity = Math.max(0, gapLimit - trailingUnusedCount)
-  const lastDiscoverableIndex = highestUsedIndex + gapLimit
+  const lastDiscoverableIndex = lastQbitRestoreIndex(
+    addresses.filter(address => address.used).map(address => address.index)
+  )
+  const remainingIntentCapacity = Math.max(
+    0,
+    lastDiscoverableIndex - Math.max(highestIssuedIndex, highestUsedIndex)
+  )
   const sorted = [...addresses].sort((left, right) => left.index - right.index)
   const existing = sorted.find(
     address =>

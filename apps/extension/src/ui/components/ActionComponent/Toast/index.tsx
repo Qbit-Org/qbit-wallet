@@ -29,7 +29,7 @@ type ToastStyle = CSSProperties & {
 
 const $baseViewStyle = {
   padding: 4,
-  borderRadius: 0,
+  borderRadius: 13,
   paddingLeft: 8,
   paddingRight: 8,
   marginLeft: 16,
@@ -47,8 +47,8 @@ const $viewPresets = {
   }) as CSSProperties,
 
   error: Object.assign({}, $baseViewStyle, {
-    backgroundColor: colors.danger,
-    borderRadius: 6,
+    backgroundColor: colors.dangerText,
+    borderRadius: 13,
     padding: 12,
     paddingLeft: 16,
     paddingRight: 44,
@@ -62,7 +62,7 @@ const $viewPresets = {
 
 /** A lasting toast keeps its preset's colours, with room for its control, laid out as an error. */
 const $lastingViewStyle = {
-  borderRadius: 6,
+  borderRadius: 13,
   padding: 12,
   paddingLeft: 16,
   paddingRight: 44,
@@ -78,7 +78,7 @@ export function Toast(props: ToastProps) {
   // An error, and a lasting toast, are alerts with a control that closes them.
   const isAlert = isError || lasting;
   const duration = lasting ? LASTING_TOAST_DURATION_MS : isError ? ERROR_TOAST_DURATION_MS : DEFAULT_TOAST_DURATION_MS;
-  const textColor = preset === 'info' || preset === 'warning' ? 'text' : 'onPrimary';
+  const textColor = isError ? 'onDanger' : preset === 'info' || preset === 'warning' ? 'text' : 'onPrimary';
 
   const closeToast = useCallback(() => {
     if (closedRef.current) return;
@@ -113,7 +113,7 @@ export function Toast(props: ToastProps) {
     <div
       className={`toast${isError ? ' toast--error' : ''}${lasting ? ' toast--lasting' : ''}`}
       style={toastStyle}
-      role={isAlert ? 'alert' : undefined}
+      role={isAlert ? 'alert' : 'status'}
       aria-atomic={isAlert ? 'true' : undefined}
     >
       <Text text={content} preset={isError ? 'regular-bold' : 'regular'} color={textColor} textCenter />

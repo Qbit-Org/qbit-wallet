@@ -137,7 +137,7 @@ export function TabBar(props: TabBarProps) {
                 key={v.key}
                 style={{
                   border: `1px solid ${isSelected ? colors.accent : colors.border}`,
-                  borderRadius: 0,
+                  borderRadius: 12,
                   backgroundColor: isSelected ? colors.accentWash : colors.surface
                 }}
                 color={isSelected ? 'accentDark' : 'textDim'}

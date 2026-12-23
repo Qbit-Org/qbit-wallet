@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react';
 
+import { useI18n } from '@qbit/wallet-state';
 import { colors } from '@/ui/theme/colors';
-import { spacing } from '@/ui/theme/spacing';
 
 import { Column } from '../Column';
 import { Icon } from '../Icon';
@@ -13,6 +13,7 @@ interface HeaderProps {
   onBack?: () => void;
   backDisabled?: boolean;
   title?: string;
+  centerTitle?: boolean;
   LeftComponent?: React.ReactNode;
   RightComponent?: React.ReactNode;
   children?: React.ReactNode;
@@ -25,18 +26,15 @@ function HeaderContainer(props: { children: React.ReactNode; shotHeight?: boolea
     <div
       style={{
         display: 'block',
-        backgroundColor: colors.surface,
-        borderBottom: `1px solid ${colors.border}`,
-        boxShadow: `0 1px 0 ${colors.shadow}`
+        backgroundColor: colors.background
       }}
     >
       <Row
         justifyBetween
         itemsCenter
         style={{
-          minHeight: props.shotHeight ? '48px' : '67.5px',
-          paddingLeft: spacing.medium,
-          paddingRight: spacing.medium
+          minHeight: props.shotHeight ? '48px' : '66px',
+          paddingInline: 'clamp(12px, calc(14vw - 28px), 22px)'
         }}
       >
         {props.children}
@@ -46,12 +44,13 @@ function HeaderContainer(props: { children: React.ReactNode; shotHeight?: boolea
 }
 
 export function Header(props: HeaderProps) {
-  const { onBack, backDisabled, title, LeftComponent, RightComponent, children, type } = props;
+  const { t } = useI18n();
+  const { onBack, backDisabled, title, LeftComponent, RightComponent, children, type, centerTitle } = props;
 
   // Render the current children: a header whose content changes after the
   // first render, such as an approval's website bar once its check answers,
   // must show the new content.
-  const CenterComponent = children ? children : title ? <Text text={title} preset="regular-bold" /> : undefined;
+  const CenterComponent = children ? children : title ? <Text text={title} textCenter={centerTitle} preset="title" style={{ fontSize: 20 }} /> : undefined;
 
   if (type === 'style2' || type === 'home') {
     return (
@@ -68,7 +67,7 @@ export function Header(props: HeaderProps) {
 
   return (
     <HeaderContainer shotHeight={title ? false : true}>
-      <Row full>
+      <Row style={{ flexShrink: 0 }}>
         <Column selfItemsCenter>
           {LeftComponent}
           {onBack && (
@@ -80,7 +79,9 @@ export function Header(props: HeaderProps) {
                       onBack();
                     }
               }
-              style={backDisabled ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
+              style={{ width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', background: colors.surface, border: `1px solid ${colors.border}`, ...(backDisabled ? { opacity: 0.4, cursor: 'not-allowed' } : {}) }}
+              aria-label={t('back')}
+              aria-disabled={backDisabled}
               data-testid="header-back-button"
             >
               <Icon>
@@ -91,9 +92,9 @@ export function Header(props: HeaderProps) {
         </Column>
       </Row>
 
-      <Row itemsCenter>{CenterComponent}</Row>
+      <Row itemsCenter justifyCenter={centerTitle} style={{ flex: 1, minWidth: 0 }}>{CenterComponent}</Row>
 
-      <Row full justifyEnd>
+      <Row justifyEnd style={centerTitle && onBack && !RightComponent ? { width: 36, flexShrink: 0 } : undefined}>
         <Column selfItemsCenter>{RightComponent}</Column>
       </Row>
     </HeaderContainer>

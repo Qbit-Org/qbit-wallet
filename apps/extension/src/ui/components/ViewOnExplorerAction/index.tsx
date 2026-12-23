@@ -27,7 +27,7 @@ export function ViewOnExplorerAction({
       mt={mt}
       style={{
         minHeight: 40,
-        borderRadius: 0,
+        borderRadius: 12,
         backgroundColor: 'var(--qbit-accent-wash)',
         border: '1px solid var(--qbit-line)',
         gap: 10,

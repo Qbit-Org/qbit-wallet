@@ -1,5 +1,38 @@
 # @qbit/wallet-background
 
+## 12.0.1
+
+### Patch Changes
+
+- be69b03: `deriveNewAccountFromMnemonic` adds an account past the reach of a restore when one of the next 20 addresses has activity, past the 100th account too, so funds that a restore stopped before stay reachable. Its refusal no longer asks to fund a wallet that is migrating or archived. Receive neither offers nor lists an unused address past that reach, even one already issued. A recovery migration picks its destination indexes with `lastQbitRestoreIndex`, so a sweep no longer lands past a full gap of unused indexes below a funded one.
+
+## 12.0.0
+
+### Major Changes
+
+- 15f1911: Breaking change: the engine's exported keyring port, `QbitSendPlanKeyring`, loses `confirmQbitRestoredFloorSigning`. The send plan engine no longer carries restored-floor challenges into a plan, which the keyring no longer issues for an ordinary send of a clean or seed-only restored key: a plan's review carries no `restoredFloorRisk`, and a start no longer waits for its first signature or undoes itself when that signature's challenge is refused. A review now lasts `QBIT_SEND_PLAN_DRAFT_TTL_MS`. A preflight that still answers with a challenge (a key whose counter metadata cannot be read) has it released at once (`releaseQbitRestoredFloorSigningChallenges`) and is refused with the keyring's `QBIT_RESTORED_FLOOR_CONFIRMATION_REQUIRED` code, before any batch opens. A plan whose wallet begins moving its funds to a new wallet pauses at its next signature, which the keyring refuses, and signs nothing more. Stored plans are read as before; they never held a challenge.
+
+### Minor Changes
+
+- 15f1911: The wallet controller drops `acknowledgeQbitRecoveryRisk` and `dismissQbitRecoveryWarning` and takes them off the UI-port allowlist: a seed-only restored wallet no longer has a home warning to acknowledge or dismiss. Stored vaults keep their `acknowledgement` and `warningDismissed` fields, which `getQbitRecoveryState` still reports. `restoreQbitKeyringWithFloors` names the wallet it added in its report (`restoredKeyring`: index and anchor pubkey), and its scan's concurrent-use fields are that wallet's own. `getQbitConcurrentInstanceHint` takes an optional restored-wallet identity and then answers for that wallet only. A wallet keyring carries `qbitFloorsPending: true` while its floor scan has not completed.
+
+### Patch Changes
+
+- 47a6b0e: `deriveNewAccountFromMnemonic` refuses, and creates nothing, when the account it would add to a Qbit wallet lies past the last index a default restore from the seed phrase reaches on the active network. The Receive gap plan uses the same bound (`lastQbitRestoreIndex`): it stops at the first full gap of unused indexes, even below a used one, and at the 100 indexes a restore scans.
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+- Updated dependencies [15f1911]
+  - @qbit/keyring-service@3.0.0
+  - @qbit/wallet-shared@4.1.0
+  - @qbit/tx-helpers@1.2.13
+  - @qbit/approval-service@2.1.3
+  - @qbit/phishing-detect@0.6.2
+  - @qbit/preference-service@2.0.2
+  - @qbit/wallet-core@1.1.10
+  - @qbit/contact-book@1.1.11
+  - @qbit/permission-service@2.0.4
+
 ## 11.0.1
 
 ### Patch Changes

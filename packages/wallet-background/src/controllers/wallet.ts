@@ -125,6 +125,7 @@ import {
   type QbitBroadcastStatusCheck,
   type QbitRestoreFloorSource,
   type QbitRestoreFloorSourceRecord,
+  type QbitRestoredKeyringIdentity,
   type QbitSendPlanPrepareParams,
   type QbitSendPlanPrepareResult,
   type QbitSendPlanStartResult,
@@ -308,6 +309,7 @@ import {
 } from '../utils/qbit-explorer-spend-check'
 import {
   QBIT_RECEIVE_GAP_LIMIT,
+  lastQbitRestoreIndex,
   planQbitReceiveIntent,
   type QbitReceiveGapPlan,
 } from '../utils/qbit-receive'
@@ -490,6 +492,15 @@ type QbitReceiveIntentLedger = {
   currentIndex: number | null
   issuedIndexes: number[]
   usedIndexes: number[]
+}
+
+/** What a Qbit HD keyring derives its accounts from, and the indexes it has accounts at. */
+type QbitSeedKeyring = Keyring & {
+  mnemonic?: string
+  xpriv?: string
+  passphrase?: string
+  hdPath: string
+  activeIndexes: number[]
 }
 
 const QBIT_RECEIVE_ACCOUNT_CHANGED = 'Qbit account changed while preparing the receive screen'
@@ -2195,6 +2206,19 @@ export class WalletController extends BaseController {
    * UI port (tests, internal callers), which then own nothing.
    */
   private callingUiPort: QbitSendClaimOwner | undefined
+  private onboardingPort: QbitSendClaimOwner | undefined
+  private revokedOnboardingPorts = new Set<QbitSendClaimOwner>()
+
+  private assertOnboardingPort = (port: QbitSendClaimOwner, method: string): void => {
+    if (![
+      'generatePreMnemonic', 'createTmpKeyringWithMnemonics', 'createKeyringWithMnemonics',
+      'restoreQbitKeyringWithFloors', 'saveBiometricUnlockRecord',
+    ].includes(method)) return
+    if (this.revokedOnboardingPorts.has(port) ||
+        (this.onboardingPort !== undefined && !keyringService.hasVault() && this.onboardingPort !== port)) {
+      throw new WalletError(ErrorCodes.WALLET_PAGE_OUT_OF_DATE)
+    }
+  }
 
   /**
    * The request of the wallet page whose call is now executing, when it was
@@ -2243,6 +2267,7 @@ export class WalletController extends BaseController {
     method: string,
     shownWalletId?: unknown
   ): T | Promise<Awaited<T>> => {
+    this.assertOnboardingPort(uiPort, method)
     const judged =
       shownWalletId !== undefined || method === ('resetWallet' satisfies keyof WalletController)
     if (judged) this.assertPageShowsWalletSetUp(shownWalletId, method)
@@ -2348,9 +2373,13 @@ export class WalletController extends BaseController {
    */
   private judgedWhenItStarts = <T>(job: () => Promise<T>): (() => Promise<T>) => {
     const page = this.callingPageRequest
-    if (!page) return job
+    const port = this.callingUiPort
+    if (!page && !port) return job
     return () => {
-      this.assertPageShowsWalletSetUp(page.walletId, page.method)
+      if (port && this.revokedOnboardingPorts.has(port)) {
+        throw new WalletError(ErrorCodes.WALLET_PAGE_OUT_OF_DATE)
+      }
+      if (page) this.assertPageShowsWalletSetUp(page.walletId, page.method)
       return job()
     }
   }
@@ -2375,6 +2404,19 @@ export class WalletController extends BaseController {
         summarizeError(error)
       )
     }
+    if (this.onboardingPort !== uiPort || keyringService.hasVault()) return released
+    this.revokedOnboardingPorts.add(uiPort)
+    // Disconnect must not wait on the chain queue: its current operation may
+    // itself be waiting for this page to release a signing or approval.
+    void this.enqueueChainStateChange(async () => {
+      if (this.onboardingPort !== uiPort) return
+      await this.walletAdditionsSettled()
+      if (this.onboardingPort !== uiPort || keyringService.hasVault()) return
+      this.revokedOnboardingPorts.add(uiPort)
+      await keyringService.discardPendingBoot()
+      this.onboardingPort = undefined
+    })
+    .catch(error => log.error('[WalletController] Discarding unfinished setup failed', summarizeError(error)))
     return released
   }
 
@@ -2417,9 +2459,11 @@ export class WalletController extends BaseController {
    * While a reset's outcome is unknown it is refused with
    * WALLET_RESET_OUTCOME_UNKNOWN (walletResetOutcomeUnknown).
    */
-  boot = (password: string): Promise<void> =>
-    this.enqueueChainStateChange(async () => {
-      // It writes the keyring's stored state when memory holds no vault.
+  boot = (password: string): Promise<void> => {
+    const port = this.callingUiPort
+    return this.enqueueChainStateChange(async () => {
+      if (port && this.closedUiPorts.has(port)) throw new Error(CLOSED_PAGE_CALL_REFUSED)
+      // Finish any incomplete reset before starting a temporary setup session.
       this.assertWalletResetOutcomeKnown()
       // A page's wallet addition still under way, as a stale page can submit
       // while nothing is booted, would resume inside the keyring once the new
@@ -2429,9 +2473,45 @@ export class WalletController extends BaseController {
       await this.walletAdditionsSettled()
       // Announced to nobody: the page asking is the first-run screen.
       await this.performFinishPendingWalletReset({ announce: false })
+      await this.walletAdditionsSettled()
+      if (keyringService.hasVault()) throw new Error(t('wallet_already_initialized'))
+      if (this.onboardingPort && this.onboardingPort !== port) {
+        this.revokedOnboardingPorts.add(this.onboardingPort)
+      }
+      this.onboardingPort = port
+      if (port) this.revokedOnboardingPorts.delete(port)
+      // If encryption fails, the new page must not inherit the previous
+      // page's pending password or Touch ID record.
+      await keyringService.discardPendingBoot()
       await keyringService.boot(password)
+      if (port && this.closedUiPorts.has(port)) {
+        await keyringService.discardPendingBoot()
+        throw new Error(CLOSED_PAGE_CALL_REFUSED)
+      }
     })
+  }
   isBooted = async () => keyringService.isBooted()
+
+  /**
+   * What became of the first-run setup that the calling page began with boot:
+   * - 'active': its password still stands, for this page to finish with;
+   * - 'saved': a wallet is in the vault, this page's or another's;
+   * - 'gone': no wallet is saved, and this page has nothing to finish. The
+   *   port it began on dropped (onUiPortDisconnected), another page chose a
+   *   password since, the wallet locked, or the background started again.
+   * It answers once the discard a dropped port queued and the additions under
+   * way have ended: a wallet the page had sent before its port dropped may
+   * still be being saved, and only then is it known whether it was.
+   */
+  getOnboardingState = async (): Promise<'active' | 'saved' | 'gone'> => {
+    const port = this.callingUiPort
+    await this.chainStateChangeTail
+    await this.walletAdditionsSettled()
+    if (keyringService.hasVault()) return 'saved'
+    return port !== undefined && port === this.onboardingPort && this.isUnlocked()
+      ? 'active'
+      : 'gone'
+  }
 
   /**
    * The identity of the wallet set up in this browser, by which a page that
@@ -4629,7 +4709,18 @@ export class WalletController extends BaseController {
       : candidates.filter(candidate => candidate !== ChainType.QBIT_REGTEST)
   }
 
-  private performQbitRestoreFloorScan = async (options?: { lookahead?: number }) => {
+  /**
+   * Scans every keyring still waiting for its floors. `ownScanOf`, a
+   * wallet's anchor pubkey, makes the summary's concurrent-use fields that
+   * wallet's alone (a restore reports on the wallet it added, not on other
+   * wallets still pending); the counts and floor sources stay those of every
+   * scanned keyring. By anchor, not by object: a lock and unlock during the
+   * restore replaces the keyring objects.
+   */
+  private performQbitRestoreFloorScan = async (
+    options?: { lookahead?: number },
+    ownScanOf?: string
+  ) => {
     const chainType = this.getChainType()
     const qbitNetwork = chainTypeToQbitNetworkName(chainType)
     const networks = (await this.resolveQbitRestoreFloorScanChainTypes(chainType)).map(
@@ -4654,6 +4745,7 @@ export class WalletController extends BaseController {
       gapIndexesWithActivity: number[]
       possibleConcurrentInstance: boolean
     }[] = []
+    const scannedAnchors: string[] = []
     const failures: unknown[] = []
     for (const keyring of pendingKeyrings) {
       const [firstAccount] = await keyring.getAccounts()
@@ -4666,6 +4758,7 @@ export class WalletController extends BaseController {
             options?.lookahead === undefined ? undefined : { lookahead: options.lookahead }
           )
         )
+        scannedAnchors.push(firstAccount.toLowerCase())
       } catch (error) {
         // Isolate per-keyring failures so one unreachable history cannot keep
         // every other pending keyring sign-locked; the failed keyring's gate
@@ -4681,6 +4774,11 @@ export class WalletController extends BaseController {
     }
 
     const floors = scans.flatMap(scan => scan.floors)
+    const ownAnchor = ownScanOf?.toLowerCase()
+    const concurrencyScans =
+      ownAnchor !== undefined
+        ? scans.filter((_scan, index) => scannedAnchors[index] === ownAnchor)
+        : scans
     return {
       network: qbitNetwork,
       keyringsScanned: scans.length,
@@ -4689,8 +4787,10 @@ export class WalletController extends BaseController {
       restoredFloorCount: floors.filter(floor => floor.counterProvenance === 'restored-floor')
         .length,
       floorSources: scans.flatMap(scan => scan.floorSources),
-      gapIndexesWithActivity: [...new Set(scans.flatMap(scan => scan.gapIndexesWithActivity))],
-      possibleConcurrentInstance: scans.some(scan => scan.possibleConcurrentInstance),
+      gapIndexesWithActivity: [
+        ...new Set(concurrencyScans.flatMap(scan => scan.gapIndexesWithActivity)),
+      ],
+      possibleConcurrentInstance: concurrencyScans.some(scan => scan.possibleConcurrentInstance),
     }
   }
 
@@ -4707,7 +4807,23 @@ export class WalletController extends BaseController {
    * latched even when the scan completed on a deferred (unlock/chain-switch)
    * path with no restore report open.
    */
-  getQbitConcurrentInstanceHint = async (): Promise<boolean> => {
+  getQbitConcurrentInstanceHint = async (
+    restored?: QbitRestoredKeyringIdentity
+  ): Promise<boolean> => {
+    if (restored) {
+      // That wallet's own hint: another wallet's says nothing about this
+      // phrase. A wallet no longer listed has none.
+      let index: number
+      try {
+        index = await this.resolveQbitRecoverySourceIndex(restored.index, restored.anchorPubkey)
+      } catch {
+        return false
+      }
+      const keyring = keyringService.keyrings[index]
+      return (
+        keyring?.type === KeyringType.QbitHdKeyring && keyring.pqcConcurrentInstanceHint === true
+      )
+    }
     return keyringService.keyrings.some(
       keyring =>
         keyring.type === KeyringType.QbitHdKeyring && keyring.pqcConcurrentInstanceHint === true
@@ -4772,42 +4888,6 @@ export class WalletController extends BaseController {
       anchor.address,
       chainTypeToQbitNetworkName(this.getChainType())
     )
-  }
-
-  acknowledgeQbitRecoveryRisk = async (
-    keyringIndex: number,
-    anchorPubkey?: string
-  ): Promise<QbitRecoveryState> => {
-    const keyring = await this.getQbitKeyringByIndex(
-      await this.resolveQbitRecoverySourceIndex(keyringIndex, anchorPubkey)
-    )
-    const state = await keyringService.acknowledgeQbitRecoveryRisk(
-      keyring.accounts[0]!.address,
-      chainTypeToQbitNetworkName(this.getChainType())
-    )
-    bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
-      method: BUS_METHODS.ACCOUNTS_CHANGED,
-      params: await this.getCurrentAccount(),
-    })
-    return state
-  }
-
-  dismissQbitRecoveryWarning = async (
-    keyringIndex: number,
-    anchorPubkey?: string
-  ): Promise<QbitRecoveryState> => {
-    const keyring = await this.getQbitKeyringByIndex(
-      await this.resolveQbitRecoverySourceIndex(keyringIndex, anchorPubkey)
-    )
-    const state = await keyringService.dismissQbitRecoveryWarning(
-      keyring.accounts[0]!.address,
-      chainTypeToQbitNetworkName(this.getChainType())
-    )
-    bgEventBus.emit(BUS_EVENTS.broadcastToUI, {
-      method: BUS_METHODS.ACCOUNTS_CHANGED,
-      params: await this.getCurrentAccount(),
-    })
-    return state
   }
 
   confirmQbitRestoredFloorSigning = (challengeId: string): Promise<void> =>
@@ -5550,31 +5630,24 @@ export class WalletController extends BaseController {
     const nextDestinationIndex = (): number => {
       let candidate = 0
       while (occupiedDestinationIndexes.has(candidate)) candidate += 1
-      let previousFunded = -1
-      for (const funded of fundedDestinationIndexes) {
-        if (funded < candidate && funded > previousFunded) previousFunded = funded
-      }
-      if (candidate <= previousFunded + QBIT_RECEIVE_GAP_LIMIT) return candidate
-      // Every index between the last funded predecessor and the candidate is
-      // issued but unfunded, so a sweep at the candidate would sit past the
-      // trailing gap a standard restore of the fresh seed scans. Fund the
+      const lastRestorable = lastQbitRestoreIndex(fundedDestinationIndexes)
+      if (candidate <= lastRestorable) return candidate
+      // A full gap of issued but unfunded indexes lies below the candidate, so
+      // a restore of the fresh seed would stop before a sweep there. Fund the
       // oldest such index instead: reusing a handed-out receive address costs
       // single-use hygiene once, an undiscoverable sweep forfeits the funds
       // in every later restore. The lowest unfunded index always sits within
-      // the window (everything below it is funded), and once it is funded the
-      // following allocations anchor on it and proceed contiguously. Prefer
-      // not to pay the address currently presented on screen.
+      // the restore's reach (everything below it is funded), and once it is
+      // funded the following allocations anchor on it and proceed
+      // contiguously. Prefer not to pay the address currently presented on
+      // screen.
       const reusable = [...occupiedDestinationIndexes]
-        .filter(index => !fundedDestinationIndexes.has(index))
+        .filter(index => !fundedDestinationIndexes.has(index) && index <= lastRestorable)
         .sort((left, right) => left - right)
       const preferred = reusable.find(index => index !== receiveLedger?.currentIndex)
-      const fallback = preferred ?? reusable[0]
-      if (fallback === undefined) {
-        // Unreachable: a candidate past the funded window implies unfunded
-        // occupied indexes exist below it.
-        throw new Error('Qbit migration destination allocation is unavailable')
-      }
-      return fallback
+      // None is left only once all 100 indexes a restore scans are funded: the
+      // sweep then goes past them, as there is no other unpaid index.
+      return preferred ?? reusable[0] ?? candidate
     }
     let hasDeferredFunds = false
     const deferredSources: QbitRecoveryDeferredSource[] = []
@@ -6228,6 +6301,27 @@ export class WalletController extends BaseController {
     }).then(() => result!)
   }
 
+  /** The derivation indexes of a Qbit wallet's accounts that have activity, read live. */
+  private readQbitUsedIndexes = async (
+    accounts: Account[],
+    network: QbitReceiveNetworkName
+  ): Promise<number[]> => {
+    const [activeGroup] = await this.findActiveAddressGroups([
+      {
+        type: AddressType.P2MR,
+        address_arr: accounts.map(account => account.p2mr?.addresses[network] || ''),
+        pubkey_arr: accounts.map(account => account.pubkey),
+      },
+    ])
+    const activeAddresses = new Set(activeGroup?.address_arr || [])
+    return accounts
+      .filter(account => {
+        const address = account.p2mr?.addresses[network]
+        return Boolean(address && activeAddresses.has(address))
+      })
+      .map(account => account.p2mr!.hkdf.index)
+  }
+
   private loadQbitReceiveContext = async (
     refreshActivity: boolean,
     previousActivityStatus: QbitReceiveState['activityStatus'] = 'cached'
@@ -6256,16 +6350,9 @@ export class WalletController extends BaseController {
     )) as QbitReceiveIntentLedger
     let activityStatus = previousActivityStatus
     if (refreshActivity) {
-      let activeAddresses: Set<string> | undefined
+      let observedUsedIndexes: number[] | undefined
       try {
-        const [activeGroup] = await this.findActiveAddressGroups([
-          {
-            type: AddressType.P2MR,
-            address_arr: keyring.accounts.map(account => account.p2mr?.addresses[network] || ''),
-            pubkey_arr: keyring.accounts.map(account => account.pubkey),
-          },
-        ])
-        activeAddresses = new Set(activeGroup?.address_arr || [])
+        observedUsedIndexes = await this.readQbitUsedIndexes(keyring.accounts, network)
         activityStatus = 'live'
       } catch (error) {
         log.warn('[WalletController] Qbit receive activity refresh failed; using vault cache', error)
@@ -6274,13 +6361,7 @@ export class WalletController extends BaseController {
       if (this.getChainType() !== chainType) {
         throw new Error('Qbit network changed while preparing the receive screen')
       }
-      if (activeAddresses) {
-        const observedUsedIndexes = keyring.accounts
-          .filter(account => {
-            const address = account.p2mr?.addresses[network]
-            return Boolean(address && activeAddresses!.has(address))
-          })
-          .map(account => account.p2mr!.hkdf.index)
+      if (observedUsedIndexes) {
         const newlyObserved = observedUsedIndexes.filter(
           index => !ledger.usedIndexes.includes(index)
         )
@@ -6377,9 +6458,9 @@ export class WalletController extends BaseController {
    * Receive state with the address at `shownIndex` as current: the selected
    * account's unless a caller passes another index. A used address stays
    * current and is marked used. An exhausted address cannot authorize
-   * spending what it receives, a never-issued one past the restore gap would
-   * not be found by a standard restore, so neither is current. A recovery
-   * migration records the addresses it pays as issued; until the sweep's
+   * spending what it receives, and an unused one past the reach of a restore,
+   * issued or not, would not be found by it, so neither is current, nor is
+   * the latter listed. A recovery migration records the addresses it pays as issued; until the sweep's
    * activity shows, such an address is reserved for it and is not listed at
    * all.
    */
@@ -6393,11 +6474,13 @@ export class WalletController extends BaseController {
     const shouldHideAddresses = context.floorsPending || context.activityStatus !== 'live'
     const reservedForSweep = (address: QbitReceiveAddressState) =>
       !address.used && context.sweepIndexes.has(address.index)
+    const restorable = (address: QbitReceiveAddressState) =>
+      address.used || address.index <= gapPlan.lastDiscoverableIndex
     const offerable =
       shown !== undefined &&
       shown.signatureCounter.state !== 'exhausted' &&
       !reservedForSweep(shown) &&
-      (shown.used || issuedIndexes.has(shown.index) || shown.index <= gapPlan.lastDiscoverableIndex)
+      restorable(shown)
     const current = !shouldHideAddresses && offerable ? shown : null
     const previous = shouldHideAddresses
       ? []
@@ -6406,7 +6489,8 @@ export class WalletController extends BaseController {
             address =>
               (issuedIndexes.has(address.index) || address.used) &&
               address.index !== current?.index &&
-              !reservedForSweep(address)
+              !reservedForSweep(address) &&
+              restorable(address)
           )
           .sort((left, right) => right.index - left.index)
 
@@ -6643,6 +6727,12 @@ export class WalletController extends BaseController {
     )
     const walletKeyring = this.displayedKeyringToWalletKeyring(displayedKeyring, keyringIndex)
     await this.selectKeyring(walletKeyring)
+    // The report names this wallet: the selection can change in another
+    // window while the floor scan below runs.
+    const restoredAnchorPubkey = walletKeyring.accounts[0]?.pubkey
+    const restoredKeyring = restoredAnchorPubkey
+      ? { restoredKeyring: { index: keyringIndex, anchorPubkey: restoredAnchorPubkey } }
+      : {}
 
     if (discovery.activeIndexes.length > 0) {
       // The keyring this restore added, not the last slot: another wallet
@@ -6659,7 +6749,10 @@ export class WalletController extends BaseController {
     }
 
     try {
-      const floorScan = await this.performQbitRestoreFloorScan()
+      // Its own concurrent-use fields, by the anchor the scan reads too. With
+      // no anchor (no account), none: never another wallet's.
+      const [originAnchor] = (await originKeyring.getAccounts()) || []
+      const floorScan = await this.performQbitRestoreFloorScan(undefined, originAnchor ?? '')
       if (await this.getQbitRestoreFloorsPending()) {
         // The scan resolved without lifting the gate (e.g. nothing was
         // scannable); report the restore as incomplete so the UI keeps the
@@ -6669,6 +6762,7 @@ export class WalletController extends BaseController {
           network: qbitNetwork,
           accountsRestored: accountCount,
           discovery,
+          ...restoredKeyring,
           floorsCompleted: false as const,
           floorError: 'restore floor scan did not lift the signing gate',
         }
@@ -6677,6 +6771,7 @@ export class WalletController extends BaseController {
         network: qbitNetwork,
         accountsRestored: accountCount,
         discovery,
+        ...restoredKeyring,
         floorsCompleted: true as const,
         floorScan,
       }
@@ -6686,6 +6781,7 @@ export class WalletController extends BaseController {
         network: qbitNetwork,
         accountsRestored: accountCount,
         discovery,
+        ...restoredKeyring,
         floorsCompleted: false as const,
         floorError: error instanceof Error ? error.message : String(error),
       }
@@ -7408,12 +7504,105 @@ export class WalletController extends BaseController {
     }
   }
 
+  /**
+   * Refuse Add Account on a Qbit wallet when the account it would add lies past
+   * the last index a restore from the seed phrase reaches on the active
+   * network: a restore would not find funds sent to it, and Receive would not
+   * show its address. One of the next addresses having activity allows it all
+   * the same: a restore that stopped at a gap left those funds behind, and
+   * adding accounts is how the user gets to them. Runs inside the queued
+   * derivation, so no network switch or other derivation comes between this
+   * check and the new account.
+   */
+  private assertNextQbitAccountRestorable = async (
+    keyring: WalletKeyring,
+    raw: QbitSeedKeyring
+  ): Promise<void> => {
+    // The index the keyring's addAccounts activates: the lowest inactive one.
+    let nextIndex = 0
+    while (raw.activeIndexes.includes(nextIndex)) nextIndex += 1
+    // Within reach even of a wallet with no activity at all.
+    if (nextIndex <= lastQbitRestoreIndex([])) return
+
+    const network = chainTypeToQbitNetworkName(this.getChainType())
+    const ledger = (await keyringService.getQbitReceiveState(
+      keyring.accounts[0]!.pubkey,
+      network
+    )) as QbitReceiveIntentLedger
+    if (nextIndex <= lastQbitRestoreIndex(ledger.usedIndexes)) return
+
+    let lastIndex = DEFAULT_QBIT_RESTORE_MAX_INDEXES - 1
+    try {
+      if (nextIndex <= lastIndex) {
+        lastIndex = lastQbitRestoreIndex(await this.readQbitUsedIndexes(keyring.accounts, network))
+        if (nextIndex <= lastIndex) return
+      }
+      if (await this.hasQbitActivityFrom(raw, nextIndex, network)) return
+    } catch (error) {
+      log.warn('[WalletController] Add Account could not read account activity', error)
+      throw new Error(t('add_account_activity_check_failed'))
+    }
+    // Neither text below suits a wallet whose funds go to a new one: what it
+    // receives can only be moved on by the migration.
+    const recoveryStatus = raw.effectiveQbitRecoveryStatus?.(network)
+    if (recoveryStatus === 'migrating' || recoveryStatus === 'migrated') {
+      throw new Error(t('add_account_funds_moved', [`${DEFAULT_QBIT_RESTORE_GAP_LIMIT}`]))
+    }
+    if (nextIndex >= DEFAULT_QBIT_RESTORE_MAX_INDEXES) {
+      throw new Error(t('add_account_limit_reached', [`${DEFAULT_QBIT_RESTORE_MAX_INDEXES}`]))
+    }
+    // Every index below the next one has an account, so the last one within
+    // reach has too. It is unused, or the reach would go past it, and
+    // receiving there extends the reach the furthest.
+    const receiver = keyring.accounts.find(account => account.p2mr?.hkdf.index === lastIndex)
+    throw new Error(t('add_account_receive_first', [receiver?.alianName ?? '']))
+  }
+
+  /**
+   * Whether a Qbit wallet's address at `firstIndex`, or at one of the indexes
+   * after it up to a restore's gap, has activity, read live. They are derived
+   * on a temporary keyring: the wallet's own would keep them, and resolve
+   * addresses it has no account for.
+   */
+  private hasQbitActivityFrom = async (
+    raw: QbitSeedKeyring,
+    firstIndex: number,
+    network: QbitReceiveNetworkName
+  ): Promise<boolean> => {
+    const tmpKeyring = keyringService.createTmpKeyring(KeyringType.QbitHdKeyring, {
+      ...(raw.mnemonic
+        ? { mnemonic: raw.mnemonic, passphrase: raw.passphrase }
+        : { xpriv: raw.xpriv }),
+      activeIndexes: Array.from(
+        { length: DEFAULT_QBIT_RESTORE_GAP_LIMIT },
+        (_value, offset) => firstIndex + offset
+      ),
+      hdPath: raw.hdPath,
+    }) as Keyring & {
+      getQbitAccounts(): Promise<{ pubkey: string; addresses: Record<string, string> }[]>
+    }
+    const accounts = await tmpKeyring.getQbitAccounts()
+    const [activeGroup] = await this.findActiveAddressGroups([
+      {
+        type: AddressType.P2MR,
+        address_arr: accounts.map(account => account.addresses[network]!),
+        pubkey_arr: accounts.map(account => account.pubkey),
+      },
+    ])
+    return Boolean(activeGroup?.address_arr.length)
+  }
+
   private performDeriveNewAccountFromMnemonic = async (
     keyring: WalletKeyring,
     alianName?: string
   ): Promise<DeriveAccountResult> => {
     const resolved = this.resolveQueuedWalletKeyring(await this.getKeyrings(), keyring)
     const _keyring = keyringService.keyrings[resolved.index]!
+    // Before the re-arm below, which locks signing until a floor scan
+    // completes: a refused Add Account changes nothing.
+    if (resolved.type === KeyringType.QbitHdKeyring) {
+      await this.assertNextQbitAccountRestorable(resolved, _keyring as QbitSeedKeyring)
+    }
     // A mnemonic-restored Qbit keyring seeds a manually derived account with a
     // zero counter floor even though its address may carry spent history.
     // Sign-lock the keyring before activation so the new account cannot sign
@@ -12890,7 +13079,7 @@ export class WalletController extends BaseController {
    * use (see defaultWalletName). A new wallet is always the last one, so its
    * N is the number of wallets once it is added.
    */
-  private defaultKeyringAlianName = (index: number): string => {
+  private defaultKeyringAlianName = (index: number, firstWalletName = 'Wallet 1'): string => {
     let position = 0
     const otherNames: string[] = []
     keyringService.keyrings.forEach((keyring, slot) => {
@@ -12904,7 +13093,7 @@ export class WalletController extends BaseController {
         otherNames.push(preferenceService.getKeyringAlianName('keyring_' + slot))
       }
     })
-    return defaultWalletName(position, otherNames)
+    return defaultWalletName(position, otherNames, firstWalletName)
   }
 
   /**
@@ -12955,7 +13144,7 @@ export class WalletController extends BaseController {
     const key = 'keyring_' + index
     const typedName = typeof alianName === 'string' ? alianName.trim() : ''
     preferenceService.setKeyringColor(key, walletColorForSlot(index))
-    preferenceService.setKeyringAlianName(key, typedName || this.defaultKeyringAlianName(index))
+    preferenceService.setKeyringAlianName(key, typedName || this.defaultKeyringAlianName(index, 'Main Wallet'))
   }
 
   displayedKeyringToWalletKeyring = (
@@ -13054,6 +13243,9 @@ export class WalletController extends BaseController {
       accountIndexDerivation,
       ...(type === KeyringType.QbitHdKeyring && displayedKeyring.keyring.qbitRecovery
         ? { qbitRecovery: displayedKeyring.keyring.qbitRecovery }
+        : {}),
+      ...(type === KeyringType.QbitHdKeyring && displayedKeyring.keyring.qbitFloorsPending === true
+        ? { qbitFloorsPending: true as const }
         : {}),
     }
     return keyring

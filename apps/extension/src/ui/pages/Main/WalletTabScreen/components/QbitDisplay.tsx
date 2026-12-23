@@ -1,6 +1,7 @@
 import { Column, Row, Text } from '@/ui/components';
 import { BalanceFigure } from '@/ui/components/BalanceFigure';
 import { colors } from '@/ui/theme/colors';
+import { typography } from '@/ui/theme/typography';
 import { useQbitDisplayLogic, useQbitUnit } from '@qbit/wallet-state';
 
 type Presets = keyof typeof $viewPresets;
@@ -24,31 +25,39 @@ export const BALANCE_SPLIT_ROOM = 'calc((100vw - 96px) / 2 - 2px)';
 
 const $viewPresets = {
   main: {
-    mainPartSize: 28,
-    subPartSize: 20,
-    unitPartSize: 20,
-    mainPartColor: colors.onPrimary,
-    subPartColor: colors.onPrimary,
-    unitPartColor: colors.onPrimary,
-    subPartMarginBottom: 2,
+    mainPartSize: 39,
+    subPartSize: 32,
+    unitPartSize: 16,
+    mainPartColor: colors.text,
+    subPartColor: colors.textDim,
+    unitPartColor: colors.textDim,
     room: BALANCE_TOTAL_ROOM,
     // The line's height at the full sizes, kept when they shrink.
-    rowHeight: 34
+    rowHeight: 46
+  },
+  compact: {
+    mainPartSize: 18,
+    subPartSize: 18,
+    unitPartSize: 12,
+    mainPartColor: 'inherit',
+    subPartColor: 'inherit',
+    unitPartColor: 'inherit',
+    room: BALANCE_SPLIT_ROOM,
+    rowHeight: 24
   },
   sub: {
     mainPartSize: 12,
     subPartSize: 12,
     unitPartSize: 12,
-    mainPartColor: colors.onPrimary,
-    subPartColor: colors.onPrimary,
-    unitPartColor: colors.onPrimary,
-    subPartMarginBottom: 0,
+    mainPartColor: colors.text,
+    subPartColor: colors.text,
+    unitPartColor: colors.textDim,
     room: BALANCE_SPLIT_ROOM,
     rowHeight: 14
   }
 };
 
-// ProtoMono, the figures' typeface, advances every character 0.64 em.
+// Keep the existing conservative 0.64 em fitting allowance for tabular Inter.
 const ADVANCE_EM = 0.64;
 
 /**
@@ -64,15 +73,19 @@ export function fittedSize(size: number, width: number, room: string): string {
 export function QbitDisplay({
   balance,
   hideBalance,
+  dimmed,
+  fullPrecision,
   preset,
   room,
   'data-testid': dataTestId
 }: {
   balance: string;
   hideBalance?: boolean;
+  dimmed?: boolean;
+  fullPrecision?: boolean;
   preset?: Presets;
   /**
-   * The width the figure's text has, a CSS length in viewport or absolute
+   * The width the figure's text has, a CSS length in container, viewport or absolute
    * units only (`calc(100vw - 120px)`, `240px`): it ends up inside the font
    * size, where a percentage is a share of the parent's font size, not of a
    * width. The preset's default room otherwise.
@@ -86,31 +99,39 @@ export function QbitDisplay({
 
   // Five decimals, truncated, with the exact amount on hover and for a screen reader.
   const { totalAmountMainPart, totalAmountSubPart, exactAmount } = useQbitDisplayLogic(balance);
+  const isZero = exactAmount === '0.00000000';
+  // The sheet is the touch-accessible way to inspect the full total.
+  const exact = fullPrecision && exactAmount ? exactAmount.split('.') : undefined;
+  const mainPart = isZero ? '0' : exact ? `${exact[0]}.` : totalAmountMainPart;
+  const subPart = isZero ? '' : exact?.[1] ?? totalAmountSubPart;
+  const showUnit = preset !== 'sub' && preset !== 'compact';
 
   const hiddenComponent = (
     <Column justifyCenter>
       <Text
         text={'****'}
-        preset="title-bold"
+        preset="regular"
         size="xxl"
         style={{
           fontSize: $style.mainPartSize,
-          color: $style.mainPartColor
+          color: dimmed ? colors.text : $style.mainPartColor
         }}
       />
     </Column>
   );
 
   const unitComponent = (fontSize: number | string) => (
-    <Column justifyCenter mx="sm">
+    <Column justifyCenter style={{ marginLeft: 4 }}>
       <Text
         text={qbitUnit}
-        preset="title-bold"
+        preset="regular"
         textCenter
         style={{
+          fontFamily: typography.primary.bold,
           fontSize,
-          color: $style.unitPartColor,
-          marginBottom: $style.subPartMarginBottom
+          lineHeight: 1,
+          // The whole line already has reduced opacity when stale.
+          color: dimmed ? colors.text : $style.unitPartColor
         }}
       />
     </Column>
@@ -119,16 +140,15 @@ export function QbitDisplay({
     return (
       <Row itemsCenter>
         {hiddenComponent}
-        {preset !== 'sub' && unitComponent($style.unitPartSize)}
+        {showUnit && unitComponent($style.unitPartSize)}
       </Row>
     );
   }
 
-  const showUnit = preset !== 'sub';
   const textWidth =
     ADVANCE_EM *
-    (totalAmountMainPart.length * $style.mainPartSize +
-      totalAmountSubPart.length * $style.subPartSize +
+    (mainPart.length * $style.mainPartSize +
+      subPart.length * $style.subPartSize +
       (showUnit ? qbitUnit.length * $style.unitPartSize : 0));
   const fit = (size: number) => fittedSize(size, textWidth, room ?? $style.room);
 
@@ -137,25 +157,39 @@ export function QbitDisplay({
       exact={exactAmount && `${exactAmount} ${qbitUnit}`}
       data-testid={dataTestId ?? (preset === 'sub' ? undefined : 'wallet-balance-figure')}
     >
-      <Row itemsEnd gap="zero" style={{ minHeight: $style.rowHeight }}>
+      <Row
+        gap="zero"
+        style={{
+          display: 'grid',
+          gridAutoFlow: 'column',
+          gridAutoColumns: 'max-content',
+          alignItems: 'baseline',
+          alignContent: 'center',
+          minHeight: $style.rowHeight
+        }}
+      >
         <Text
-          text={totalAmountMainPart}
-          preset="title-bold"
+          text={mainPart}
+          preset="regular"
           style={{
+            fontFamily: typography.primary.bold,
             fontSize: fit($style.mainPartSize),
-            color: $style.mainPartColor
+            lineHeight: 1,
+            color: dimmed ? colors.text : $style.mainPartColor
           }}
         />
         <Text
-          text={totalAmountSubPart}
-          preset="title-bold"
+          text={subPart}
+          preset="regular"
           style={{
+            fontFamily: typography.primary.bold,
             fontSize: fit($style.subPartSize),
-            color: $style.subPartColor,
-            marginBottom: $style.subPartMarginBottom
+            lineHeight: 1,
+            color: dimmed ? colors.text : $style.subPartColor
           }}
         />
-        {showUnit && unitComponent(fit($style.unitPartSize))}
+        {/* Keep the ticker legible even for a maximum-length total in a zoomed panel. */}
+        {showUnit && unitComponent(`max(12px, ${fit($style.unitPartSize)})`)}
       </Row>
     </BalanceFigure>
   );

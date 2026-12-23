@@ -1,8 +1,10 @@
 import {
   AppWindow,
+  ArrowDown,
   ArrowUp,
   BookUser,
   Check,
+  CreditCard,
   ChevronDown,
   ChevronRight,
   ChevronUp,
@@ -97,12 +99,14 @@ type LucideIconName =
   | 'up'
   | 'link'
   | 'arrowUp'
+  | 'arrowDown'
   | 'history'
   | 'send'
   | 'receive'
   | 'wallet'
   | 'user'
   | 'compass'
+  | 'buy'
   | 'mine'
   | 'settings'
   | 'copy'
@@ -161,11 +165,13 @@ const lucideRegistry: Partial<Record<IconTypes, LucideIcon>> = {
   up: ChevronUp,
   link: ExternalLink,
   arrowUp: ArrowUp,
+  arrowDown: ArrowDown,
   history: History,
 
   // tab
   user: User,
   compass: Compass,
+  buy: CreditCard,
   mine: Pickaxe,
   settings: Settings,
 

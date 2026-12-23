@@ -1,6 +1,6 @@
 # Dependency security and license review
 
-Review date: 2026-12-01 (advisory refresh of the 2026-09-02 review; evidence
+Review date: 2026-12-23 (advisory refresh of the 2026-09-02 review; evidence
 regenerated on 2026-11-02 after `follow-redirects` moved to 1.16.2, on
 2026-11-03 after the move from pnpm 8.6.0 to pnpm 11.28.9, on 2026-11-05
 after merging `release/1.0.8` at #140, which removed unused dependencies from
@@ -12,8 +12,15 @@ critical `GHSA-8vv3-6qpc-gpw6`; on 2026-11-17 the high `picomatch` advisory
 2026-11-18 its exception was removed after GitHub withdrew the advisory. The SDK 0.1.2 audit and inventory were regenerated that day, again on
 2026-11-19 after `@qbit/wallet-core` dropped `@bitcoinerlab/secp256k1`, on
 2026-11-20 after the cold-wallet QR flow's `@zxing/library`,
-`@zxing/browser` and `@unisat/animated-qr` were removed, and on 2026-12-01
-after `cross-spawn` moved to 7.1.2 for the critical `GHSA-ghv9-86vm-4v8m`.)
+`@zxing/browser` and `@unisat/animated-qr` were removed, on 2026-12-01
+after `cross-spawn` moved to 7.1.2 for the critical `GHSA-ghv9-86vm-4v8m`, on
+2026-12-04 after `lerna` was removed, which took `tar` and its 19 high
+records out of the lockfile, on 2026-12-05 after `ws` moved to 8.23.1 for the
+high `GHSA-37g9-w4hg-h9qr` and the extension's unused Jest 27 and the five
+packages only it used were removed, on 2026-12-05 after
+`react-router-dom` moved to 7.18.7 for the high `GHSA-x8j4-g9rr-8j87`, and on
+2026-12-23 after `vite`, `parse5`, `probe-image-size` and `domutils` moved to
+fixed versions for one critical and four high advisories.)
 
 Scope: the complete frozen pnpm workspace closure, including shipped extension
 runtime packages, extension build and packaging dependencies, test-only tooling,
@@ -31,18 +38,18 @@ policy, and lockfile that were executed.
 
 | Evidence | Value |
 | --- | --- |
-| Audited commit | `f5dbf35de5ad83e0b1c40f44c2c2f185e65aa748` |
+| Audited commit | `e5ff83536c6c325b082bb143dc80f8564b7addd6` |
 | Comparison commit (`origin/release/1.0.5`) | `c3d0f3a3674f76e4a3ff1a8efa1865638c5b2909` |
 | Evidence-generation command | `corepack pnpm security:evidence` |
 | Audit command | `corepack pnpm audit --json` |
 | Frozen-install command | `corepack pnpm install --frozen-lockfile` |
-| `pnpm-lock.yaml` SHA-256 | `c7571c52073dab5ab9af6f93426f0964573f7b23629be5a7522209fb74b814d2` |
-| [Raw audit output](./dependency-audit.json) SHA-256 | `a096772d565bea0d8ce8980af88a8b33f3abfa96187dd2b848c9787af21f4e14` |
-| [Package inventory](./dependency-inventory.json) SHA-256 | `df4b674f7f8602fda8909b4d419944da4ff0cdb1a54cd7af1a67e81a96d89b3c` |
+| `pnpm-lock.yaml` SHA-256 | `1b13792831ddefa55dc9ca394bc6e88a59e390c19b330634d33469784b9eacfe` |
+| [Raw audit output](./dependency-audit.json) SHA-256 | `2a97e7ebb2aa73c712f7c356f4c34106f9b56d17497862a17409f356d8cf2906` |
+| [Package inventory](./dependency-inventory.json) SHA-256 | `1880af45a8712f04f5a76aa64175a9b53eb82aeff4fb25f3a196e63c655cf929` |
 | Qbit SDK npm packages | `@qbit-oss/pqc` 0.1.1 and `@qbit-oss/protocol`, `@qbit-oss/api` 0.1.2, pinned in `scripts/security/sdk-package-pins.json` |
 
 The inventory is the package-by-package machine-readable record. It contains
-all 382 direct declarations, all 177 resolved packages classified as crypto-,
+all 375 direct declarations, all 129 resolved packages classified as crypto-,
 serialization-, networking-, or archive-adjacent, and every advisory with
 directness, dependency paths, delivery context, and reachability.
 
@@ -155,6 +162,76 @@ cleared the critical record and left 44 records: 0 critical, 0 high,
 remediated: `i18next` is patched only in 26.3.4, five major versions above the
 installed one, and `glob` only in 14.0.6.
 
+With the lockfile unchanged since `f5dbf35`, GitHub published 21 high
+advisories from 2026-12-01 to 2026-12-03: 19 for `tar` 7.5.22, among them
+`GHSA-7c32-79xj-j3jp`; `ws` `GHSA-37g9-w4hg-h9qr`, listed once for 7.5.13
+and once for 8.21.1; and `react-router` `GHSA-x8j4-g9rr-8j87` for 6.3.0, which
+the extension's UI ships. It also published three moderate records: `tar`
+`GHSA-p96f-8xj2-g85p`, `minimatch` `GHSA-c859-jr93-m5j4` for 9.0.9 and
+10.2.6, and `terser` `GHSA-6jpm-p5cq-9q44` for 5.44.0. The live result at
+`10eb3979` on `release/1.0.14` on 2026-12-04 was 69 records: 0 critical,
+22 high, 38 moderate, and 9 low, and the dependency-policy job failed on every
+pull request (#267). Only `lerna` brought `tar` in, directly and through
+`pacote` and `node-gyp`, and 18 of the 19 `tar` highs are fixed only in
+`tar` 8, which no release of those three accepts. `lerna` was therefore
+removed, and the root `build` script runs `corepack pnpm -r --if-present run
+build` instead (#270). That takes 334 packages out of the lockfile and adds
+none, `tar` among them, and 28 records disappear: the 20 `tar` records, the
+five moderate `ip-address` records, and the moderate `smol-toml`, `nx` and
+`glob` `GHSA-qxr8-q827-836c` records. The result is 41 records: 0 critical,
+3 high, 29 moderate, and 9 low. The three highs are the two `ws` lines and
+`react-router`, which their own changes under #267 remove. The `minimatch`
+and `terser` moderates are recorded here, not remediated.
+
+With the lockfile unchanged since the `lerna` removal, GitHub published the
+moderate `glob` record `GHSA-c6wh-w8c3-cv3g` on 2026-12-04 at 21:47 UTC, for
+the installed 7.2.3 and 10.5.0; it is patched only in 14.0.6. The live result
+at `e06bab1c` on `release/1.0.14` on 2026-12-05 was 42 records: 0 critical, 3
+high, 30 moderate, and 9 low. Only test tooling loads `ws`: 8.21.1 through
+`jsdom` 27, Vitest's test environment, and 7.5.13 through `jsdom` 16 under the
+extension's Jest 27, which no script, workflow or configuration ran. Removing
+`jest` and `jest-watch-typeahead` from `apps/extension`, with `@types/jest`,
+`babel-jest`, `jest-resolve`, `identity-obj-proxy` and `react-app-polyfill`,
+which nothing but its configuration used, took `jsdom` 16 and `ws` 7.5.13 out
+of the lockfile, and overriding `ws@8` to 8.23.1, the newest 8.x release, moved
+the remaining copy (#268). Both `ws` lines and the low `@tootallnate/once`
+record `GHSA-vpq2-c234-7xj6`, which only `jsdom` 16 reached, are gone, leaving
+39 records: 0 critical, 1 high, 30 moderate, and 8 low. The high `react-router`
+record remains, unaccepted, for its own change under #267. The new `glob`
+record is recorded here, not remediated.
+
+`react-router` ships in the extension's UI. `GHSA-x8j4-g9rr-8j87` is a
+quadratic-time regular expression in `matchPath` and `matchRoutes`, fixed in
+7.18.3 with no fixed 6.x release, and the shipped 6.3.0 was not reachable
+through it: the slow expression runs only on the part of a path that a splat
+route matched, and none of the wallet's routes is a splat route. Moving
+`react-router-dom` to 7.18.7 in `apps/extension`, and removing the
+`react-router-dom` peer declaration that nothing in `@qbit/wallet-state` used
+(#269), cleared that record and the two moderate `react-router` records
+`GHSA-9jcx-v3wj-wh4m` and `GHSA-wrjc-x8rr-h8h6`, and left 36 records: 0
+critical, 0 high, 28 moderate, and 8 low. With the `tar`, `ws` and
+`react-router` changes under #267 all in, no critical or high record remains
+and the dependency-policy job passes again.
+
+With the lockfile unchanged since `a7136a1`, the live result at `fd07f907` on
+`release/1.0.14` on 2026-12-23 was 53 records: 1 critical, 4 high, 38 moderate,
+and 10 low, and the dependency-policy job failed on every pull request. The
+critical record is `vite` `GHSA-p4f5-76q4-ffq7`. The highs are `parse5`
+`GHSA-wp8c-jm64-5g84`, `probe-image-size` `GHSA-gvwc-5hr5-44p8`, and `domutils`
+`GHSA-42h4-gpjh-8xhf` and `GHSA-67qx-9g9r-35qr`. Only build and test tooling
+loads the four packages. Root overrides move them to `vite` 6.4.6, `parse5`
+8.1.1, `probe-image-size` 7.5.0 and `domutils` 4.1.2 (#275). `domutils` is fixed
+only in 4.1.0, and `css-select` 4, which `html-webpack-plugin` reaches through
+`pretty-error` and `renderkid`, fails when it is given `domutils` 4. `css-select`
+7.0.0 and `htmlparser2` 12.0.0, the releases that depend on `domutils` 4, are
+therefore overridden with it. `svgo` 3 and 4 and `pretty-error` give the same
+output with the new versions as with the old ones. The result is 41 records:
+0 critical, 0 high, 33 moderate, and 8 low. The moderate `css-what`
+(`GHSA-4x64-245j-54h4`, `GHSA-2xp8-p559-r942`, `GHSA-9j36-46c5-8qff`), `semver`
+`GHSA-rfgr-cjwv-66j6` and `postcss-selector-parser` `GHSA-67xj-gfww-g738`
+records published since the 2026-12-05 evidence are recorded here, not
+remediated.
+
 | Snapshot | Critical | High | Moderate | Low | Total occurrences |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Merged baseline `dfc6c2e` | 9 | 103 | 85 | 19 | 216 |
@@ -189,13 +266,20 @@ installed one, and `glob` only in 14.0.6.
 | Advisory-feed drift at unchanged-lock `release/1.0.12` `fa23068` (2026-11-20, `tiny-secp256k1` record published) | 0 | 0 | 33 | 9 | 42 |
 | Audited result `7ee90e9` (2026-11-20, cold-wallet QR packages removed) | 0 | 0 | 33 | 9 | 42 |
 | Advisory-feed drift at unchanged-lock `release/1.0.12` `82ee864` (2026-12-01, `cross-spawn`, `i18next` and `glob` records published) | 1 | 0 | 35 | 9 | 45 |
-| Current audited result `f5dbf35` (2026-12-01, `cross-spawn` 7.1.2) | 0 | 0 | 35 | 9 | 44 |
+| Audited result `f5dbf35` (2026-12-01, `cross-spawn` 7.1.2) | 0 | 0 | 35 | 9 | 44 |
+| Advisory-feed drift at unchanged-lock `release/1.0.14` `10eb397` (2026-12-04, `tar`, `ws`, `react-router`, `minimatch` and `terser` records published) | 0 | 22 | 38 | 9 | 69 |
+| Audited result `e94be44` (2026-12-04, `lerna` removed) | 0 | 3 | 29 | 9 | 41 |
+| Advisory-feed drift at unchanged-lock `release/1.0.14` `e06bab1` (2026-12-05, `glob` record published) | 0 | 3 | 30 | 9 | 42 |
+| Audited result `419147d` (2026-12-05, `ws` 8.23.1, Jest 27 removed) | 0 | 1 | 30 | 8 | 39 |
+| Audited result `a7136a1` (2026-12-05, `react-router-dom` 7.18.7) | 0 | 0 | 28 | 8 | 36 |
+| Advisory-feed drift at unchanged-lock `release/1.0.14` `fd07f90` (2026-12-23, `vite`, `parse5`, `probe-image-size`, `domutils`, `css-what`, `semver` and `postcss-selector-parser` records published) | 1 | 4 | 38 | 10 | 53 |
+| Current audited result `e5ff835` (2026-12-23, `vite` 6.4.6, `parse5` 8.1.1, `probe-image-size` 7.5.0, `domutils` 4.1.2) | 0 | 0 | 33 | 8 | 41 |
 
 pnpm 8's metadata counted vulnerable dependency occurrences and pnpm 11's
 counts advisory records, one per record however many installed versions it
 lists as findings. Neither counts independent vulnerabilities. The current
-audit contains 44 advisory records. Six affect a directly declared package
-and 38 are transitive. It reports zero critical or high advisories.
+audit contains 41 advisory records. Six affect a directly declared package
+and 35 are transitive. It reports zero critical or high advisories.
 
 Registry advisory data can change without a repository change, so this
 snapshot is not permanent. The live audit runs in the `Dependency policy` CI
@@ -271,8 +355,8 @@ needs major-version moves rather than an override bump.
 
 ## Package inventory
 
-The 18 workspaces contain 2,064 registry lock entries and 382 direct dependency
-declarations. Lockfile v9 keeps one entry per name@version; its 2,215 peer
+The 18 workspaces contain 1,570 registry lock entries and 375 direct dependency
+declarations. Lockfile v9 keeps one entry per name@version; its 1,698 peer
 variants are snapshots. Direct declarations are classified by how they enter
 the product or engineering process:
 
@@ -280,9 +364,15 @@ the product or engineering process:
 | --- | ---: | --- |
 | Shipped runtime | 134 | Code or assets included in, or invoked by, the extension runtime |
 | Extension build/packaging | 70 | Compilers, loaders, bundlers, service-worker tooling, and packaging inputs |
-| Test-only tooling | 33 | Unit, browser, fixture, and conformance test dependencies |
-| Development/quality tooling | 123 | Lint, formatting, repository tooling, and non-release developer commands |
-| Workspace contract | 22 | Root/workspace linkage declarations that inherit use from consumers |
+| Test-only tooling | 28 | Unit, browser, fixture, and conformance test dependencies |
+| Development/quality tooling | 122 | Lint, formatting, repository tooling, and non-release developer commands |
+| Workspace contract | 21 | Root/workspace linkage declarations that inherit use from consumers |
+
+The two shipped-runtime declarations added on 2026-12-04 are the repository
+root's `buffer` 5.7.1 and `react-is` 18.3.1. No root source uses them: they
+pin the copies the extension bundles from the root `node_modules`, as
+described under the validation evidence below, so they are root
+`dependencies` and classified as shipped runtime.
 
 The `workspace contract` classification is kept separate because a root or
 workspace-link declaration does not establish runtime reachability on its own.
@@ -295,10 +385,10 @@ package may also serialize attacker-controlled data.
 
 | Security-adjacent category | Resolved package/version records |
 | --- | ---: |
-| Crypto | 56 |
-| Serialization | 91 |
-| Networking | 25 |
-| Archive/compression | 8 |
+| Crypto | 48 |
+| Serialization | 67 |
+| Networking | 12 |
+| Archive/compression | 5 |
 
 ## Advisory directness and reachability
 
@@ -313,9 +403,10 @@ The final audit has the following direct advisory records:
 | `@babel/core` | `GHSA-4x5r-pxfx-6jf8` | Low | Build, test, and quality-tooling paths; reachable under the production-closure rule because `apps/extension` declares its build tooling as dependencies |
 | `tsup` | `GHSA-3mv9-4h5g-vhg3` | Low | Development build tooling |
 
-Across all advisory dependency paths, the inventory records 35 reachable path
-occurrences, 984 extension-build occurrences, 548 test-only occurrences, and
-558 development-tooling occurrences. At `eae9633` they were 35, 1,000, 606 and
+Across all advisory dependency paths, the inventory records 33 reachable path
+occurrences, 1,354 extension-build occurrences, 563 test-only occurrences, and
+437 development-tooling occurrences. At `a7136a1` they were 31, 1,063, 745 and
+440. At `eae9633` they were 35, 1,000, 606 and
 609. The advisory feed then narrowed the `minimatch` record
 `GHSA-g3hv-75wg-m249` to 9.0.9 and 10.2.6, though 3.1.5 and 5.1.9 stayed in the
 lockfile, which took out 114 paths: they were 35, 994, 565 and 542 at
@@ -326,7 +417,24 @@ the `moment` record's two reachable paths. The `tiny-secp256k1` record published
 on 2026-11-19 added one reachable and one development-tooling path. The
 `i18next` record published on 2026-11-23 added four reachable paths, and the
 `glob` record published on 2026-12-01 added 27 development-tooling paths, all
-through `lerna`. pnpm 11's audit listed 2,250 paths
+through `lerna`. With the records published from 2026-12-01 to 2026-12-03,
+the live base `10eb3979` had 37, 1,040, 750 and 807. Removing `lerna` took
+out 509 development-tooling paths, among them all 180 of the 20 `tar`
+records, all 105 of the five `ip-address` records, and 106 of the two
+`minimatch` records' 138. The `brace-expansion` record `GHSA-q2hr-2g5m-vwhr`
+keeps 116 of its 117 paths, but the ones it now lists run through test and
+build tooling instead of `lerna`, which moves 39 to test-only and 5 to
+extension-build. That left 37, 1,046, 789 and 298. The `glob` record published
+on 2026-12-04 added 4 extension-build, 171 test-only and 42 development-tooling
+paths, so the live base `e06bab1c` had 37, 1,050, 960 and 340 on 2026-12-05.
+Removing Jest 27 and its packages and moving `ws` took out the 59 test-only
+paths of the two `ws` lines, the 16 of the `@tootallnate/once` record and 18 of
+the `@babel/core` record's. The `glob` record now lists 208 paths, nine fewer,
+and the `brace-expansion` record still 116, but the paths they list changed:
+122 fewer are test-only, 100 more are development-tooling and 13 more are
+extension-build. Moving `react-router-dom` to 7.18.7 took out the six
+reachable paths of the three `react-router` records. pnpm 11's audit listed
+2,250 paths
 at `eae9633` where pnpm 8 listed 5,313: it no longer prints a root path for an
 overridden package (such as `. > fast-uri@3.1.7`), and it reports a workspace
 package's dependencies from that package's own importer rather than through
@@ -360,14 +468,18 @@ or reachability classification.
 
 Moderate and low findings remain visible and fail neither the current policy
 nor this release baseline. They include reachable records in transitive
-packages such as `bn.js`, `react-router` and `uuid`, the direct
+packages such as `bn.js` and `uuid`, the direct
 `tiny-secp256k1` and `i18next` records, the exact direct and transitive `yaml` parser closure, and the reviewed low-severity
 `elliptic` record. They remain modernization work;
 their lower severity is not evidence of unreachability.
 
 ## Accepted high-risk dispositions
 
-No high advisory record remains, and no schema-v2 exception is in force.
+No high advisory record remains, and no schema-v2 exception is in force. The
+high `tar`, `ws` and `react-router` records published from 2026-12-01 to
+2026-12-03 were cleared by removing or moving the packages (#267), and the
+critical `vite` and high `parse5`, `probe-image-size` and `domutils` records
+found on 2026-12-23 by moving them (#275), not accepted.
 
 The two PostCSS records accepted on 2026-09-02 (`GHSA-6g55-p6wh-862q` and
 `GHSA-r28c-9q8g-f849`, `postcss@6.0.1/7.0.39`) were reachable only through the
@@ -425,8 +537,8 @@ signing. Such an import would invalidate this disposition.
 
 | Adjacent area | Notable resolved dependencies | Boundary |
 | --- | --- | --- |
-| Networking | `@qbit-oss/api`, `ws` 7.5.13/8.21.1, `websocket-driver@0.7.5`, `node-fetch@2.7.0` | Runtime/API inputs remain covered by type, unit, integration, and policy gates |
-| Archive/compression | `browserify-zlib@0.2.0`, `gulp-zip@5.1.0`, `gzip-size@6.0.0`, `minizlib@3.1.0`, `modern-tar@0.7.7`, `tar-stream@2.2.0`, `tar@7.5.22`, `yazl@2.5.1` | Runtime decompression is separated from build/package tooling in the inventory |
+| Networking | `@qbit-oss/api`, `ws@8.23.1`, `websocket-driver@0.7.5` | Runtime/API inputs remain covered by type, unit, integration, and policy gates |
+| Archive/compression | `browserify-zlib@0.2.0`, `gulp-zip@5.1.0`, `gzip-size@6.0.0`, `modern-tar@0.7.7`, `yazl@2.5.1` | Runtime decompression is separated from build/package tooling in the inventory |
 | Serialization | `@qbit-oss/protocol`, `serialize-javascript@7.0.3`, `yaml`, Bitcoin encoders, and JSON-schema tooling | Runtime protocol paths are distinguished from test/build parsing paths |
 
 ## Dependency remediation tranches
@@ -465,7 +577,18 @@ cold-wallet QR packages is commit `7ee90e9a`, followed the same way by its
 regenerated evidence and this review. The 2026-12-01 `cross-spawn` override is
 commit `f5dbf35d`, followed the same way. A squash merge leaves it out of the
 branch's history; its tree is base `82ee8644` with the override, the relock
-and the license baseline applied.
+and the license baseline applied. The 2026-12-04 removal of `lerna` is commit
+`ae782492`, followed by the license baseline at `e94be446`,
+the evidence regenerated there, and this review. The squash merge leaves
+those commits out of the branch's history too.
+The 2026-12-05 `ws` override and Jest 27 removal is commit `fe664f97`, followed
+by the license baseline at `419147d9`, the evidence regenerated there, and this
+review. A squash merge leaves those commits out of the branch's history as
+well; the tree of `419147d9` is base `e06bab1c` with the manifest changes, the
+relock and the license baseline applied.
+The 2026-12-23 overrides, relock and license baseline are commit `e5ff8353`,
+followed by the evidence regenerated there and this review. A squash merge
+leaves it out of the branch's history.
 
 | Commit | Reviewable tranche | Result |
 | --- | --- | --- |
@@ -532,6 +655,9 @@ and the license baseline applied.
 | `41ce38b8` | Move `bitcoinjs-lib` to 6.1.8, the first patched 6.x release for the critical `GHSA-8vv3-6qpc-gpw6`, and review its license identity | Restored zero critical/high findings on the 2026-11-10 live audit with no exception in force; only `bitcoinjs-lib` moved in the lockfile, and its `psbt.js` and the workspace patch are unchanged |
 | `7ee90e9a` | Remove `@zxing/library`, `@zxing/browser` and `@unisat/animated-qr` with the unreachable cold-wallet QR flow that alone used them | Dropped 3 direct declarations and 15 lock entries and their license identities, `qrcode@1.5.4` and its `yargs@15.4.1` chain among them, and onboarded none; the live audit stayed at zero critical/high findings, and the removal changed no advisory record or path count: the 42nd record, `tiny-secp256k1` `GHSA-hj9c-qx2w-g7mh`, is feed drift that the unchanged base lockfile shows too |
 | `f5dbf35d` | Override `cross-spawn` to 7.1.2, the newest 7.x release, for the critical `GHSA-ghv9-86vm-4v8m`, and review its license identity | Restored zero critical/high findings on the 2026-12-01 live audit with no exception in force; only `cross-spawn` moved in the lockfile, and every code change between 7.0.6 and 7.1.2 is on a Windows-only path |
+| `ae782492` | Remove `lerna` and build the workspace with `corepack pnpm -r`; remove the 19 overrides and the `allowBuilds` entry that only its tree used; declare the bundled `buffer` 5.7.1 and `react-is` 18.3.1 at the repository root | Removed `tar` and 333 other packages from the lockfile, onboarded none and cleared 28 advisory records, the 20 `tar` records among them; the store ZIP is byte-identical to the base; the `ws` and `react-router` highs remain for their own changes |
+| `fe664f97` | Override `ws@8` to 8.23.1, the newest 8.x release, for the high `GHSA-37g9-w4hg-h9qr`; remove the unused Jest 27 (`jest`, `jest-watch-typeahead` and the extension's `jest` block) and the five declarations only it used (`@types/jest`, `babel-jest`, `jest-resolve`, `identity-obj-proxy` and `react-app-polyfill`); and review the new license identity | Cleared both `ws` lines and the low `@tootallnate/once` record on the 2026-12-05 live audit; removed 162 lock entries and their license identities, the 161 that only those seven declarations still brought in, `jsdom@16.7.0`, `ws@7.5.13`, `@jest/transform@27.5.1` and `core-js@3.46.0` among them, and `ws@8.21.1`, and onboarded `ws@8.23.1`; the store ZIP is byte-identical; the high `react-router` record remains unaccepted (#267) |
+| `e5ff8353` | Override `vite` to 6.4.6, `parse5` to 8.1.1, `probe-image-size` to 7.5.0 and `domutils` to 4.1.2, with `css-select` 7.0.0 and `htmlparser2` 12.0.0, which `domutils` 4 needs, and review the 14 new license identities | Restored zero critical/high findings on the 2026-12-23 live audit with no exception in force; the store ZIP is byte-identical |
 
 ## Lint and dependency policy jobs
 
@@ -582,10 +708,10 @@ unused-variable, and `chrome` global rules from `.eslintrc.shared.cjs`.
 - any unexplained package addition, removal, version/license-expression change,
   or unknown-license-file hash change against the exact full-closure baseline.
 
-The audited policy checked 2,064 integrity-pinned registry entries, 382
-dependency specifiers (the 50 overrides are now audited in
-`pnpm-workspace.yaml`), 32 Action references, two tracked package-manager
-configuration files, 256 executable package/workflow commands, and 2,064 exact
+The audited policy checked 1,570 integrity-pinned registry entries, 375
+dependency specifiers (the 32 overrides are now audited in
+`pnpm-workspace.yaml`), 49 Action references, two tracked package-manager
+configuration files, 275 executable package/workflow commands, and 1,570 exact
 package/version license records. The browser smoke-test installer is an exact
 direct dependency and installs `chrome@148.0.7778.97`; it no longer downloads
 mutable `stable` through `pnpm dlx`. Tracked-file discovery recurses into any
@@ -600,10 +726,10 @@ commit and audit bytes.
 ## License baseline
 
 `scripts/security/dependency-license-baseline.json` records the package,
-version, and normalized license expression for all 2,064 distinct identities
+version, and normalized license expression for all 1,570 distinct identities
 in the complete lockfile closure, including parallel versions and
 platform-specific optional packages. The baseline is bound to the exact
-`pnpm-lock.yaml` SHA-256, while every one of the 2,064 registry entries must retain
+`pnpm-lock.yaml` SHA-256, while every one of the 1,570 registry entries must retain
 SHA-512 registry integrity. Package additions, removals, version changes, and
 any lockfile change therefore fail CI until the license review is deliberately
 updated.
@@ -659,6 +785,32 @@ rebound the baseline to the new lockfile by hand, since the evidence host had
 no installed `node_modules` for the pending-review flow to read. 7.1.2's
 registry manifest says MIT, and the `LICENSE` in its registry tarball, checked
 against the lockfile integrity, is byte-identical to 7.0.6's, leaving 2,064.
+Removing `lerna` on 2026-12-04 dropped the 334 identities that only its tree
+brought in, among them `tar@7.5.22`, `pacote@21.5.1`, `node-gyp@12.2.0`,
+`nx@22.7.9` and `sigstore@4.1.1`, and onboarded none, leaving 1,730. The
+repository root's new `buffer` and `react-is` declarations resolve to
+`buffer@5.7.1` and `react-is@18.3.1`, already recorded as MIT.
+Removing Jest 27 and the five declarations only it used on 2026-12-05 dropped
+the 161 identities that only they still brought in, `jest@27.4.3`,
+`jsdom@16.7.0`, `ws@7.5.13`, `type-fest@0.21.3`, `@jest/transform@27.5.1` and
+`core-js@3.46.0` among them. Nine of them had stayed while `lerna`'s tree also
+used them, such as `agent-base@6.0.2` and `mime-types@2.1.35`. The same refresh
+replaced `ws@8.21.1` with `ws@8.23.1`, onboarded through the pending-review
+flow and verified MIT against its installed manifest and `LICENSE`, leaving
+1,569.
+The 2026-12-05 move to `react-router-dom` 7.18.7 dropped `history@5.3.0`,
+`react-router@6.3.0` and `react-router-dom@6.3.0`, and onboarded
+`react-router@7.18.7`, `react-router-dom@7.18.7`, `cookie@1.1.1` and
+`set-cookie-parser@2.7.3` through the pending-review flow. Each declares MIT in
+its installed `package.json` and ships the MIT license text (`LICENSE.md` for
+the two router packages, `LICENSE` for the other two), leaving 1,570.
+The 2026-12-23 overrides dropped 19 identities and onboarded 14 through the
+pending-review flow: `vite@6.4.6`, `parse5@8.1.1`, `probe-image-size@7.5.0`,
+`htmlparser2@12.0.0` and `dom-serializer@3.2.0` (MIT), `boolbase@2.0.0` (ISC),
+and `domutils@4.1.2`, `css-select@7.0.0`, `css-what@8.1.0`,
+`domelementtype@3.0.0`, `domhandler@6.0.1`, `nth-check@3.0.1`, `entities@8.1.0`
+and `entities@9.0.0` (BSD-2-Clause). Each was checked against its installed
+manifest and license text, leaving 1,565.
 
 Lockfile changes are onboarded with
 `corepack pnpm security:dependencies -- --write-license-baseline`. The command
@@ -709,25 +861,42 @@ and its gates ran on `15a5b643` with the change applied, against the
 committed evidence. The 2026-12-01 `cross-spawn` override ran only the live
 dependency policy locally, with the evidence regenerated at its audited commit
 `f5dbf35d`: the evidence host had no installed `node_modules`, so its other
-gates are the PR's branch CI runs.
+gates are the PR's branch CI runs. The 2026-12-04 `lerna` removal ran every
+gate below that is marked as run on the tree of its final commit, whose
+dependency, build and source inputs are those of its audited commit
+`e94be446`; only this review and the release notes differ.
+The 2026-12-05 `ws` override and Jest 27 removal ran every gate that its column
+marks as run on a tree whose dependency, build and source inputs are those of
+its audited commit `419147d9`.
+The 2026-12-05 `react-router-dom` move ran every gate that its column marks as
+run locally on a tree whose dependency, build and source inputs are those of
+its audited commit `a7136a13`. Its browser scenarios ran before the change was
+rebuilt on #270 and #268, on 1.0.13's lockfile with the same router, source and
+tests: all 68 on the e2e build of `74bad92d`, before the navigation fix in
+`NavigationProvider.tsx`, and the 27 that cover locking, unlocking, the unlock
+history, the returns and the settings screens' Back again after it. The store
+ZIP built then and the one built now are byte-identical.
+The 2026-12-23 overrides ran every gate that their column marks as run locally
+on a tree whose dependency and build inputs are those of the audited commit
+`e5ff8353`.
 Environment-dependent release integration not run locally is identified below
 and remains subject to the PR's branch CI:
 
-| Gate | 2026-09-02 refresh result | 2026-10-16 refresh result | 2026-10-23 refresh result | 2026-11-02 refresh result | 2026-11-03 pnpm 11.28.9 result | 2026-11-05 workspace and `antd` removal result | 2026-11-10 `bitcoinjs-lib` 6.1.8 result | 2026-11-17 `picomatch` exception result | 2026-11-18 `picomatch` exception removal result | 2026-12-01 `cross-spawn` 7.1.2 result |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| Frozen install | Passed with the lockfile unchanged | Passed with the lockfile unchanged | Passed against the regenerated lockfile | Passed against the regenerated lockfile | Passed from a clean `node_modules` against the v9 lockfile | Passed from an empty `node_modules` against both regenerated lockfiles; each is a one-pass pnpm 11.28.9 relock, the first of the base lockfile and the second of the first, and relocking the base lockfile gives the second byte for byte too | Passed against the regenerated lockfile, whose diff from the base touches only `bitcoinjs-lib`: its `patchedDependencies` key, one package entry, one snapshot and three importer specifiers; the installed copy is 6.1.8 with the workspace patch applied | Passed with the lockfile unchanged | Passed with the lockfile unchanged | Not run locally; the lockfile is a one-pass pnpm 11.28.9 `--lockfile-only` relock whose diff from the base touches only `cross-spawn`: the override line, one package entry, one snapshot and eight dependents' references. Branch CI installs it frozen |
-| Root lint | Passed with zero errors; 894 legacy warnings remain visible | Passed with zero errors; 893 warnings remain visible | Passed with zero errors; 893 warnings remain visible | Passed with zero errors; 853 warnings remain visible | Passed with zero errors; 853 warnings remain visible | Passed with zero errors; 730 repo-level warnings against base `0638892`'s 817, and per file and rule no file gains a warning except `settingLocales.test.ts`, whose one moved there from the deleted `EnableSignData.test.tsx` | Passed with zero errors; 730 repo-level warnings, as on 2026-11-05; the only linted file that changed is a string in `fresh-chain-language.test.mjs` | `lint:repo` passed with zero errors; none of its 692 warnings is in a changed file. The workspace lint was not rerun; no workspace file changed | Passed with zero errors; none of the 692 repo-level warnings is in a changed file, and no changed file is linted | Not rerun locally; no linted file changed; branch CI runs `Lint` |
-| Workspace declaration/background builds | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Not rerun; no build input changed | Not rerun locally; remains a branch CI gate |
-| Typecheck | Passed | Passed | Passed | Passed | Passed; the extension's 20 and `@qbit/wallet-background`'s one known `tsc` errors are unchanged from the base | Passed; a root `tsc` run over `apps/extension`, which CI does not run, has the same 20 errors as base `0638892`, and `@qbit/wallet-background`'s one known error is unchanged | Passed (`corepack pnpm typecheck`, as CI runs it); the root `tsc` run over `apps/extension` was not repeated | Not rerun; no TypeScript changed | Not rerun; no TypeScript changed | Not rerun locally; no TypeScript changed; branch CI runs it |
-| Workspace unit tests and PQC golden vectors | Passed | Passed, including the full suite under the `tinypool` 2.1.2 override | Passed: 22 Vitest suites, 2,110 tests, on `vite@6.4.4` | Passed: 242 Vitest suites, 3,746 tests; 12 PQC golden and package-vector tests | Passed: 243 Vitest suites, 3,811 tests; 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 252 Vitest suites, 4,143 tests, plus 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 252 Vitest suites, 4,145 tests, plus 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Not rerun; no workspace code changed | Not rerun; no workspace code changed | Not rerun locally; remains a branch CI gate |
-| Security policy unit/adversarial suite | 60 policy-tooling tests and the 13-scenario adversarial suite passed | 95 policy-tooling tests and the adversarial suite passed | 99 policy-tooling tests and the 13-scenario adversarial suite passed | 128 policy-tooling tests and the adversarial suite passed | 138 policy-tooling tests passed; the adversarial suite was not run separately | 163 policy-tooling tests and the adversarial suite passed | 163 policy-tooling tests and the adversarial suite passed | 223 policy-tooling tests passed, 221 before the change; the adversarial suite was not run separately | 238 policy-tooling tests passed, as before the change; the adversarial suite was not run separately | Not rerun locally; remains a branch CI gate |
-| Live dependency policy | Passed; 0 unaccepted critical/high findings | Passed; 1 accepted (`braces`) and 0 unaccepted critical/high records after the PostCSS exceptions were removed | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force; the base `de81656` fails on the unaccepted critical `GHSA-8vv3-6qpc-gpw6` | Passed; 1 accepted (`picomatch`) and 0 unaccepted critical/high records; the base `374f694e` fails on the unaccepted high and on the metadata count, and without the exception the change fails only on the unaccepted high | Passed; 0 critical/high records and no exception in force; the base `15a5b643` fails on the stale `picomatch` exception | Failed locally only on the unknown-license checks of `bigi@1.4.2`, `buffer-compare@1.1.1` and `spawndamnit@3.0.1`, which read an installed `node_modules` the evidence host did not have; 0 critical/high records and no exception in force; the base `82ee8644` fails on the unaccepted critical `GHSA-ghv9-86vm-4v8m`. Branch CI, which installs first, is the passing run |
-| Extension build/package | Not rerun locally; remains a branch CI gate | Passed locally and in branch CI | Passed locally; neither updated package appears in `apps/extension/dist/chrome` | Passed locally; `follow-redirects` does not appear in `apps/extension/dist/chrome` | Passed locally | Passed locally; `antd`'s code (`anticon`, `getPrefixCls`, `rc-notification`) no longer appears in `apps/extension/dist/chrome`, neither base nor branch bundles `moment` or `dayjs`, and the `moment` matches are unchanged wordlist and message text | Passed locally; of the 71 MV3 ZIP entries only `background.js` differs from the base, and only in the four `bitcoinjs-lib` modules 6.1.8 changes (see below) | Store-channel build passed locally at `374f694e`; neither `apps/extension/dist/chrome` nor the packaged ZIP contains `picomatch` code, and the change touches no build input | Not rerun; no build input changed | Not rerun locally; branch CI builds the package (see below) |
-| Deterministic extension packaging | Not rerun locally; remains a branch CI gate | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`); canonical run in branch CI | Passed locally on the pinned Node 22.22.3 and pnpm 8.6.0 | Not rerun as `build:repro:extension`; the base and branch `package:test` ZIPs are byte-identical in a non-canonical local drill on Node 24.22.1; canonical run in branch CI | Passed on the pinned Node 22.22.3 and pnpm 11.28.9; module ids differ from the base, module code does not (see below) | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`) on Node 24.22.2 and pnpm 11.28.9; canonical run in branch CI | Not rerun as `build:repro:extension`; the base build reproduces the ZIP SHA-256 CI printed for `de81656`; canonical run in branch CI | Not rerun; no build input changed | Not rerun; no build input changed | Not rerun locally; branch CI runs `build:repro:extension` |
-| PQC suite | Golden fixture verified locally; build, WASM hash, MV3 smoke, import smoke, and reproducible rebuild remain branch CI gates | Golden fixture verified locally; `Verify @qbit/pqc` passed in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | PQC golden and package-vector tests and the extension import smoke passed locally; remaining PQC gates run in branch CI | PQC golden and package-vector tests and the SDK package pin check passed locally; remaining PQC gates run in branch CI | Not rerun; no PQC input changed | Not rerun; no PQC input changed | Not rerun locally; remains a branch CI gate |
-| Playwright | Not rerun locally; remains a branch CI gate | `Playwright G3 scenarios` passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
-| Regtest integration smoke | Not rerun locally; remains a branch CI gate | Not rerun locally; runs in the `conformance-smoke` job, which passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
-| qbit Core conformance | Not rerun locally; remains a branch CI gate | `conformance-smoke` passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
+| Gate | 2026-09-02 refresh result | 2026-10-16 refresh result | 2026-10-23 refresh result | 2026-11-02 refresh result | 2026-11-03 pnpm 11.28.9 result | 2026-11-05 workspace and `antd` removal result | 2026-11-10 `bitcoinjs-lib` 6.1.8 result | 2026-11-17 `picomatch` exception result | 2026-11-18 `picomatch` exception removal result | 2026-12-01 `cross-spawn` 7.1.2 result | 2026-12-04 `lerna` removal result | 2026-12-05 `ws` 8.23.1 and Jest 27 removal result | 2026-12-05 `react-router-dom` 7.18.7 result | 2026-12-23 `vite`, `parse5`, `probe-image-size` and `domutils` result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Frozen install | Passed with the lockfile unchanged | Passed with the lockfile unchanged | Passed against the regenerated lockfile | Passed against the regenerated lockfile | Passed from a clean `node_modules` against the v9 lockfile | Passed from an empty `node_modules` against both regenerated lockfiles; each is a one-pass pnpm 11.28.9 relock, the first of the base lockfile and the second of the first, and relocking the base lockfile gives the second byte for byte too | Passed against the regenerated lockfile, whose diff from the base touches only `bitcoinjs-lib`: its `patchedDependencies` key, one package entry, one snapshot and three importer specifiers; the installed copy is 6.1.8 with the workspace patch applied | Passed with the lockfile unchanged | Passed with the lockfile unchanged | Not run locally; the lockfile is a one-pass pnpm 11.28.9 `--lockfile-only` relock whose diff from the base touches only `cross-spawn`: the override line, one package entry, one snapshot and eight dependents' references. Branch CI installs it frozen | Passed from an empty `node_modules` in fresh checkouts on Node 24.23.0 and on the pinned 22.22.3, against a one-pass pnpm 11.28.9 relock of the base lockfile that removes 334 packages and adds or moves none | Passed against the regenerated lockfile, a one-pass pnpm 11.28.9 relock of the base lockfile whose diff removes the 161 entries that only Jest 27 and the five declarations it alone used still brought in, replaces `ws@8.21.1` with 8.23.1, and binds the optional `type-fest` peer of `@pmmmwh/react-refresh-webpack-plugin` to the 0.20.2 already in the lockfile, since 0.21.3 left with Jest 27 | Passed against the regenerated lockfile, a one-pass pnpm 11.28.9 relock of the base lockfile whose diff touches only the router: `react-router` and `react-router-dom` 6.3.0 to 7.18.7, `history@5.3.0` out, `cookie@1.1.1` and `set-cookie-parser@2.7.3` in, and the peer declaration dropped from `@qbit/wallet-state`'s importer | Passed against the regenerated lockfile, a one-pass pnpm 11.28.9 relock whose diff touches only the overridden packages and their own dependencies |
+| Root lint | Passed with zero errors; 894 legacy warnings remain visible | Passed with zero errors; 893 warnings remain visible | Passed with zero errors; 893 warnings remain visible | Passed with zero errors; 853 warnings remain visible | Passed with zero errors; 853 warnings remain visible | Passed with zero errors; 730 repo-level warnings against base `0638892`'s 817, and per file and rule no file gains a warning except `settingLocales.test.ts`, whose one moved there from the deleted `EnableSignData.test.tsx` | Passed with zero errors; 730 repo-level warnings, as on 2026-11-05; the only linted file that changed is a string in `fresh-chain-language.test.mjs` | `lint:repo` passed with zero errors; none of its 692 warnings is in a changed file. The workspace lint was not rerun; no workspace file changed | Passed with zero errors; none of the 692 repo-level warnings is in a changed file, and no changed file is linted | Not rerun locally; no linted file changed; branch CI runs `Lint` | Passed with zero errors; the 2,926 workspace and repository warnings, 642 of them repo-level, match base `10eb3979` per file and rule | Passed with zero errors; 2,926 workspace and repository warnings, 642 of them repo-level, as on the base; no linted file changed | Passed with zero errors; 2,926 workspace and repository warnings, as on the base, and per file and rule no file gains a warning | Passed with zero errors |
+| Workspace declaration/background builds | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Passed | Not rerun; no build input changed | Not rerun locally; remains a branch CI gate | Passed from a checkout with no build output, both through the root `corepack pnpm build` (16 packages in dependency order, `@qbit/wallet-background` last) and through CI's two commands; `test:e2e:prepare` passed | Passed | Passed | Passed |
+| Typecheck | Passed | Passed | Passed | Passed | Passed; the extension's 20 and `@qbit/wallet-background`'s one known `tsc` errors are unchanged from the base | Passed; a root `tsc` run over `apps/extension`, which CI does not run, has the same 20 errors as base `0638892`, and `@qbit/wallet-background`'s one known error is unchanged | Passed (`corepack pnpm typecheck`, as CI runs it); the root `tsc` run over `apps/extension` was not repeated | Not rerun; no TypeScript changed | Not rerun; no TypeScript changed | Not rerun locally; no TypeScript changed; branch CI runs it | Passed (`-r typecheck`); the direct `tsc` runs show the base's one `@qbit/wallet-background` error (`qbit-shared-reads.ts`, TS2412) and its 20 extension errors, and no other | Passed (`corepack pnpm -r --if-present run typecheck`, as CI runs it) | Passed (`corepack pnpm -r --if-present run typecheck`, as CI runs it) | Passed (`corepack pnpm -r typecheck`) |
+| Workspace unit tests and PQC golden vectors | Passed | Passed, including the full suite under the `tinypool` 2.1.2 override | Passed: 22 Vitest suites, 2,110 tests, on `vite@6.4.4` | Passed: 242 Vitest suites, 3,746 tests; 12 PQC golden and package-vector tests | Passed: 243 Vitest suites, 3,811 tests; 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 252 Vitest suites, 4,143 tests, plus 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 252 Vitest suites, 4,145 tests, plus 88 extension script tests; 12 PQC golden and 3 protocol-vector tests | Not rerun; no workspace code changed | Not rerun; no workspace code changed | Not rerun locally; remains a branch CI gate | Passed: 424 Vitest files with 9,291 tests, 131 extension script tests, and 12 PQC golden and 3 protocol-vector tests | Passed: 424 Vitest files, 9,291 tests, plus 131 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 424 Vitest files, 9,300 tests, 9 of them new navigation tests, plus 131 extension script tests; 12 PQC golden and 3 protocol-vector tests | Passed: 428 Vitest files, 9,389 tests, plus 131 extension script tests; 12 PQC golden and 3 protocol-vector tests |
+| Security policy unit/adversarial suite | 60 policy-tooling tests and the 13-scenario adversarial suite passed | 95 policy-tooling tests and the adversarial suite passed | 99 policy-tooling tests and the 13-scenario adversarial suite passed | 128 policy-tooling tests and the adversarial suite passed | 138 policy-tooling tests passed; the adversarial suite was not run separately | 163 policy-tooling tests and the adversarial suite passed | 163 policy-tooling tests and the adversarial suite passed | 223 policy-tooling tests passed, 221 before the change; the adversarial suite was not run separately | 238 policy-tooling tests passed, as before the change; the adversarial suite was not run separately | Not rerun locally; remains a branch CI gate | Passed, 279 of 279 tests, with the evidence regenerated at the audited commit | 279 policy-tooling tests passed; the adversarial suite was not run separately | 279 policy-tooling tests passed; the adversarial suite was not run separately | 279 policy-tooling tests passed; the adversarial suite passed |
+| Live dependency policy | Passed; 0 unaccepted critical/high findings | Passed; 1 accepted (`braces`) and 0 unaccepted critical/high records after the PostCSS exceptions were removed | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force | Passed; 0 critical/high records and no exception in force; the base `de81656` fails on the unaccepted critical `GHSA-8vv3-6qpc-gpw6` | Passed; 1 accepted (`picomatch`) and 0 unaccepted critical/high records; the base `374f694e` fails on the unaccepted high and on the metadata count, and without the exception the change fails only on the unaccepted high | Passed; 0 critical/high records and no exception in force; the base `15a5b643` fails on the stale `picomatch` exception | Failed locally only on the unknown-license checks of `bigi@1.4.2`, `buffer-compare@1.1.1` and `spawndamnit@3.0.1`, which read an installed `node_modules` the evidence host did not have; 0 critical/high records and no exception in force; the base `82ee8644` fails on the unaccepted critical `GHSA-ghv9-86vm-4v8m`. Branch CI, which installs first, is the passing run | Failed only on the unaccepted high `ws` `GHSA-37g9-w4hg-h9qr` and `react-router` `GHSA-x8j4-g9rr-8j87` records, which their own changes under #267 remove; no `tar` record, and the license baseline and evidence bind | Failed only on the unaccepted high `react-router` record `GHSA-x8j4-g9rr-8j87`, which its own change under #267 removes; 0 critical records and no exception in force; the base `e06bab1c` fails on that and on the `ws` advisory | Passed; 0 critical/high records and no exception in force; the base `72485454` fails on the unaccepted high `GHSA-x8j4-g9rr-8j87` | Passed; 0 critical/high records and no exception in force; the base `fd07f907` fails on the critical `vite` record and the four highs |
+| Extension build/package | Not rerun locally; remains a branch CI gate | Passed locally and in branch CI | Passed locally; neither updated package appears in `apps/extension/dist/chrome` | Passed locally; `follow-redirects` does not appear in `apps/extension/dist/chrome` | Passed locally | Passed locally; `antd`'s code (`anticon`, `getPrefixCls`, `rc-notification`) no longer appears in `apps/extension/dist/chrome`, neither base nor branch bundles `moment` or `dayjs`, and the `moment` matches are unchanged wordlist and message text | Passed locally; of the 71 MV3 ZIP entries only `background.js` differs from the base, and only in the four `bitcoinjs-lib` modules 6.1.8 changes (see below) | Store-channel build passed locally at `374f694e`; neither `apps/extension/dist/chrome` nor the packaged ZIP contains `picomatch` code, and the change touches no build input | Not rerun; no build input changed | Not rerun locally; branch CI builds the package (see below) | Passed (see below) | Passed locally; the development build (`build:chrome:mv3:dev`) compiled with no error | Passed locally; of the 68 MV3 ZIP entries only `ui.js` and `ui.js.LICENSE.txt` differ from the base (see below); the development build (`build:chrome:mv3:dev`) compiled with no error | Passed locally |
+| Deterministic extension packaging | Not rerun locally; remains a branch CI gate | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`); canonical run in branch CI | Passed locally on the pinned Node 22.22.3 and pnpm 8.6.0 | Not rerun as `build:repro:extension`; the base and branch `package:test` ZIPs are byte-identical in a non-canonical local drill on Node 24.22.1; canonical run in branch CI | Passed on the pinned Node 22.22.3 and pnpm 11.28.9; module ids differ from the base, module code does not (see below) | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`) on Node 24.22.2 and pnpm 11.28.9; canonical run in branch CI | Not rerun as `build:repro:extension`; the base build reproduces the ZIP SHA-256 CI printed for `de81656`; canonical run in branch CI | Not rerun; no build input changed | Not rerun; no build input changed | Not rerun locally; branch CI runs `build:repro:extension` | Passed on the pinned Node 22.22.3 without a toolchain override and on Node 24.23.0: both builds gave SHA-256 `ce6f76529f97dba4b5b10cb717a8211070a4cb0501ea06460d751aa12947e04f`, 1,689,807 bytes, the base's ZIP byte for byte | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`) on Node 24.23.0 and pnpm 11.28.9; the store ZIP is byte-identical to the base's (see below); canonical run in branch CI | Passed locally as a non-canonical drill (`--allow-toolchain-mismatch`) on Node 24.23.0 and pnpm 11.28.9, two builds byte-identical; canonical run in branch CI | Passed locally on Node 22.22.3 and pnpm 11.28.9; two builds byte-identical, and byte-identical to the build before the overrides (see below); canonical run in branch CI |
+| PQC suite | Golden fixture verified locally; build, WASM hash, MV3 smoke, import smoke, and reproducible rebuild remain branch CI gates | Golden fixture verified locally; `Verify @qbit/pqc` passed in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | Golden fixture verified locally; remaining PQC gates run in branch CI | PQC golden and package-vector tests and the extension import smoke passed locally; remaining PQC gates run in branch CI | PQC golden and package-vector tests and the SDK package pin check passed locally; remaining PQC gates run in branch CI | Not rerun; no PQC input changed | Not rerun; no PQC input changed | Not rerun locally; remains a branch CI gate | Golden vectors ran with the workspace tests; the rest remains a branch CI gate | PQC golden and protocol-vector tests passed locally; remaining PQC gates run in branch CI | PQC golden and protocol-vector tests passed locally; remaining PQC gates run in branch CI | PQC golden and protocol-vector tests passed locally; remaining PQC gates run in branch CI |
+| Playwright | Not rerun locally; remains a branch CI gate | `Playwright G3 scenarios` passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not run locally; branch CI runs it on the signed head, against a byte-identical bundle | Not rerun locally; remains a branch CI gate | Not rerun locally after the change was rebuilt on #270 and #268; before that, all 68 G3 scenarios passed locally on the regtest harness with no retries, on the e2e build of `74bad92d`, Node 24.23.0 and the pinned Chromium 1228, and after the navigation fix the 27 lock, unlock-history, biometric-unlock, send-draft, send-plan and reset-wallet scenarios passed again with no retries on the e2e build of `af2bb705`, whose `ui.js` is byte-identical to the final store build's; branch CI runs them on a signed head | Not rerun locally; remains a branch CI gate |
+| Regtest integration smoke | Not rerun locally; remains a branch CI gate | Not rerun locally; runs in the `conformance-smoke` job, which passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not run locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
+| qbit Core conformance | Not rerun locally; remains a branch CI gate | `conformance-smoke` passed in branch CI | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not run locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate | Not rerun locally; remains a branch CI gate |
 
 The local evidence host ran the repository pins, Node 22.22.3 with pnpm 8.6.0
 through Corepack; gates not rerun locally remain enforced by the PR's branch
@@ -854,6 +1023,107 @@ and release tooling, and no tracked source imports `cross-spawn`. Between
 `index.js` and `LICENSE` are byte-identical. The branch CI runs build and
 reproduce the extension on the pinned toolchain. The regenerated dependency
 inventory identifies `f5dbf35d` as its audited commit.
+
+The 2026-12-04 removal of `lerna` ran locally with pnpm 11.28.9. The frozen
+install, CI's package builds and the reproducible packaging also ran on the
+pinned Node 22.22.3 in a fresh checkout, and gave the same store ZIP as on
+Node 24.23.0, where every other gate ran, so only the Node 24 runs of lint,
+typecheck and tests are non-canonical. A fresh checkout with no `lib/` output
+built from the root `corepack pnpm build`: pnpm built the 16 packages that
+have a `build` script, skipped the extension, which has none, and started
+each build only after the builds of its workspace dependencies had finished
+(38 such edges), with `@qbit/wallet-background` last, as CI builds it.
+Removing the 334 packages changes the version that pnpm's hoisted linker
+places in the root `node_modules` for 29 tooling packages, and without the
+root declarations below also for `buffer` and possibly `react-is`, which are
+bundled. The extension's webpack `ProvidePlugin` turns each use of the global
+`Buffer` into `require('buffer')`, resolved from the module's nearest
+`node_modules`. In the 1.0.13 bundle, 80 modules reach the root `buffer` 5.7.1
+that way or by
+requiring it as Node's built-in: `bitcoinjs-lib`, `bip174`, `bip39`,
+`safe-buffer`, `@metamask/browser-passworder` and other third-party packages,
+and the built `@qbit/keyring-service`, `@qbit/tx-helpers` and
+`@qbit/wallet-background`, none of which declares `buffer`.
+`@qbit/wallet-core` imports its own 6.0.3. `react-redux` and `rc-util` share
+the root `react-is` 18.3.1, and `hoist-non-react-statics` has its own 16.13.1.
+Without `lerna`'s tree, which held a second `buffer` 5.7.1 dependent (`nx`) and
+a third `react-is` 18.3.1 dependent (`pretty-format` 30), the linker, which
+fills a root slot by the number of dependents unless the repository root
+declares the package, put `buffer` 6.0.3 at the root: the bundled
+`background.js` lost its 5.7.1 copy and `ui.js` switched to 6.0.3. `react-is`
+became a two-against-two tie: one relock here kept 18.3.1 at the root, while
+the feasibility trial's put 16.13.1 there and nested 18.3.1 under
+`react-redux` and `rc-util`, which gave `ui.js` another copy. The repository
+root therefore declares
+`buffer` 5.7.1 and `react-is` 18.3.1: the root manifest is the only one whose
+dependencies the linker always places in the root `node_modules`, so those
+copies no longer depend on how many other packages need them. With the
+declarations, every one of the 1,131 source files of the production webpack
+build has the same resolved path, chunks, module id and content as at the
+base, no directory holding a bundled module changed version, and the 29 root
+moves are build, test and release tooling that no tracked source imports.
+The store ZIP is byte-identical to the base's, so `background.js`, `ui.js`
+and every other entry of its manifest are unchanged. The dependency
+inventory regenerated then identified `e94be446` as its audited commit.
+
+The 2026-12-05 `ws` override and Jest 27 removal ran locally on Node 24.23.0
+with pnpm 11.28.9, outside the pinned Node 22.22.3, so its results are a
+non-canonical local drill and branch CI runs the pinned toolchain.
+`build:repro:extension` built the store ZIP twice, byte-identical, with SHA-256
+`ce6f76529f97dba4b5b10cb717a8211070a4cb0501ea06460d751aa12947e04f` and
+1,689,807 bytes: the 1.0.13 store ZIP, which branch CI's build of the base gave
+too. No tracked source imports `ws`, and neither `ws` nor Jest is in the ZIP.
+The lockfile's only other movement is the optional `type-fest` peer of
+`@pmmmwh/react-refresh-webpack-plugin`, which only the development build loads:
+0.21.3 left with Jest 27, and the peer now binds to 0.20.2, already in the
+lockfile. `type-fest` ships only type declarations, which the plugin names in
+JSDoc comments, and the development build compiled. `@types/jest` was not in
+any tsconfig's `types` list, and `corepack pnpm -r typecheck` passes without
+it. The polyfills that only `react-app-polyfill` brought in (`core-js@3.46.0`,
+`regenerator-runtime@0.13.11`, `whatwg-fetch@3.6.20`, `promise@8.3.0` and
+`raf@3.4.1`) left the lockfile; no source imports them, and the ZIP did not
+change. The dependency inventory regenerated then identified `419147d9` as its
+audited commit.
+
+The 2026-12-05 move to `react-router-dom` 7.18.7 ran locally on Node 24.23.0
+with pnpm 11.28.9, outside the pinned Node 22.22.3, so its results are a
+non-canonical local drill and branch CI runs the pinned toolchain. The base and
+the change were installed and built the same way. The base store ZIP has
+SHA-256 `ce6f76529f97dba4b5b10cb717a8211070a4cb0501ea06460d751aa12947e04f`
+(1,689,807 bytes), as CI's Node 22 build of 1.0.13's tree does, and the
+change's has `dd5663c8dc0030438fa57f242334f1c7110256139b72eac3538b0cfd7e35ed21`
+(1,701,984 bytes), as it had on 1.0.13's lockfile, before it was rebuilt on
+#270 and #268. Of the 68 entries, 66 are byte-identical, `background.js`,
+`content-script.js`, `pageProvider.js` and `phishing-warning.js` among them:
+the router is UI-only. `ui.js` is 32,975 bytes larger. react-router 7.18.7's
+`exports` map points every condition at its development build, which differs
+from its production build only in a constant that enables eight developer
+warnings, so those warnings ship; neither `resolve.conditionNames` nor
+`NODE_ENV` can select the production build. `ui.js` also keeps one `import()`
+of a route module, from framework-mode prefetching, which runs only under the
+framework context that `HydratedRouter` provides and the wallet never renders;
+the pages' CSP (`script-src 'self' 'wasm-unsafe-eval'`) would confine it to
+files packaged in the extension. `ui.js.LICENSE.txt` names react-router v7.18.7
+instead of React Router v6.3.0. Neither `cookie` nor `set-cookie-parser`, which
+only v7's server-side cookie helpers use, is in the bundle. Two behaviours of
+6.3.0 that 7.18.7 changes are kept in the wallet's code: route updates stay
+urgent (`useTransitions={false}` in `MainRoute.tsx`), and a route asked for
+through the navigation context before the router's first effects have run still
+does nothing (`NavigationProvider.tsx`), so a page restored on Home while
+locked reaches the unlock screen with no route state and offers Touch ID by
+itself. One difference remains: in a window where an unlock put Home in the
+unlock screen's place, 6.3.0 numbered every later history entry NaN, so Back on
+Security, and on a screen opened from Security or Advanced settings, put
+Settings in place instead of stepping back; it now steps back, showing the same
+screens. After an unlock that steps back to the send form or to a send plan's
+screen, the numbering, and Back, are unchanged. The regenerated dependency
+inventory identifies `a7136a13` as its audited commit.
+
+The 2026-12-23 overrides ran locally on the pinned Node 22.22.3 with pnpm
+11.28.9. The store ZIP built from #275's tree has SHA-256
+`dd97958f0021d3f7d53f287ee06cfadbec8c25dc6900284236633ee4ab6bce0f` with the
+previous lockfile and with this one. The regenerated dependency inventory
+identifies `e5ff8353` as its audited commit.
 
 ## Limitations and ongoing ownership
 

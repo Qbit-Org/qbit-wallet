@@ -57,17 +57,17 @@ test('the wallet home tab uses the background-free Qbit Wallet glyph', () => {
 test('shared extension content includes the standard top inset', () => {
   const largePreset = contentSource.slice(contentSource.indexOf('large:'), contentSource.indexOf('middle:'));
 
-  assert.match(largePreset, /padding: spacing\.medium/);
+  assert.match(largePreset, /padding: `16px \$\{spacing\.gutter\}px`/);
   assert.doesNotMatch(largePreset, /paddingTop:\s*0/);
 });
 
-test('settings navigation rows use one even vertical gap', () => {
-  assert.match(settingsSource, /<Column fullX style=\{\{ gap: spacing\.extraSmall \}\}>/);
-  assert.match(
-    settingsSource,
-    /renderGroup\(\[\s*settings_connectedSites,\s*settings_switchNetwork,\s*settings_addressBook,\s*settings_security,\s*settings_appearance,\s*settings_advanced,\s*settings_lockwallet,\s*settings_aboutus\s*\]\)/
-  );
-  assert.doesNotMatch(settingsSource, /<Divider|function Divider/);
+test('settings groups retain every navigation row in its original order', () => {
+  const groups = [...settingsSource.matchAll(/renderGroup\(\[([^\]]+)\]\)/g)];
+  assert.deepEqual(groups.map(([, rows]) => rows.split(',').map((row) => row.trim())), [
+    ['settings_connectedSites', 'settings_switchNetwork', 'settings_addressBook'],
+    ['settings_security', 'settings_appearance', 'settings_advanced'],
+    ['settings_lockwallet', 'settings_aboutus']
+  ]);
 });
 
 test('Address Type is an entry of Advanced Settings, not a row of the Settings tab', () => {

@@ -57,7 +57,7 @@ export const ContactsModal: React.FC<ContactsModalProps> = ({ onClose, onSelect,
 
   return (
     <BottomModal onClose={onClose}>
-      <div style={{ backgroundColor: colors.surface, margin: -20, padding: 20, borderRadius: 0 }}>
+      <div style={{ backgroundColor: colors.surface, margin: -20, padding: 20, borderRadius: 12 }}>
         <Column gap="lg" style={{ height: '70vh' }}>
           <Row itemsCenter style={{ position: 'relative', width: '100%' }}>
             <Text text={t('address_book')} size="md" />
@@ -83,7 +83,7 @@ export const ContactsModal: React.FC<ContactsModalProps> = ({ onClose, onSelect,
             style={{
               backgroundColor: colors.surface,
               border: `1px solid ${colors.border}`,
-              borderRadius: 0,
+              borderRadius: 12,
               padding: 0,
               display: 'flex',
               alignItems: 'center',
@@ -145,7 +145,7 @@ export const ContactsModal: React.FC<ContactsModalProps> = ({ onClose, onSelect,
                   mt="md"
                   style={{
                     backgroundColor: colors.surface,
-                    borderRadius: 0,
+                    borderRadius: 12,
                     padding: '12px 16px',
                     cursor: 'pointer'
                   }}

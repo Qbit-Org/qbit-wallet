@@ -8,6 +8,18 @@
   "account_creation_already_in_progress": {
     "message": "Un compte est déjà en cours de création pour ce portefeuille. Attendez la fin avant d'en créer un autre."
   },
+  "add_account_receive_first": {
+    "message": "Pour ajouter un autre compte, recevez d’abord des fonds sur « $1 ». D’ici là, une restauration à partir de votre phrase de récupération pourrait ne pas trouver un nouveau compte."
+  },
+  "add_account_activity_check_failed": {
+    "message": "Impossible de vérifier si une restauration à partir de votre phrase de récupération trouverait un autre compte ; aucun compte n’a donc été ajouté. Vérifiez votre connexion et réessayez."
+  },
+  "add_account_funds_moved": {
+    "message": "Aucune des $1 prochaines adresses de ce portefeuille n’a été utilisée ; aucun compte n’a donc été ajouté. Pour un nouveau compte, utilisez le nouveau portefeuille qui reçoit les fonds de celui-ci."
+  },
+  "add_account_limit_reached": {
+    "message": "Ce portefeuille a atteint $1 comptes, le maximum qu’une restauration à partir de votre phrase de récupération peut trouver. Pour avoir plus de comptes, ajoutez un autre portefeuille."
+  },
   "add_address": {
     "message": "Ajouter une adresse"
   },
@@ -161,12 +173,6 @@
   "qbit_restore_accounts_restored": {
     "message": "Adresses restaurées"
   },
-  "qbit_restore_concurrent_instance_warning": {
-    "message": "Une activité a été détectée au-delà des adresses restaurées de ce portefeuille. Une autre copie de cette phrase de récupération est peut-être en cours d'utilisation. Ne signez pas avec ce portefeuille tant que vous n'êtes pas certain qu'aucune autre copie n'est active. Préférez transférer les fonds vers une nouvelle phrase de récupération."
-  },
-  "qbit_restore_counters_minimum_warning": {
-    "message": "Les compteurs de signatures ont été reconstruits à partir de l'historique de la chaîne et constituent des minimums. Les signatures de messages et les transactions jamais diffusées sont invisibles pour cette analyse.\n\nSi cette phrase a déjà été utilisée dans un autre portefeuille, transférez les fonds vers un nouveau portefeuille au lieu de réutiliser d'anciennes adresses."
-  },
   "qbit_restore_floors_incomplete_warning": {
     "message": "La reconstruction des compteurs de signatures ne s'est pas terminée. La signature reste verrouillée jusqu'à ce qu'elle réussisse. La réception n'est pas affectée. Réessayez maintenant, ou déverrouillez le portefeuille plus tard pour réessayer automatiquement."
   },
@@ -175,6 +181,27 @@
   },
   "qbit_restore_report_title": {
     "message": "Portefeuille restauré"
+  },
+  "qbit_restore_about_title": {
+    "message": "À propos des portefeuilles restaurés"
+  },
+  "qbit_restore_about_body": {
+    "message": "Ce portefeuille a été restauré à partir d'une phrase de récupération. Le portefeuille compte les signatures de chaque adresse et, après une restauration, ce décompte est reconstruit à partir de la blockchain. Il peut manquer des signatures qui n'ont jamais atteint la chaîne, comme les messages signés. Pour un usage normal, cela ne change rien."
+  },
+  "qbit_restore_about_move_hint": {
+    "message": "Si cette phrase a été utilisée dans un autre portefeuille et que vous souhaitez repartir de zéro, vous pouvez transférer vos fonds vers un nouveau portefeuille doté d'une nouvelle phrase de récupération."
+  },
+  "qbit_restore_concurrent_use_notice": {
+    "message": "Une activité a été détectée au-delà des adresses restaurées : une autre copie de cette phrase est peut-être utilisée. Si vous ne la reconnaissez pas, transférez vos fonds vers un nouveau portefeuille."
+  },
+  "qbit_restore_move_funds_after_scan": {
+    "message": "Disponible une fois l'analyse des signatures terminée, car le portefeuille ne peut pas signer avant."
+  },
+  "qbit_restore_about_later": {
+    "message": "Vous pourrez le faire plus tard depuis le menu de ce portefeuille dans le sélecteur de compte de l'écran d'accueil."
+  },
+  "qbit_restore_continue_to_wallet": {
+    "message": "Continuer vers le portefeuille"
   },
   "qbit_restore_retry_floor_scan": {
     "message": "Réessayer la reconstruction des compteurs"
@@ -225,28 +252,28 @@
     "message": "Montant (facultatif)"
   },
   "qbit_receive_budget_available": {
-    "message": "$1 opérations de signature sont affichées comme restantes. Recevoir ne les consomme pas ; une dépense peut en consommer une ou plusieurs."
+    "message": "Il reste environ $1 signatures pour cette adresse. Chaque paiement envoyé depuis cette adresse en utilise une ou plusieurs."
   },
   "qbit_receive_budget_critical": {
-    "message": "Critique"
+    "message": "Signatures presque épuisées"
   },
   "qbit_receive_budget_exhausted": {
     "message": "Il ne reste aucun budget de signature. Ce portefeuille ne peut plus autoriser de dépense depuis cette adresse ; elle ne doit donc pas servir à recevoir."
   },
   "qbit_receive_budget_exhausted_badge": {
-    "message": "Épuisé"
-  },
-  "qbit_receive_budget_normal": {
-    "message": "Normal"
+    "message": "Signatures épuisées"
   },
   "qbit_receive_budget_warning": {
-    "message": "Avertissement"
+    "message": "Peu de signatures restantes"
   },
   "qbit_receive_concurrent": {
     "message": "Une autre copie de cette graine peut être active. Ses signatures échappent au compteur local de ce portefeuille : ne vous fiez pas au budget affiché. La réception reste possible, mais la garde doit migrer vers une nouvelle graine."
   },
-  "qbit_receive_copy_uri": {
-    "message": "Copier l’URI qbit:"
+  "qbit_receive_address_copied": {
+    "message": "Adresse copiée"
+  },
+  "qbit_receive_copy": {
+    "message": "Copier"
   },
   "qbit_receive_current": {
     "message": "Adresse de réception actuelle"
@@ -266,20 +293,14 @@
   "qbit_receive_loading": {
     "message": "Préparation d’une adresse de réception sûre…"
   },
-  "qbit_receive_local_counter": {
-    "message": "Compteur local"
-  },
-  "qbit_receive_local_counter_help": {
-    "message": "Compteur faisant autorité localement, réservé durablement avant signature. Une autre copie de la graine peut signer hors de ce compteur."
-  },
   "qbit_receive_new_address": {
-    "message": "Nouvelle adresse"
+    "message": "Générer une nouvelle adresse"
   },
   "qbit_receive_no_safe": {
     "message": "Aucune adresse de réception sûre n’est disponible. Les adresses épuisées sont exclues et l’intervalle de restauration peut être plein. Utilisez une adresse déjà émise, inutilisée et non épuisée, ou rétablissez le réseau puis réessayez."
   },
   "qbit_receive_no_safe_new_address": {
-    "message": "L’adresse de ce compte ne peut pas servir à recevoir des fonds. Appuyez sur Nouvelle adresse pour obtenir une nouvelle adresse et passer à son compte."
+    "message": "L’adresse de ce compte ne peut pas servir à recevoir des fonds. Sélectionnez un autre compte dans le sélecteur de comptes."
   },
   "qbit_receive_previous": {
     "message": "Adresses précédentes"
@@ -287,14 +308,26 @@
   "qbit_receive_restored_floor": {
     "message": "Minimum restauré"
   },
+  "qbit_receive_restored_count": {
+    "message": "Décompte des signatures reconstruit à partir de l'historique de la chaîne après la restauration : $1"
+  },
   "qbit_receive_retry": {
     "message": "Réessayer"
   },
   "qbit_receive_reuse_warning": {
-    "message": "Une activité a déjà été observée sur cette adresse. Les adresses de réception qbit sont prévues pour un seul encaissement ; la repartager peut relier des paiements et accroître le risque de garde."
+    "message": "Cette adresse a déjà été utilisée. Il est recommandé d’utiliser une nouvelle adresse pour chaque paiement afin d’éviter que vos paiements soient reliés entre eux."
+  },
+  "qbit_receive_show_previous": {
+    "message": "Afficher les adresses précédentes"
+  },
+  "qbit_receive_hide_previous": {
+    "message": "Masquer les adresses précédentes"
+  },
+  "qbit_receive_signing_details": {
+    "message": "Détails de signature"
   },
   "qbit_receive_unused": {
-    "message": "Inutilisée"
+    "message": "Adresse inutilisée"
   },
   "qbit_receive_used": {
     "message": "Utilisée"
@@ -345,7 +378,7 @@
     "message": "Confirmer"
   },
   "confirm_password": {
-    "message": "Confirmer le Mot de passe"
+    "message": "Confirmer le mot de passe"
   },
   "confirmations_count": {
     "message": "Confirmations"
@@ -588,7 +621,7 @@
     "message": "J'ai déjà un portefeuille"
   },
   "i_saved_my_secret_recovery_phrase": {
-    "message": "J'ai sauvegardé Ma Phrase Secrète de Récupération"
+    "message": "J’ai sauvegardé ma phrase de récupération en lieu sûr"
   },
   "i_understand_continue": {
     "message": "Je comprends, continuer"
@@ -1176,7 +1209,7 @@
     "message": "Ce réseau n'est pas disponible"
   },
   "this_phrase_is_the_only_way_to_recover_your_wallet": {
-    "message": "Cette phrase est le SEUL moyen de récupérer votre portefeuille. Ne la partagez avec personne ! "
+    "message": "Cette phrase est le seul moyen de récupérer votre portefeuille. Notez-la et conservez-la en lieu sûr. Ne la partagez avec personne."
   },
   "to": {
     "message": "À"
@@ -1563,10 +1596,10 @@
     "message": "This transaction contains an unknown risk. Please review it carefully before proceeding."
   },
   "enter_requested_recovery_phrase_words": {
-    "message": "Saisissez les mots demandés de votre phrase de récupération sauvegardée."
+    "message": "Confirmez les mots demandés de votre phrase de récupération sauvegardée."
   },
-  "qbit_recovery_status_seed_only": {
-    "message": "État de récupération : restauré uniquement par la graine"
+  "qbit_recovery_status_migrating": {
+    "message": "État de récupération : transfert des fonds vers le nouveau portefeuille"
   },
   "qbit_counter_confidence_chain_floor_only": {
     "message": "Fiabilité du compteur : seuil de chaîne uniquement"
@@ -1577,32 +1610,8 @@
   "qbit_known_onchain_usage_none": {
     "message": "Utilisation connue sur la chaîne : aucune"
   },
-  "qbit_recovery_warning_title": {
-    "message": "Le portefeuille Qbit récupéré nécessite votre attention"
-  },
-  "qbit_recovery_warning_body": {
-    "message": "L’historique de la chaîne ne fournit qu’une borne inférieure de l’utilisation des signatures PQC. Les signatures de messages, hors chaîne ou jamais diffusées sont invisibles ; le budget restant exact est donc inconnu."
-  },
-  "qbit_recovery_warning_recommendation": {
-    "message": "Il est fortement recommandé de déplacer les fonds vers un nouveau portefeuille et de ne plus utiliser l’ancienne phrase de récupération pour une sécurité maximale."
-  },
-  "qbit_recovery_or_divider": {
-    "message": "OU"
-  },
-  "qbit_recovery_continue_confirmation": {
-    "message": "Je comprends que le compteur exact est inconnu et que chaque demande de signature nécessitera une nouvelle confirmation explicite."
-  },
-  "qbit_recovery_continue_using": {
-    "message": "Continuer avec le portefeuille récupéré"
-  },
   "qbit_recovery_move_funds": {
-    "message": "Déplacer les fonds vers un nouveau portefeuille Qbit"
-  },
-  "qbit_recovery_warning_collapsed_title": {
-    "message": "Avertissement : ceci est un portefeuille récupéré"
-  },
-  "qbit_recovery_dismiss_warning": {
-    "message": "Masquer définitivement cet avertissement"
+    "message": "Transférer les fonds vers un nouveau portefeuille"
   },
   "qbit_recovery_signing_warning_title": {
     "message": "Avertissement de signature au seuil restauré"
@@ -1611,7 +1620,7 @@
     "message": "L’utilisation affichée est une borne inférieure dérivée de la chaîne, et non un compteur exact ni un budget de signatures restant."
   },
   "qbit_recovery_signing_confirmation": {
-    "message": "J’ai examiné cette demande précise et j’accepte le risque lié au compteur restauré."
+    "message": "J’ai examiné cette demande précise."
   },
   "qbit_recovery_counter_approximate_tip": {
     "message": "Ce compteur de signatures est approximatif, car ce portefeuille a été restauré à partir d’une phrase de récupération."
@@ -1629,7 +1638,7 @@
     "message": "Nouvelle destination : $1"
   },
   "qbit_recovery_destination_label": {
-    "message": "Nouvelle destination :"
+    "message": "Adresse du nouveau portefeuille :"
   },
   "qbit_recovery_progress": {
     "message": "Mouvements confirmés : $1 sur $2"
@@ -1665,7 +1674,7 @@
     "message": "Confirmer le transfert du portefeuille"
   },
   "qbit_recovery_review_intro": {
-    "message": "Les comptes et les fonds de votre portefeuille seront déplacés vers de nouvelles adresses. Consultez ci-dessous le résumé des transferts et les nouvelles adresses du portefeuille."
+    "message": "Les comptes et les fonds de votre portefeuille seront déplacés vers le nouveau portefeuille. Consultez ci-dessous le résumé des transferts et les adresses du nouveau portefeuille."
   },
   "qbit_recovery_amount_label": {
     "message": "Montant :"
@@ -1677,10 +1686,10 @@
     "message": "Déplacer les fonds récupérés vers le nouveau portefeuille"
   },
   "qbit_recovery_migration_consequence": {
-    "message": "Cette action signe et diffuse les soldes dépensables vers la nouvelle destination. Les poussières qui ne peuvent pas financer un mouvement standard restent dans la source conservée. Un échec ou une interruption conserve les deux portefeuilles et le dossier de récupération."
+    "message": "Cette action signe et diffuse les soldes dépensables vers le nouveau portefeuille. Les poussières qui ne peuvent pas financer un mouvement standard restent dans la source conservée. Un échec ou une interruption conserve les deux portefeuilles et le dossier de récupération."
   },
   "qbit_recovery_migration_confirmation": {
-    "message": "J’ai vérifié les nouvelles adresses de destination, les montants et les frais (obligatoire)"
+    "message": "J’ai vérifié les adresses du nouveau portefeuille, les montants et les frais (obligatoire)"
   },
   "qbit_recovery_pending_title": {
     "message": "Mouvement en attente de confirmation"
@@ -1733,6 +1742,9 @@
   "qbit_recovery_error_body": {
     "message": "La migration n’a pas pu continuer en toute sécurité. Les deux portefeuilles et le dossier de récupération chiffré restent disponibles ; vérifiez le réseau et réessayez."
   },
+  "qbit_recovery_floors_pending": {
+    "message": "Ce portefeuille ne peut pas signer tant que l'analyse de ses signatures n'est pas terminée : ses fonds ne peuvent donc pas encore être déplacés. L'analyse est relancée au déverrouillage du portefeuille. Rien n'a été modifié."
+  },
   "qbit_recovery_review_interrupted": {
     "message": "L’examen a été interrompu avant que tous les mouvements soient signés. Examinez les mouvements restants et signez à nouveau."
   },
@@ -1753,6 +1765,9 @@
   },
   "qbit_recovery_archived_signing_blocked": {
     "message": "Ce portefeuille récupéré est archivé et en lecture seule."
+  },
+  "qbit_recovery_unknown_status_signing_blocked": {
+    "message": "Le dossier de récupération de ce portefeuille n'est pas connu de cette version de Qbit Wallet : il ne peut donc pas signer. Mettez Qbit Wallet à jour et réessayez."
   },
   "qbit_recovery_migration_signing_only": {
     "message": "Pendant la migration, le portefeuille récupéré ne peut signer que les mouvements de fonds qu’il a fait vérifier."
@@ -1881,7 +1896,7 @@
     "message": "Le déverrouillage par Touch ID a été désactivé. Vous pouvez le réactiver dans les Réglages."
   },
   "touch_id_onboarding_desc": {
-    "message": "Vous pouvez déverrouiller votre portefeuille avec Touch ID au lieu de votre mot de passe. Vous pourrez aussi l'activer plus tard dans les Réglages."
+    "message": "Vous pouvez déverrouiller votre portefeuille avec Touch ID au lieu de votre mot de passe."
   },
   "send_all_leaves_outputs_behind": {
     "message": "MAX envoie vos $1 plus grandes sorties, le maximum qu'une transaction peut contenir. $2 $3 répartis sur $4 sorties plus petites restent sur ce compte."
@@ -2642,11 +2657,11 @@
   "wallet_menu_backup_seed_phrase": {
     "message": "Sauvegarder/Afficher la Phrase de Récupération"
   },
+  "wallet_menu_move_funds": {
+    "message": "Transférer les Fonds vers un Nouveau Portefeuille"
+  },
   "wallet_tag_read_only": {
     "message": "Lecture seule"
-  },
-  "wallet_tag_recovered": {
-    "message": "Récupéré"
   },
   "wallet_tag_archived": {
     "message": "Archivé"
@@ -2677,5 +2692,275 @@
   },
   "wallet_color_indigo": {
     "message": "Indigo"
+  },
+  "wallet_activity": {
+    "message": "Activité"
+  },
+  "nav_home": {
+    "message": "Portefeuille"
+  },
+  "nav_buy": {
+    "message": "Acheter"
+  },
+  "buy_title": {
+    "message": "Acheter du QBT"
+  },
+  "buy_swap": {
+    "message": "Échanger"
+  },
+  "buy_bridge": {
+    "message": "Pont"
+  },
+  "buy_swap_title": {
+    "message": "Échangez contre du wQBT"
+  },
+  "buy_swap_info": {
+    "message": "Payez avec une autre monnaie et recevez du wQBT sur Ethereum. Utilisez le pont pour le transférer sur Qbit."
+  },
+  "buy_bridge_title": {
+    "message": "Transférez entre réseaux"
+  },
+  "buy_bridge_info": {
+    "message": "Passez du wQBT sur Ethereum au QBT sur Qbit ou inversement. Des frais de pont et de réseau peuvent s’appliquer."
+  },
+  "buy_pay": {
+    "message": "Vous payez"
+  },
+  "buy_send": {
+    "message": "Vous envoyez"
+  },
+  "buy_receive": {
+    "message": "Vous recevez"
+  },
+  "buy_asset": {
+    "message": "Monnaie et réseau de paiement"
+  },
+  "buy_direction": {
+    "message": "Inverser le sens du transfert"
+  },
+  "buy_invalid": {
+    "message": "Saisissez un montant positif avec au plus $1 décimales. Utilisez un point et aucun séparateur de milliers."
+  },
+  "buy_limit": {
+    "message": "Le maximum est de 210 000 000 QBT."
+  },
+  "buy_continue": {
+    "message": "Continuer sur qbit.org"
+  },
+  "buy_open_error": {
+    "message": "Impossible d’ouvrir qbit.org. Réessayez."
+  },
+  "buy_mainnet": {
+    "message": "qbit.org utilise des fonds réels du réseau principal, même si ce portefeuille est sur un réseau de test."
+  },
+  "buy_market_price": {
+    "message": "1 wQBT hors frais"
+  },
+  "buy_estimate": {
+    "message": "Montant estimé"
+  },
+  "buy_min_receive": {
+    "message": "Minimum reçu"
+  },
+  "buy_quoting": {
+    "message": "Calcul en cours…"
+  },
+  "buy_quote_minimum": {
+    "message": "Montant minimum : $1 $2"
+  },
+  "buy_quote_too_small": {
+    "message": "Montant trop faible pour une estimation."
+  },
+  "buy_quote_too_large": {
+    "message": "Montant trop élevé. Essayez un montant inférieur."
+  },
+  "buy_quote_paused": {
+    "message": "Les transferts dans ce sens sont suspendus."
+  },
+  "buy_quote_busy": {
+    "message": "Service occupé. Réessayez dans un instant."
+  },
+  "buy_quote_unavailable": {
+    "message": "Estimation indisponible. Consultez qbit.org."
+  },
+  "buy_impact_high": {
+    "message": "Impact élevé sur le prix. Vérifiez le taux sur qbit.org."
+  },
+  "buy_impact_unknown": {
+    "message": "Impact sur le prix inconnu. Vérifiez le taux sur qbit.org."
+  },
+  "buy_price_on_site": {
+    "message": "Prix sur qbit.org"
+  },
+  "nav_mine": {
+    "message": "Miner"
+  },
+  "nav_discover": {
+    "message": "Explorer"
+  },
+  "secure_your_wallet": {
+    "message": "Sécurisez votre portefeuille"
+  },
+  "create_password_subtitle": {
+    "message": "Saisissez un mot de passe pour déverrouiller votre portefeuille"
+  },
+  "confirm_your_password": {
+    "message": "Confirmez votre mot de passe"
+  },
+  "confirm_passwords_match": {
+    "message": "Vérifiez que les mots de passe correspondent"
+  },
+  "welcome_tagline": {
+    "message": "Une monnaie résistante aux attaques quantiques, sécurisée par les mineurs de Bitcoin."
+  },
+  "welcome_create_wallet": {
+    "message": "Créer un nouveau portefeuille"
+  },
+  "welcome_restore_wallet": {
+    "message": "Restaurer un portefeuille existant"
+  },
+  "exit_wallet_setup_title": {
+    "message": "Quitter la configuration ?"
+  },
+  "exit_wallet_setup_description": {
+    "message": "Votre progression et la phrase de récupération générée seront abandonnées. Vous devrez recommencer."
+  },
+  "continue_wallet_setup": {
+    "message": "Continuer la configuration"
+  },
+  "exit_wallet_setup": {
+    "message": "Quitter la configuration"
+  },
+  "setup_interrupted": {
+    "message": "La configuration a été interrompue avant l’enregistrement de votre portefeuille. Définissez à nouveau votre mot de passe pour recommencer. Cela arrive après 10 minutes, si la page est rechargée ou perd sa connexion à l’extension, ou si la configuration commence dans une autre fenêtre."
+  },
+  "setup_interrupted_phrase": {
+    "message": "Si vous avez noté la phrase de récupération affichée dans cette fenêtre, jetez-la. Vous en recevrez une nouvelle."
+  },
+  "confirm_wallet_details": {
+    "message": "Confirmez votre portefeuille"
+  },
+  "setup_seed_12_words": {
+    "message": "12 mots"
+  },
+  "setup_seed_24_words": {
+    "message": "24 mots"
+  },
+  "setup_add_passphrase": {
+    "message": "Ajouter"
+  },
+  "setup_passphrase_placeholder": {
+    "message": "Phrase secrète (facultatif)"
+  },
+  "setup_passphrase_unlock_difference": {
+    "message": "Ce n’est pas le mot de passe qui déverrouille votre portefeuille."
+  },
+  "setup_confirm_passphrase": {
+    "message": "Confirmer la phrase secrète"
+  },
+  "setup_passphrase_strength": {
+    "message": "Robustesse de la phrase secrète"
+  },
+  "setup_passphrases_must_match": {
+    "message": "Les phrases secrètes doivent correspondre."
+  },
+  "setup_passphrase_optional": {
+    "message": "Phrase secrète (facultatif)"
+  },
+  "setup_passphrase_explanation": {
+    "message": "Un secret supplémentaire pour votre portefeuille. Si vous en ajoutez un, vous aurez besoin de ce secret et de votre phrase de récupération pour retrouver votre portefeuille."
+  },
+  "setup_create_wallet": {
+    "message": "Créer le portefeuille"
+  },
+  "seed_phrase": {
+    "message": "Phrase de récupération"
+  },
+  "regenerate_seed_title": {
+    "message": "Générer une nouvelle phrase ?"
+  },
+  "regenerate_seed_description": {
+    "message": "Changer le nombre de mots génère une nouvelle phrase, même si vous revenez au choix précédent."
+  },
+  "keep_current_phrase": {
+    "message": "Conserver la phrase actuelle"
+  },
+  "generate_new_phrase": {
+    "message": "Générer une nouvelle phrase"
+  },
+  "scroll_to_bottom_to_confirm": {
+    "message": "Faites défiler en bas pour confirmer"
+  },
+  "welcome_back": {
+    "message": "Bon retour"
+  },
+  "unlock_instruction": {
+    "message": "Déverrouillez votre portefeuille Qbit"
+  },
+  "unlock_wallet": {
+    "message": "Déverrouiller le portefeuille"
+  },
+  "show_password": {
+    "message": "Afficher le mot de passe"
+  },
+  "hide_password": {
+    "message": "Masquer le mot de passe"
+  },
+  "wallet_menu": {
+    "message": "Menu du portefeuille"
+  },
+  "sidebar": {
+    "message": "Barre latérale"
+  },
+  "lock": {
+    "message": "Verrouiller"
+  },
+  "address_copy_failed": {
+    "message": "Impossible de copier l’adresse"
+  },
+  "balance_unavailable_reason": {
+    "message": "Les fonds peuvent être indisponibles en attendant la confirmation des transactions ou la maturité des récompenses de minage."
+  },
+  "total_balance": {
+    "message": "Solde total"
+  },
+  "total": {
+    "message": "Total"
+  },
+  "recent_activity": {
+    "message": "Activité récente"
+  },
+  "view_all": {
+    "message": "Tout voir"
+  },
+  "received": {
+    "message": "Reçu"
+  },
+  "sent": {
+    "message": "Envoyé"
+  },
+  "confirmed": {
+    "message": "Confirmée"
+  },
+  "history_expired": {
+    "message": "Activité expirée. Actualisation…"
+  },
+  "history_stale": {
+    "message": "Activité enregistrée. Échec de l’actualisation."
+  },
+  "balance_details": {
+    "message": "Détails du solde"
+  },
+  "provider_origin": {
+    "message": "Origine"
+  },
+  "provider_account": {
+    "message": "Compte"
+  },
+  "provider_chain": {
+    "message": "Chaîne"
+  },
+  "no_active_account": {
+    "message": "Aucun compte actif"
   }
 }

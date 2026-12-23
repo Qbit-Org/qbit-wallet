@@ -85,7 +85,6 @@ vi.mock('../src/services', async () => {
       openP2mrPsbtSigningBatch: vi.fn(),
       releaseP2mrPsbtSigningBatches: vi.fn(),
       signP2mrPsbtWithCounter: vi.fn(),
-      confirmQbitRestoredFloorSigning: vi.fn(),
       releaseQbitRestoredFloorSigningChallenges: vi.fn(),
       getQbitRecoveryState: vi.fn(async () => undefined),
       submitPassword: vi.fn(),
@@ -1835,16 +1834,11 @@ async function confirmBlocks(blocks: number): Promise<void> {
 }
 
 describe('work under way for an account when a removal of its wallet stores its record', () => {
-  /** A review whose plan's first signature waits on the page's confirmed restored-floor challenge. */
-  async function confirmedReview() {
-    world.keyring.restoredFloor = true
+  /** A reviewed plan, not started yet. */
+  async function reviewed() {
     world.fund(150, 100_000)
     await world.open()
-    const review = await world.review({ target: { kind: 'amount', amount: AMOUNT } })
-    await world.wallet.confirmQbitRestoredFloorSigning(
-      review.signatureBudget.restoredFloorRisk!.challengeId
-    )
-    return review
+    return world.review({ target: { kind: 'amount', amount: AMOUNT } })
   }
 
   /** The removal stores its record once a start has stored and set going its plan, before its first signature. */
@@ -1857,8 +1851,8 @@ describe('work under way for an account when a removal of its wallet stores its 
     })
   }
 
-  it('lets a start awaiting its first signature go on: it is answered as started, its payment is not sent while the record stands, and once the removal is refused it pays', async () => {
-    const review = await confirmedReview()
+  it('lets a start before its first signature go on: it is answered as started, its payment is not sent while the record stands, and once the removal is refused it pays', async () => {
+    const review = await reviewed()
     const removal = removalOnHold()
     beginBeforeTheFirstSignature(removal)
     const started = await world.wallet.startQbitSendPlan(review.draftId)
@@ -1876,12 +1870,15 @@ describe('work under way for an account when a removal of its wallet stores its 
     world.assertRecipientGuarantees(AMOUNT)
   })
 
-  it('lets a start awaiting its first signature go on until the removal ends it: answered as started, then ended with the wallet, nothing of its payment sent', async () => {
-    const review = await confirmedReview()
+  it('lets a start before its first signature go on until the removal ends it: answered as started, then ended with the wallet, nothing of its payment sent', async () => {
+    const review = await reviewed()
     const removal = removalOnHold()
     beginBeforeTheFirstSignature(removal)
     const started = await world.wallet.startQbitSendPlan(review.draftId)
     expect(started).toMatchObject({ ok: true })
+    // The start answers before its plan's first advance, which stores the
+    // removal's record before the first signature.
+    await world.settle()
 
     expect(await removal.settle('removed')).toBe('removed')
     await expectEnded(started.ok ? started.plan.id : '')

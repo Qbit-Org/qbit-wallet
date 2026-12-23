@@ -21,12 +21,20 @@ function Where() {
   return <span data-testid="path">{useLocation().pathname}</span>;
 }
 
+// The router's navigate, for the steps a test takes itself.
+let routerNavigate: ReturnType<typeof useNavigate>;
+function Navigator() {
+  routerNavigate = useNavigate();
+  return null;
+}
+
 function renderAt(route: string) {
   // No router state yet, as in a window that loads this route first.
   window.history.replaceState(null, '', `#${route}`);
   return render(
     <HashRouter>
       <Where />
+      <Navigator />
       <Routes>
         <Route path="/settings" element={<span>settings</span>} />
         <Route path="/settings/security" element={<Parent opens="/settings/lock-time" />} />
@@ -92,5 +100,36 @@ describe('useBackToSettingsParent', () => {
     // Back on the entry it came from: nothing was rebuilt or pushed.
     await waitFor(() => expect(path()).toBe(parent));
     expect(historyIndex()).toBe(0);
+  });
+
+  // A lock's redirect (Layout) adds an entry the router did not write, with
+  // no state, and the unlock puts a screen in its place. The router numbers
+  // the entries after it from there, so Back is still one step back. 1.0.13's
+  // router (react-router 6) numbered them NaN, which this helper took for
+  // nothing behind: it rebuilt Settings and the parent, which showed the
+  // parent as well, but added an entry.
+  it('goes one step back in history after a lock earlier in the window', async () => {
+    renderAt('/settings');
+    await act(async () => {
+      window.location.assign(`${window.location.href.split('#')[0]}#/account/unlock`);
+    });
+    await waitFor(() => expect(path()).toBe('/account/unlock'));
+    await act(async () => {
+      routerNavigate('/settings', { replace: true });
+    });
+    await act(async () => {
+      routerNavigate('/settings/security');
+    });
+    fireEvent.click(screen.getByText('open'));
+    await waitFor(() => expect(path()).toBe('/settings/lock-time'));
+    expect(historyIndex()).toBe(2);
+    const entries = window.history.length;
+
+    fireEvent.click(screen.getByText('back'));
+
+    await waitFor(() => expect(path()).toBe('/settings/security'));
+    expect(window.history.length).toBe(entries);
+    await historyBack();
+    await waitFor(() => expect(path()).toBe('/settings'));
   });
 });

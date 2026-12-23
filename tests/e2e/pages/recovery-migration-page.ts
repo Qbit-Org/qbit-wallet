@@ -35,7 +35,7 @@ export class RecoveryMigrationPage extends ExtensionPageObject {
 
     await this.checkboxInput('mnemonic-saved-checkbox').check()
     await this.clickTestId('mnemonic-continue-button')
-    for (const index of CONFIRMATION_INDEXES) {
+    for (const index of [...CONFIRMATION_INDEXES, words.length - 3]) {
       const word = words[index]
       if (!word) throw new Error(`fresh migration mnemonic is missing word ${index + 1}`)
       await this.byTestId(`mnemonic-confirm-word-${index}`).fill(word)
@@ -80,7 +80,8 @@ export class RecoveryMigrationPage extends ExtensionPageObject {
   async confirmAndSign(): Promise<void> {
     const signButton = this.byTestId('qbit-recovery-sign-button')
     await expect(signButton).toHaveCSS('cursor', 'not-allowed')
-    await signButton.click()
+    await expect(signButton).toBeDisabled()
+    await signButton.click({ force: true })
     await expect(this.reviewDestinationLine()).toBeVisible()
     await this.checkboxInput('qbit-recovery-review-confirmation').check()
     await expect(signButton).toHaveCSS('cursor', 'pointer')
@@ -92,7 +93,7 @@ export class RecoveryMigrationPage extends ExtensionPageObject {
 
   /**
    * Structure-preserving reviews list one mapping line per plan; version-1
-   * consolidated plans keep the single fresh-destination line.
+   * consolidated plans keep the single new-destination line.
    */
   private reviewDestinationLine(): Locator {
     return this.byTestId('qbit-recovery-account-mapping')
@@ -125,6 +126,6 @@ export class RecoveryMigrationPage extends ExtensionPageObject {
   }
 
   private mnemonicWord(index: number): Locator {
-    return this.byTestId(`mnemonic-word-${index}`).locator('span').last()
+    return this.byTestId(`mnemonic-word-${index}`)
   }
 }

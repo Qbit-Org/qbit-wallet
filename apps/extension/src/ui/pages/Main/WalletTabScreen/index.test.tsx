@@ -90,13 +90,15 @@ vi.mock('@/ui/components/VersionNotice', async () => {
   };
 });
 vi.mock('@/ui/web/tabs', () => ({ getCurrentTab: vi.fn(async () => undefined) }));
-vi.mock('../../MainRoute', () => ({ useNavigate: () => vi.fn() }));
+const navigateMock = vi.hoisted(() => vi.fn());
+vi.mock('../../MainRoute', () => ({ useNavigate: () => navigateMock }));
 vi.mock('../../Settings/SwitchChainModal', () => ({ SwitchChainModal: () => null }));
-vi.mock('./SidePanelExpand', () => ({ SidePanelExpand: () => null }));
+vi.mock('@/ui/web', () => ({ getUiType: () => ({ isSidePanel: false }) }));
 vi.mock('./components/BalanceCard', async () => {
   const React = await import('react');
   return { BalanceCard: () => React.createElement('div', { 'data-testid': 'balance-card' }) };
 });
+vi.mock('./components/RecentActivity', () => ({ RecentActivity: () => null }));
 vi.mock('./components/HomeTips', () => ({ HomeTips: () => null }));
 vi.mock('./components/QbitSendPlanResumeCard', async () => {
   const React = await import('react');
@@ -117,50 +119,26 @@ vi.mock('./components/QbitRecoveryWarning', async () => {
   return {
     QbitRecoveryWarning: ({
       state,
-      accepted,
-      onAcceptedChange,
-      onAcknowledge,
-      onDismiss
+      onMoveFunds
     }: {
-      state: {
-        status: string;
-        acknowledgement: string;
-        knownOnChainSignatures: number;
-        warningDismissed?: boolean;
-      };
-      accepted: boolean;
-      onAcceptedChange(accepted: boolean): void;
-      onAcknowledge(): void;
-      onDismiss(): void;
+      state: { status: string; knownOnChainSignatures: number };
+      onMoveFunds(): void;
     }) => {
-      // Internal UI state standing in for the real component's collapsed /
-      // expanded banner; the parent must reset it per keyring via a remount.
+      // Internal UI state standing in for the real card's: the parent must
+      // reset it per keyring through a remount.
       const [expanded, setExpanded] = React.useState(false);
       return React.createElement(
         'div',
         null,
-        React.createElement('input', {
-          type: 'checkbox',
-          checked: accepted,
-          onChange: (event: { target: { checked: boolean } }) => onAcceptedChange(event.target.checked),
-          'data-testid': 'continued-use'
-        }),
         React.createElement('span', { 'data-testid': 'known-signatures' }, state.knownOnChainSignatures),
         React.createElement('span', { 'data-testid': 'recovery-status' }, state.status),
-        React.createElement('span', { 'data-testid': 'recovery-acknowledgement' }, state.acknowledgement),
-        React.createElement(
-          'span',
-          { 'data-testid': 'recovery-dismissed' },
-          state.warningDismissed === true ? 'dismissed' : 'visible'
-        ),
         React.createElement('span', { 'data-testid': 'banner-expanded' }, expanded ? 'expanded' : 'collapsed'),
         React.createElement(
           'button',
           { onClick: () => setExpanded((value: boolean) => !value), 'data-testid': 'toggle-banner' },
           'toggle'
         ),
-        React.createElement('button', { onClick: onAcknowledge, 'data-testid': 'acknowledge' }, 'acknowledge'),
-        React.createElement('button', { onClick: onDismiss, 'data-testid': 'dismiss' }, 'dismiss')
+        React.createElement('button', { onClick: onMoveFunds, 'data-testid': 'move-funds' }, 'move funds')
       );
     }
   };
@@ -215,12 +193,10 @@ function recoveredKeyring(recovery = seedOnlyRecovery, overrides: Record<string,
   } as any;
 }
 
-describe('WalletTabScreen recovery acceptance', () => {
+describe('WalletTabScreen recovery cards', () => {
   let walletMock: {
     getCurrentConnectedSite: ReturnType<typeof vi.fn>;
     getQbitRecoveryState: ReturnType<typeof vi.fn>;
-    acknowledgeQbitRecoveryRisk: ReturnType<typeof vi.fn>;
-    dismissQbitRecoveryWarning: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -228,9 +204,7 @@ describe('WalletTabScreen recovery acceptance', () => {
     localStorage.setItem('version_detail', JSON.stringify({ version: '1.0.0' }));
     walletMock = {
       getCurrentConnectedSite: vi.fn(),
-      getQbitRecoveryState: vi.fn(async () => seedOnlyRecovery),
-      acknowledgeQbitRecoveryRisk: vi.fn(),
-      dismissQbitRecoveryWarning: vi.fn()
+      getQbitRecoveryState: vi.fn(async () => seedOnlyRecovery)
     };
     vi.mocked(useChain).mockReturnValue({} as any);
     vi.mocked(useCurrentAccount).mockReturnValue({ address: 'qbrt1qrecovered' } as any);
@@ -252,7 +226,10 @@ describe('WalletTabScreen recovery acceptance', () => {
     localStorage.clear();
   });
 
-  it('puts the send plan card after the recovery banner and before the balance and actions (#188)', async () => {
+  it('puts the send plan card after the recovery card and before the balance and actions (#188)', async () => {
+    const migrating = { ...seedOnlyRecovery, status: 'migrating', acknowledgement: 'accepted' };
+    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring(migrating));
+    walletMock.getQbitRecoveryState.mockResolvedValue(migrating);
     render(<WalletTabScreen />);
     await screen.findByTestId('recovery-status');
 
@@ -264,23 +241,35 @@ describe('WalletTabScreen recovery acceptance', () => {
     });
   });
 
-  it('keeps explicit acceptance across display refreshes and resets it for a lifecycle change', async () => {
-    const { rerender } = render(<WalletTabScreen />);
-    const checkbox = await screen.findByTestId('continued-use');
+  it.each([
+    ['an acknowledgement still required', { acknowledgement: 'required' }],
+    ['an accepted acknowledgement', { acknowledgement: 'accepted' }],
+    ['an accepted and dismissed warning', { acknowledgement: 'accepted', warningDismissed: true }]
+  ])('shows no recovery card for a seed-only restored wallet with %s', async (_name, recorded) => {
+    const restored = { ...seedOnlyRecovery, ...recorded };
+    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring(restored));
+    walletMock.getQbitRecoveryState.mockResolvedValue(restored);
+    render(<WalletTabScreen />);
 
-    fireEvent.click(checkbox);
-    expect((screen.getByTestId('continued-use') as HTMLInputElement).checked).toBe(true);
+    await waitFor(() => expect(walletMock.getQbitRecoveryState).toHaveBeenCalledWith(2, 'anchor-pubkey-2'));
+    await screen.findByTestId('wallet-actions');
+    expect(screen.queryByTestId('recovery-status')).toBeNull();
+    expect(screen.getByTestId('wallet-actions').getAttribute('data-hide-receive')).toBe('false');
+    // Nor a tag beside its name.
+    expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(0);
+  });
 
-    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring({ ...seedOnlyRecovery, knownOnChainSignatures: 5 }));
-    rerender(<WalletTabScreen />);
+  it('opens the migration screen from a recovery card with the anchor identity', async () => {
+    const migrating = { ...seedOnlyRecovery, status: 'migrating', acknowledgement: 'accepted' };
+    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring(migrating));
+    walletMock.getQbitRecoveryState.mockResolvedValue(migrating);
+    render(<WalletTabScreen />);
 
-    await waitFor(() => expect(screen.getByTestId('known-signatures').textContent).toBe('5'));
-    expect((screen.getByTestId('continued-use') as HTMLInputElement).checked).toBe(true);
-
-    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring({ ...seedOnlyRecovery, status: 'migrating' }));
-    rerender(<WalletTabScreen />);
-
-    await waitFor(() => expect((screen.getByTestId('continued-use') as HTMLInputElement).checked).toBe(false));
+    fireEvent.click(await screen.findByTestId('move-funds'));
+    expect(navigateMock).toHaveBeenCalledWith('QbitRecoveryMigrationScreen', {
+      sourceKeyringIndex: 2,
+      sourceAnchorPubkey: 'anchor-pubkey-2'
+    });
   });
 
   it('keeps wallet actions after archival but hides the receive option', async () => {
@@ -300,70 +289,16 @@ describe('WalletTabScreen recovery acceptance', () => {
     await waitFor(() => expect(screen.getByTestId('wallet-actions').getAttribute('data-hide-receive')).toBe('true'));
   });
 
-  it('shows the acknowledged state after navigating away and remounting with a stale keyring snapshot', async () => {
-    const acknowledged = { ...seedOnlyRecovery, acknowledgement: 'accepted' };
-    walletMock.acknowledgeQbitRecoveryRisk.mockResolvedValue(acknowledged);
-
-    const { unmount } = render(<WalletTabScreen />);
-    fireEvent.click(await screen.findByTestId('acknowledge'));
-    // The acknowledgement must carry the anchor identity so the background can
-    // re-resolve the wallet if keyring compaction moved it to another index.
-    expect(walletMock.acknowledgeQbitRecoveryRisk).toHaveBeenCalledWith(2, 'anchor-pubkey-2');
-    await waitFor(() => expect(screen.getByTestId('recovery-acknowledgement').textContent).toBe('accepted'));
-
-    unmount();
-
-    // The background now reports the acknowledged state, while the redux
-    // keyring snapshot still carries the pre-acknowledgement data.
-    walletMock.getQbitRecoveryState.mockResolvedValue(acknowledged);
-    render(<WalletTabScreen />);
-
-    await waitFor(() => expect(screen.getByTestId('recovery-acknowledgement').textContent).toBe('accepted'));
-  });
-
-  it('persists a permanent dismissal with the anchor identity and shows the dismissed state', async () => {
-    const acknowledged = { ...seedOnlyRecovery, acknowledgement: 'accepted' };
-    walletMock.getQbitRecoveryState.mockResolvedValue(acknowledged);
-    walletMock.dismissQbitRecoveryWarning.mockResolvedValue({ ...acknowledged, warningDismissed: true });
-
-    render(<WalletTabScreen />);
-    await waitFor(() => expect(screen.getByTestId('recovery-acknowledgement').textContent).toBe('accepted'));
-
-    fireEvent.click(screen.getByTestId('dismiss'));
-    expect(walletMock.dismissQbitRecoveryWarning).toHaveBeenCalledWith(2, 'anchor-pubkey-2');
-    await waitFor(() => expect(screen.getByTestId('recovery-dismissed').textContent).toBe('dismissed'));
-  });
-
-  it('drops a dismissal response that resolves after a keyring switch', async () => {
-    let resolveDismiss: (state: unknown) => void = () => undefined;
-    walletMock.dismissQbitRecoveryWarning.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveDismiss = resolve;
-        })
-    );
-
-    const { rerender } = render(<WalletTabScreen />);
-    fireEvent.click(await screen.findByTestId('dismiss'));
-
-    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring(seedOnlyRecovery, { key: 'keyring-3', index: 3 }));
-    rerender(<WalletTabScreen />);
-    await waitFor(() => expect(screen.getByTestId('recovery-dismissed').textContent).toBe('visible'));
-
-    await act(async () => {
-      resolveDismiss({ ...seedOnlyRecovery, acknowledgement: 'accepted', warningDismissed: true });
-    });
-
-    expect(screen.getByTestId('recovery-dismissed').textContent).toBe('visible');
-  });
-
-  it('collapses the banner again when switching to another recovered wallet', async () => {
+  it('collapses the card again when switching to another migrating wallet', async () => {
+    const migrating = { ...seedOnlyRecovery, status: 'migrating', acknowledgement: 'accepted' };
+    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring(migrating));
+    walletMock.getQbitRecoveryState.mockResolvedValue(migrating);
     const { rerender } = render(<WalletTabScreen />);
 
     fireEvent.click(await screen.findByTestId('toggle-banner'));
     expect(screen.getByTestId('banner-expanded').textContent).toBe('expanded');
 
-    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring(seedOnlyRecovery, { key: 'keyring-3', index: 3 }));
+    vi.mocked(useCurrentKeyring).mockReturnValue(recoveredKeyring(migrating, { key: 'keyring-3', index: 3 }));
     rerender(<WalletTabScreen />);
 
     await waitFor(() => expect(screen.getByTestId('banner-expanded').textContent).toBe('collapsed'));
@@ -383,7 +318,8 @@ describe('WalletTabScreen recovery acceptance', () => {
 
   it('refreshes recovery state when the background broadcasts an account change', async () => {
     render(<WalletTabScreen />);
-    await waitFor(() => expect(screen.getByTestId('recovery-acknowledgement').textContent).toBe('required'));
+    await waitFor(() => expect(walletMock.getQbitRecoveryState).toHaveBeenCalledTimes(1));
+    expect(screen.queryByTestId('recovery-status')).toBeNull();
 
     walletMock.getQbitRecoveryState.mockResolvedValue({ ...seedOnlyRecovery, status: 'migrating' });
     await act(async () => {
@@ -403,71 +339,50 @@ describe('WalletTabScreen recovery acceptance', () => {
       resolveFirst = resolve;
     });
     walletMock.getQbitRecoveryState.mockImplementation((index: number) =>
-      index === 2 ? firstRequest : Promise.resolve({ ...seedOnlyRecovery, knownOnChainSignatures: 9 })
+      index === 2
+        ? firstRequest
+        : Promise.resolve({ ...seedOnlyRecovery, status: 'migrating', knownOnChainSignatures: 9 })
     );
 
     const { rerender } = render(<WalletTabScreen />);
 
     vi.mocked(useCurrentKeyring).mockReturnValue(
-      recoveredKeyring({ ...seedOnlyRecovery, knownOnChainSignatures: 7 }, { key: 'keyring-3', index: 3 })
+      recoveredKeyring(
+        { ...seedOnlyRecovery, status: 'migrating', knownOnChainSignatures: 7 },
+        { key: 'keyring-3', index: 3 }
+      )
     );
     rerender(<WalletTabScreen />);
     await waitFor(() => expect(screen.getByTestId('known-signatures').textContent).toBe('9'));
 
     await act(async () => {
-      resolveFirst({ ...seedOnlyRecovery, status: 'migrating', knownOnChainSignatures: 4 });
+      resolveFirst({ ...seedOnlyRecovery, status: 'migrated', knownOnChainSignatures: 4 });
     });
 
     expect(screen.getByTestId('known-signatures').textContent).toBe('9');
-    expect(screen.getByTestId('recovery-status').textContent).toBe('seed-only-restored');
-  });
-
-  it('drops an acknowledgement response that resolves after a keyring switch', async () => {
-    let resolveAck: (state: unknown) => void = () => undefined;
-    walletMock.acknowledgeQbitRecoveryRisk.mockImplementation(
-      () =>
-        new Promise((resolve) => {
-          resolveAck = resolve;
-        })
-    );
-
-    const { rerender } = render(<WalletTabScreen />);
-    fireEvent.click(await screen.findByTestId('acknowledge'));
-
-    vi.mocked(useCurrentKeyring).mockReturnValue(
-      recoveredKeyring({ ...seedOnlyRecovery, knownOnChainSignatures: 7 }, { key: 'keyring-3', index: 3 })
-    );
-    rerender(<WalletTabScreen />);
-    await waitFor(() => expect(screen.getByTestId('known-signatures').textContent).toBe('4'));
-
-    await act(async () => {
-      resolveAck({ ...seedOnlyRecovery, acknowledgement: 'accepted' });
-    });
-
-    expect(screen.getByTestId('recovery-acknowledgement').textContent).toBe('required');
+    expect(screen.getByTestId('recovery-status').textContent).toBe('migrating');
   });
 
   it('tags the account card from the fetched recovery state, not the stale snapshot', async () => {
     walletMock.getQbitRecoveryState.mockResolvedValue({ ...seedOnlyRecovery, status: 'migrated' });
     render(<WalletTabScreen />);
 
-    // The snapshot says recovered; the fetched state says archived.
+    // The snapshot says restored, which carries no tag; the fetched state says archived.
     await waitFor(() => expect(screen.getByTestId('account-select-tag-archived')).toBeTruthy());
-    expect(screen.queryByTestId('account-select-tag-recovered')).toBeNull();
+    expect(screen.queryAllByTestId(/^account-select-tag-/)).toHaveLength(1);
     expect(screen.getByTestId('account-select-wallet-name').textContent).toBe('Recovered wallet');
     expect(screen.getByTestId('account-select-wallet-tile').getAttribute('data-color')).toBe('orange');
   });
 
   it('never shows the recovery tag of the wallet switched from on the card of the wallet switched to', async () => {
     const clean = { ...seedOnlyRecovery, status: 'clean' };
-    walletMock.getQbitRecoveryState.mockImplementation(async (index: number) =>
-      index === 2 ? seedOnlyRecovery : clean
-    );
+    const archived = { ...seedOnlyRecovery, status: 'migrated' };
+    walletMock.getQbitRecoveryState.mockImplementation(async (index: number) => (index === 2 ? archived : clean));
     const { rerender } = render(<WalletTabScreen />);
-    await waitFor(() => expect(screen.getByTestId('account-select-tag-recovered')).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId('account-select-tag-archived')).toBeTruthy());
     cardCommits.length = 0;
 
-    // Switch to another Qbit HD wallet, which is clean and teal, where the recovered one is orange.
+    // Switch to another Qbit HD wallet, which is clean and teal, where the archived one is orange.
     vi.mocked(useCurrentKeyring).mockReturnValue(
       recoveredKeyring(clean, {
         key: 'keyring-3',
@@ -538,12 +453,44 @@ describe('WalletTabScreen header and account card', () => {
     localStorage.clear();
   });
 
-  it('has no wallet chip in the header', () => {
+  it('keeps wallet actions in a keyboard-accessible menu without a wallet chip in the header', () => {
     render(<WalletTabScreen />);
 
     expect(screen.queryByTestId('wallet-management-entry')).toBeNull();
     expect(screen.queryByText('switch_wallet')).toBeNull();
-    expect(screen.getByTestId('lock-wallet-button')).toBeTruthy();
+    expect(screen.queryByTestId('lock-wallet-button')).toBeNull();
+    const menu = screen.getByTestId('wallet-menu-button');
+    fireEvent.click(menu);
+    const items = screen.getAllByRole('menuitem');
+    expect(items.map((item) => item.dataset.testid)).toEqual(['wallet-menu-settings', 'lock-wallet-button']);
+    expect(document.activeElement).toBe(items[0]);
+    fireEvent.keyDown(items[0], { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(items[1]);
+    fireEvent.keyDown(items[1], { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(document.activeElement).toBe(menu);
+  });
+
+  it('keeps the menu open and focused when Chrome resizes the popup after a click', () => {
+    render(<WalletTabScreen />);
+    const trigger = screen.getByTestId('wallet-menu-button');
+    fireEvent.click(trigger);
+    const menu = screen.getByRole('menu');
+    const lock = screen.getByTestId('lock-wallet-button');
+    fireEvent.keyDown(screen.getByTestId('wallet-menu-settings'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(lock);
+
+    const layer = menu.parentElement;
+    if (!layer) throw new Error('Missing menu layer');
+    vi.spyOn(trigger, 'getBoundingClientRect').mockReturnValue(new DOMRect(304, 9, 32, 32));
+    vi.spyOn(layer, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 357, 600));
+    fireEvent(window, new Event('resize'));
+
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
+    expect(menu.style.right).toBe('21px');
+    expect(document.activeElement).toBe(lock);
+    fireEvent.keyDown(lock, { key: 'Escape' });
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('names the wallet and the account on the account card, with the wallet tile', () => {
@@ -601,8 +548,9 @@ describe('WalletTabScreen lock wallet button', () => {
   it('locks the wallet and navigates to the lock screen on click', async () => {
     render(<WalletTabScreen />);
 
+    fireEvent.click(screen.getByTestId('wallet-menu-button'));
     const button = screen.getByTestId('lock-wallet-button');
-    expect(button.querySelector('[data-icon="lock"]')).toBeTruthy();
+    expect(button.querySelector('svg')).toBeTruthy();
 
     fireEvent.click(button);
 
@@ -620,6 +568,7 @@ describe('WalletTabScreen lock wallet button', () => {
     try {
       render(<WalletTabScreen />);
 
+      fireEvent.click(screen.getByTestId('wallet-menu-button'));
       fireEvent.click(screen.getByTestId('lock-wallet-button'));
 
       expect(lockWallet).toHaveBeenCalledTimes(1);

@@ -13,7 +13,6 @@ test('G3 receive/fund/rotate: tracks funded addresses and preserves safety state
   const receive = new ReceivePage(setup.page)
   expect(await receive.currentAddress()).toBe(setup.address)
   await receive.expectNoSafetyWarnings()
-  await receive.setPaymentDetails('0.00125', 'G3 deterministic receive')
 
   const rotation = await receive.rotateAddress()
   expect(rotation.previous).toBe(setup.address)
@@ -80,6 +79,14 @@ test('G3 receive/fund/rotate: tracks funded addresses and preserves safety state
     expect(await selectedAddress()).toBe(address)
     await setup.page.goBack()
     await setup.home.waitUntilReady()
+    // The preview follows the same selected-account snapshot as Activity.
+    const recent = setup.page.getByTestId('recent-activity-row')
+    await expect(recent).toHaveCount(1, { timeout: 60_000 })
+    await expect(recent).toContainText('Confirmed')
+    await recent.press('Enter')
+    await expect(setup.page.getByTestId('history-detail-txid')).toHaveAttribute('data-txid', funding)
+    await setup.page.keyboard.press('Escape')
+    await expect(recent).toBeFocused()
     await setup.home.openHistory()
     await history.waitUntilReady()
     expect(await history.rowStatus(funding)).toBe('Confirmed')

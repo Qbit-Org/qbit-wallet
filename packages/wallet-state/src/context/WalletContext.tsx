@@ -32,6 +32,7 @@ import {
   QbitRestoreFloorScanSummary,
   QbitReceiveState,
   QbitRestoreReport,
+  QbitRestoredKeyringIdentity,
   QbitSendBroadcastClaim,
   QbitSendPlanPrepareParams,
   QbitSendPlanPrepareResult,
@@ -117,6 +118,12 @@ export interface WalletController {
    */
   boot(password: string): Promise<void>
   isBooted(): Promise<boolean>
+  /**
+   * What became of the first-run setup this page began with `boot`: it can
+   * go on ('active'), a wallet is saved ('saved'), or no wallet is and its
+   * password is gone ('gone').
+   */
+  getOnboardingState(): Promise<'active' | 'saved' | 'gone'>
 
   /** The pending approval with the id that settles it, or undefined. */
   getApproval(): Promise<PendingApproval | undefined>
@@ -271,11 +278,13 @@ export interface WalletController {
 
   getQbitRestoreFloorsPending(): Promise<boolean>
 
-  getQbitConcurrentInstanceHint(): Promise<boolean>
+  /**
+   * The persisted two-live-wallet hint: with a restored wallet's identity,
+   * that wallet's own; without, whether any Qbit wallet latched one.
+   */
+  getQbitConcurrentInstanceHint(restored?: QbitRestoredKeyringIdentity): Promise<boolean>
 
   getQbitRecoveryState(keyringIndex?: number, anchorPubkey?: string): Promise<QbitRecoveryState>
-  acknowledgeQbitRecoveryRisk(keyringIndex: number, anchorPubkey?: string): Promise<QbitRecoveryState>
-  dismissQbitRecoveryWarning(keyringIndex: number, anchorPubkey?: string): Promise<QbitRecoveryState>
   confirmQbitRestoredFloorSigning(challengeId: string): Promise<void>
   releaseQbitRestoredFloorSigningChallenges(challengeIds: string[]): Promise<void>
   createQbitRecoveryMigrationWallet(data: {
@@ -305,7 +314,6 @@ export interface WalletController {
 
   getQbitReceiveState(): Promise<QbitReceiveState>
   ensureQbitReceiveIntent(): Promise<QbitReceiveState>
-  createQbitReceiveIntent(): Promise<QbitReceiveState>
 
   removeKeyring(keyring: WalletKeyring, options?: QbitRemoveKeyringOptions): Promise<WalletKeyring>
   deriveNewAccountFromMnemonic(

@@ -66,7 +66,7 @@ async function walletSummary(extension: ExtensionSession, page: Page) {
 }
 
 /**
- * Two wallets on Regtest: "Wallet 1", created at onboarding, and "Wallet 2",
+ * Two wallets on Regtest: "Main Wallet", created at onboarding, and "Wallet 2",
  * restored from the public test phrase through Add or import wallet. The
  * restored one is current.
  */
@@ -77,7 +77,7 @@ async function setUpTwoWallets(extension: ExtensionSession) {
   const home = new WalletHomePage(page)
   await home.waitUntilReady()
   await home.switchToRegtest()
-  await home.expectCurrentAccount({ walletName: 'Wallet 1', accountName: 'Account 1' })
+  await home.expectCurrentAccount({ walletName: 'Main Wallet', accountName: 'Account 1' })
 
   await home.openAddWallet()
   await onboarding.restoreAdditionalWallet(FIXED_MNEMONIC)
@@ -90,7 +90,7 @@ async function setUpTwoWallets(extension: ExtensionSession) {
   if (!created || !restored || others.length > 0) {
     throw new Error('expected one created and one restored wallet')
   }
-  expect([created.alianName, restored.alianName]).toEqual(['Wallet 1', 'Wallet 2'])
+  expect([created.alianName, restored.alianName]).toEqual(['Main Wallet', 'Wallet 2'])
   await home.expectCurrentAccount({
     walletName: 'Wallet 2',
     accountName: 'Account 1',
@@ -110,28 +110,28 @@ async function cutOff(locator: Locator): Promise<number> {
   return locator.evaluate(element => element.scrollWidth - element.clientWidth)
 }
 
-/**
- * The card's three lines: the wallet name, with `tag` after it on its line
- * and inside it, then the account name, then the address. The tile is
- * centred against them.
- */
-async function expectCardLines(home: WalletHomePage, tag: WalletTag) {
-  await expect(home.cardTag(tag)).toBeVisible()
-  const walletBox = await box(home.cardWalletName)
-  const tagBox = await box(home.cardTag(tag))
+/* The visible account name and tags sit above the copyable address. */
+async function expectCardLines(home: WalletHomePage, tag?: WalletTag) {
+  if (tag) await expect(home.cardTag(tag)).toBeVisible()
+  await expect(home.cardWalletName).toBeHidden()
+  const walletName = await home.cardWalletName.textContent()
+  expect(walletName).toBeTruthy()
+  expect(await home.accountCard.getAttribute('aria-label')).toContain(walletName)
+  await expect(home.cardWalletTile.locator('svg')).toHaveCount(0)
   const accountBox = await box(home.cardAccountName)
   const addressBox = await box(home.cardAddress)
+  const cardBox = await box(home.accountCard)
   const centre = (bounds: { y: number; height: number }) => bounds.y + bounds.height / 2
-  expect(tagBox.x).toBeGreaterThanOrEqual(walletBox.x + walletBox.width)
-  expect(centre(tagBox)).toBeCloseTo(centre(walletBox), 0)
-  // The account name spans the line, so it shows where the line ends.
-  expect(walletBox.x).toBeCloseTo(accountBox.x, 0)
-  expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(accountBox.x + accountBox.width + 0.5)
-  expect(Math.max(walletBox.y + walletBox.height, tagBox.y + tagBox.height)).toBeLessThanOrEqual(
-    accountBox.y + 0.5
-  )
-  expect(accountBox.y + accountBox.height).toBeLessThanOrEqual(addressBox.y + 0.5)
-  expect(centre(await box(home.cardWalletTile))).toBeCloseTo(centre(await box(home.accountCard)), 0)
+  let firstLineBottom = accountBox.y + accountBox.height
+  if (tag) {
+    const tagBox = await box(home.cardTag(tag))
+    expect(tagBox.x).toBeGreaterThanOrEqual(accountBox.x + accountBox.width)
+    expect(centre(tagBox)).toBeCloseTo(centre(accountBox), 0)
+    expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width)
+    firstLineBottom = Math.max(firstLineBottom, tagBox.y + tagBox.height)
+  }
+  expect(firstLineBottom).toBeLessThanOrEqual(addressBox.y + 0.5)
+  expect(centre(await box(home.cardWalletTile))).toBeCloseTo(centre(cardBox), 0)
 }
 
 /** Opens a new wallet page, as reopening the popup does, and closes the old one. */
@@ -143,27 +143,76 @@ async function reopenWallet(extension: ExtensionSession, page: Page): Promise<Wa
   return home
 }
 
+test('Home dialogs cover the account switcher, copy control and wallet actions', async ({
+  extension,
+}) => {
+  const page = await extension.openWallet('/welcome')
+  await page.setViewportSize({ width: 357, height: 600 })
+  await new OnboardingPage(page).createNewWallet(E2E_PASSWORD)
+  const home = new WalletHomePage(page)
+  await home.waitUntilReady()
+  const fees = page.getByTestId('network-fees-button')
+  await expect(page.getByTestId('switch-network-bar')).toHaveCount(0)
+  await expect(page.locator('.wallet-home-header button').first()).toHaveAttribute(
+    'data-testid',
+    'network-fees-button'
+  )
+  await home.switchToRegtest()
+
+  await expect(home.networkIndicator).toHaveText('Regtest')
+  await expect(page.getByTestId('balance-label')).toHaveText('Total Balance')
+  await expect(page.getByTestId('tab-settings')).toHaveCount(0)
+  await expect(page.getByTestId('lock-wallet-button')).toHaveCount(0)
+  const menu = page.getByTestId('wallet-menu-button')
+  await menu.press('Enter')
+  await expect(page.getByRole('menuitem')).toHaveText(['Settings', 'Lock'])
+  await page.keyboard.press('Escape')
+  await expect(menu).toBeFocused()
+
+  for (const opener of [fees, page.getByTestId('balance-total-button')]) {
+    await opener.click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+    await expect(dialog).toHaveCSS('backdrop-filter', 'blur(4px)')
+    await expect(dialog).toHaveCSS('align-items', 'flex-end')
+    // Visibility alone cannot detect a control painted above the modal or its backdrop.
+    for (const control of [
+      home.accountCard,
+      home.cardAddress,
+      page.getByTestId('send-button'),
+      page.getByTestId('receive-button'),
+    ]) {
+      const { x, y, width, height } = await box(control)
+      const point = { x: x + width / 2, y: y + height / 2 }
+      expect(
+        await dialog.evaluate((el, p) => el.contains(document.elementFromPoint(p.x, p.y)), point)
+      ).toBe(true)
+    }
+    await page.keyboard.press('Escape')
+    await expect(dialog).toHaveCount(0)
+    await expect(opener).toBeFocused()
+  }
+})
+
 test('switch account: the card names the wallet, two taps switch wallets, Add account and search', async ({
   extension,
 }) => {
   const { page, home, created, restored } = await setUpTwoWallets(extension)
 
-  // The header has no wallet chip. The card names the wallet above the
-  // account, its tile carries the wallet's color, and the wallet's tags sit
-  // on the wallet name's line, after the name.
+  // The card keeps the wallet name accessible and shows its color beside
+  // the account. A restored wallet has no tag.
   await expect(page.getByTestId('wallet-management-entry')).toHaveCount(0)
   await home.expectCurrentAccount({ walletName: 'Wallet 2', accountName: 'Account 1' })
   await expect(home.cardWalletTile).toHaveAttribute(
     'data-color',
     walletColorForSlot(restored.index)
   )
-  await expect.poll(() => home.cardTags()).toEqual(['recovered'])
-  await expectCardLines(home, 'recovered')
+  await expect.poll(() => home.cardTags()).toEqual([])
+  await expectCardLines(home)
 
   // In the 357 px popup, a 20-character account name, the longest a name can
-  // be, shows whole on its own line. A 20-character wallet name is cut, and
-  // the tag keeps its width on the wallet name's line. Then the names and the
-  // width go back to what the rest of the test expects.
+  // be, fits above the address even with a long wallet name.
+  // Then the names and the width go back to what the rest of the test expects.
   const viewport = page.viewportSize()
   const restoredAddress = restored.accounts[0]!.address
   const longAccountName = 'Mortgage Overpayment'
@@ -175,9 +224,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   await renaming.close()
   await home.expectCurrentAccount({ walletName: longWalletName, accountName: longAccountName })
   expect(await cutOff(home.cardAccountName)).toBe(0)
-  expect(await cutOff(home.cardWalletName)).toBeGreaterThan(0)
-  expect(await cutOff(home.cardTag('recovered'))).toBe(0)
-  await expectCardLines(home, 'recovered')
+  await expectCardLines(home)
   const renamingBack = await home.openAccountSwitcher()
   await renamingBack.renameAccount(restoredAddress, 'Account 1')
   await renamingBack.renameWallet(restored.key, 'Wallet 2')
@@ -188,7 +235,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   // Every account, grouped under its wallet in wallet order, the current one marked.
   let sheet = await home.openAccountSwitcher()
   await expect.poll(() => sheet.walletKeys()).toEqual([created.key, restored.key])
-  await expect(sheet.walletName(created.key)).toHaveText('Wallet 1')
+  await expect(sheet.walletName(created.key)).toHaveText('Main Wallet')
   await expect(sheet.walletName(restored.key)).toHaveText('Wallet 2')
   await expect(sheet.walletTile(created.key)).toHaveAttribute(
     'data-color',
@@ -199,7 +246,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
     walletColorForSlot(restored.index)
   )
   await expect.poll(() => sheet.walletTags(created.key)).toEqual([])
-  await expect.poll(() => sheet.walletTags(restored.key)).toEqual(['recovered'])
+  await expect.poll(() => sheet.walletTags(restored.key)).toEqual([])
   await expect(sheet.currentAccountRow).toHaveCount(1)
   await expect(sheet.currentAccountRow).toHaveAttribute(
     'data-testid',
@@ -221,7 +268,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   // the open sheet; the dialog names that wallet.
   await sheet.addAccount(created.key)
   await sheet.expectNewAccountDialogOverSheet()
-  await expect(sheet.newAccountWalletName).toHaveText('Wallet 1')
+  await expect(sheet.newAccountWalletName).toHaveText('Main Wallet')
   await expect(sheet.newAccountWalletTile).toHaveAttribute(
     'data-color',
     walletColorForSlot(created.index)
@@ -230,7 +277,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   // Cancel, and Escape, go back to the open sheet with focus on the "+", and
   // create nothing.
   const beforeAdding = [
-    { name: 'Wallet 1', accounts: 1 },
+    { name: 'Main Wallet', accounts: 1 },
     { name: 'Wallet 2', accounts: 1 },
   ]
   await sheet.newAccountCancelButton.click()
@@ -256,13 +303,13 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   const savings = (await walletKeyring(extension, page, created.key)).accounts[1]
   expect(savings?.alianName).toBe('Savings')
   await home.expectCurrentAccount({
-    walletName: 'Wallet 1',
+    walletName: 'Main Wallet',
     accountName: 'Savings',
     address: savings!.address,
   })
   expect(await currentAddress(extension, page)).toBe(savings!.address)
   expect(await walletSummary(extension, page)).toEqual([
-    { name: 'Wallet 1', accounts: 2 },
+    { name: 'Main Wallet', accounts: 2 },
     { name: 'Wallet 2', accounts: 1 },
   ])
 
@@ -283,7 +330,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
     address: restoredSecond!.address,
   })
   expect(await walletSummary(extension, page)).toEqual([
-    { name: 'Wallet 1', accounts: 2 },
+    { name: 'Main Wallet', accounts: 2 },
     { name: 'Wallet 2', accounts: 2 },
   ])
 
@@ -297,7 +344,7 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   await page.getByTestId(`account-row-${savings!.address}`).click()
   await expect(page.getByTestId('switch-account-sheet')).toHaveCount(0)
   await home.expectCurrentAccount({
-    walletName: 'Wallet 1',
+    walletName: 'Main Wallet',
     accountName: 'Savings',
     address: savings!.address,
   })
@@ -312,12 +359,12 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   await expect(sheet.addAccountButton(created.key)).toBeFocused()
   await page.keyboard.press('Enter', { delay: 80 })
   await sheet.expectNewAccountDialogOverSheet()
-  await expect(sheet.newAccountWalletName).toHaveText('Wallet 1')
+  await expect(sheet.newAccountWalletName).toHaveText('Main Wallet')
   const nameField = sheet.newAccountNameInput
   await expect(nameField).toBeFocused()
   await expect(nameField).toHaveAttribute('placeholder', 'Account 3')
   expect(await walletSummary(extension, page)).toEqual([
-    { name: 'Wallet 1', accounts: 2 },
+    { name: 'Main Wallet', accounts: 2 },
     { name: 'Wallet 2', accounts: 2 },
   ])
   await nameField.fill('Travel')
@@ -328,12 +375,12 @@ test('switch account: the card names the wallet, two taps switch wallets, Add ac
   const travel = (await walletKeyring(extension, page, created.key)).accounts[2]
   expect(travel?.alianName).toBe('Travel')
   await home.expectCurrentAccount({
-    walletName: 'Wallet 1',
+    walletName: 'Main Wallet',
     accountName: 'Travel',
     address: travel!.address,
   })
   expect(await walletSummary(extension, page)).toEqual([
-    { name: 'Wallet 1', accounts: 3 },
+    { name: 'Main Wallet', accounts: 3 },
     { name: 'Wallet 2', accounts: 2 },
   ])
 
@@ -453,8 +500,8 @@ test('switch account: Remove Wallet, new wallets named "Wallet N" and the last w
     `account-row-${created.accounts[0]!.address}`
   )
   await sheet.close()
-  await home.expectCurrentAccount({ walletName: 'Wallet 1', accountName: 'Account 1' })
-  expect(await walletSummary(extension, page)).toEqual([{ name: 'Wallet 1', accounts: 1 }])
+  await home.expectCurrentAccount({ walletName: 'Main Wallet', accountName: 'Account 1' })
+  expect(await walletSummary(extension, page)).toEqual([{ name: 'Main Wallet', accounts: 1 }])
 
   // N is the number of wallets once the new one is added; the removed wallet
   // does not count, so its number is free again, although the new wallet
@@ -482,7 +529,7 @@ test('switch account: Remove Wallet, new wallets named "Wallet N" and the last w
   })
 
   // Removing a wallet that is not current leaves the current wallet and
-  // account as they were. With "Wallet 1" removed, two wallets once the next
+  // account as they were. With "Main Wallet" removed, two wallets once the next
   // is added: "Wallet 2" is taken, so the number goes up to the next free one.
   sheet = await home.openAccountSwitcher()
   await sheet.removeWallet(created.key)
@@ -556,6 +603,32 @@ test('switch account: a read-only wallet shows Read Only, offers no Add Account 
     address: readonly.accounts[0]!.address,
   })
   await expect.poll(() => home.cardTags()).toEqual(['read-only'])
+  // The tag sits after the account name on Home.
+  await expectCardLines(home, 'read-only')
+
+  // In the 357 px popup a long wallet name leaves the tag intact. In the
+  // switcher the tag follows the name and ends before the "..." button.
+  const viewport = page.viewportSize()
+  await page.setViewportSize({ width: 357, height: viewport?.height ?? 860 })
+  const renaming = await home.openAccountSwitcher()
+  await renaming.renameWallet(readonly.key, 'W'.repeat(20))
+  const headerTagBox = await box(renaming.walletTag(readonly.key, 'read-only'))
+  const headerNameBox = await box(renaming.walletName(readonly.key))
+  expect(await cutOff(renaming.walletTag(readonly.key, 'read-only'))).toBe(0)
+  expect(headerNameBox.x + headerNameBox.width).toBeLessThanOrEqual(headerTagBox.x + 0.5)
+  expect(headerTagBox.x + headerTagBox.width).toBeLessThanOrEqual(
+    (await box(renaming.walletMenuButton(readonly.key))).x + 0.5
+  )
+  expect((await box(renaming.walletHeader(readonly.key))).height).toBeCloseTo(48, 0)
+  await renaming.close()
+  await home.expectCurrentAccount({ walletName: 'W'.repeat(20) })
+  expect(await cutOff(home.cardTag('read-only'))).toBe(0)
+  await expectCardLines(home, 'read-only')
+  const renamingBack = await home.openAccountSwitcher()
+  await renamingBack.renameWallet(readonly.key, 'Wallet 3')
+  await renamingBack.close()
+  if (viewport) await page.setViewportSize(viewport)
+  await home.expectCurrentAccount({ walletName: 'Wallet 3' })
 
   const sheet = await home.openAccountSwitcher()
   await expect.poll(() => sheet.walletTags(readonly.key)).toEqual(['read-only'])
@@ -794,8 +867,8 @@ test('switch account balances: at the popup width a long name and a large amount
   const { home: setUpHome, created, restored } = await setUpTwoWallets(extension)
   const largeAccount = restored.accounts[0]!.address
   const smallAccount = created.accounts[0]!.address
-  // The restored wallet carries the "recovered" tag. With the other wallet
-  // current, the explorer's report is all the switcher reads of its account:
+  // With the other wallet current, the explorer's report is all the switcher
+  // reads of the restored wallet's account:
   // the largest supply a total can hold, 20,999,999.99999999 coins, which it
   // shows as 20,999,999.99999.
   await setUpHome.switchAccount(smallAccount)
@@ -831,16 +904,15 @@ test('switch account balances: at the popup width a long name and a large amount
     expect(amountBox.x + amountBox.width).toBeLessThanOrEqual(rowMenuBox.x + 0.5)
     expect((await box(sheet.accountRow(largeAccount))).height).toBeGreaterThanOrEqual(52)
 
-    // The header: the name and its tag, the count line with the total,
-    // whole, and the "+" and "..." buttons after them, 48 px high.
+    // The header: the name, the count line with the total, whole, and the
+    // "+" and "..." buttons after them, 48 px high. (A tag's place in a
+    // header is checked in the read-only scenario.)
     const total = sheet.walletTotal(restored.key)
     expect(await cutOff(total)).toBe(0)
     const totalBox = await box(total)
-    const tagBox = await box(sheet.walletTag(restored.key, 'recovered'))
     const walletNameBox = await box(sheet.walletName(restored.key))
     const actionsLeft = (await box(sheet.addAccountButton(restored.key))).x
-    expect(walletNameBox.x + walletNameBox.width).toBeLessThanOrEqual(tagBox.x + 0.5)
-    expect(tagBox.x + tagBox.width).toBeLessThanOrEqual(actionsLeft + 0.5)
+    expect(walletNameBox.x + walletNameBox.width).toBeLessThanOrEqual(actionsLeft + 0.5)
     expect(totalBox.x + totalBox.width).toBeLessThanOrEqual(actionsLeft + 0.5)
     expect(totalBox.y).toBeGreaterThanOrEqual(walletNameBox.y + walletNameBox.height - 0.5)
     expect((await box(sheet.walletHeader(restored.key))).height).toBeCloseTo(48, 0)
@@ -911,7 +983,12 @@ test('switch account balances: reads that fail after an earlier total show it di
       stale
         ? 'account_switcher_account_balance_stale_label'
         : 'account_switcher_account_balance_label',
-      ['Account 1', 'Wallet 1', shortAddress(other), switcherExactAmount(150_000_000, REGTEST_UNIT)]
+      [
+        'Account 1',
+        'Main Wallet',
+        shortAddress(other),
+        switcherExactAmount(150_000_000, REGTEST_UNIT),
+      ]
     )
   await expect(sheet.accountRow(other)).toHaveAccessibleName(label(false))
   await sheet.close()

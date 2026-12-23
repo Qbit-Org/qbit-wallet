@@ -1,10 +1,10 @@
 {
   "schemaVersion": 1,
-  "auditedCommit": "f5dbf35de5ad83e0b1c40f44c2c2f185e65aa748",
-  "lockfileSha256": "c7571c52073dab5ab9af6f93426f0964573f7b23629be5a7522209fb74b814d2",
+  "auditedCommit": "e5ff83536c6c325b082bb143dc80f8564b7addd6",
+  "lockfileSha256": "1b13792831ddefa55dc9ca394bc6e88a59e390c19b330634d33469784b9eacfe",
   "auditOutput": {
     "file": "docs/security/dependency-audit.json",
-    "sha256": "a096772d565bea0d8ce8980af88a8b33f3abfa96187dd2b848c9787af21f4e14",
+    "sha256": "2a97e7ebb2aa73c712f7c356f4c34106f9b56d17497862a17409f356d8cf2906",
     "command": "corepack pnpm audit --json"
   },
   "classificationMethod": {
@@ -14,43 +14,43 @@
   },
   "summary": {
     "workspaces": 18,
-    "registryLockEntries": 2064,
-    "directDeclarations": 382,
+    "registryLockEntries": 1565,
+    "directDeclarations": 375,
     "directDeclarationsByDelivery": {
-      "development-quality-tooling": 123,
+      "development-quality-tooling": 122,
       "extension-build-packaging": 70,
       "shipped-runtime": 134,
-      "test-only-tooling": 33,
-      "workspace-contract": 22
+      "test-only-tooling": 28,
+      "workspace-contract": 21
     },
-    "securityAdjacentResolvedPackages": 177,
+    "securityAdjacentResolvedPackages": 129,
     "securityAdjacentByCategory": {
-      "serialization": 91,
-      "crypto": 56,
-      "networking": 25,
-      "archive": 8
+      "serialization": 66,
+      "crypto": 48,
+      "networking": 12,
+      "archive": 5
     },
     "auditVulnerableOccurrences": {
       "info": 0,
-      "low": 9,
-      "moderate": 35,
+      "low": 8,
+      "moderate": 33,
       "high": 0,
       "critical": 0
     },
-    "advisoryRecords": 44,
+    "advisoryRecords": 41,
     "advisoryRecordsBySeverity": {
-      "low": 9,
-      "moderate": 35
+      "low": 8,
+      "moderate": 33
     },
     "advisoryRecordsByDirectness": {
       "direct": 6,
-      "transitive": 38
+      "transitive": 35
     },
     "advisoryPathsByReachability": {
-      "development-tooling-path": 558,
-      "extension-build-path": 984,
-      "test-only-path": 548,
-      "reachable": 35
+      "development-tooling-path": 437,
+      "extension-build-path": 1354,
+      "reachable": 33,
+      "test-only-path": 563
     }
   },
   "directDependencies": [
@@ -173,16 +173,6 @@
       "section": "devDependencies",
       "requested": "^8.0.0",
       "resolved": "8.50.0(supports-color@7.2.0)",
-      "delivery": "development-quality-tooling",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": ".",
-      "workspacePackage": "@qbit/wallet-toolkit",
-      "package": "lerna",
-      "section": "devDependencies",
-      "requested": "^9.0.7",
-      "resolved": "9.0.7(@types/node@20.8.0)(babel-plugin-macros@3.1.0)(supports-color@7.2.0)",
       "delivery": "development-quality-tooling",
       "securityAdjacency": []
     },
@@ -1332,7 +1322,7 @@
       "package": "@pmmmwh/react-refresh-webpack-plugin",
       "section": "dependencies",
       "requested": "^0.5.3",
-      "resolved": "0.5.3(@types/webpack@4.41.40)(react-refresh@0.11.0)(type-fest@0.21.3)(webpack@5.109.2)",
+      "resolved": "0.5.3(@types/webpack@4.41.40)(react-refresh@0.11.0)(type-fest@0.20.2)(webpack@5.109.2)",
       "delivery": "extension-build-packaging",
       "securityAdjacency": []
     },
@@ -2001,6 +1991,28 @@
       "securityAdjacency": []
     },
     {
+      "workspace": ".",
+      "workspacePackage": "@qbit/wallet-toolkit",
+      "package": "buffer",
+      "section": "dependencies",
+      "requested": "5.7.1",
+      "resolved": "5.7.1",
+      "delivery": "shipped-runtime",
+      "securityAdjacency": [
+        "serialization"
+      ]
+    },
+    {
+      "workspace": ".",
+      "workspacePackage": "@qbit/wallet-toolkit",
+      "package": "react-is",
+      "section": "dependencies",
+      "requested": "18.3.1",
+      "resolved": "18.3.1",
+      "delivery": "shipped-runtime",
+      "securityAdjacency": []
+    },
+    {
       "workspace": "apps/extension",
       "workspacePackage": "qbit-extension",
       "package": "@dnd-kit/core",
@@ -2389,18 +2401,6 @@
     {
       "workspace": "apps/extension",
       "workspacePackage": "qbit-extension",
-      "package": "identity-obj-proxy",
-      "section": "dependencies",
-      "requested": "^3.0.0",
-      "resolved": "3.0.0",
-      "delivery": "shipped-runtime",
-      "securityAdjacency": [
-        "networking"
-      ]
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
       "package": "koa-compose",
       "section": "dependencies",
       "requested": "^4.1.0",
@@ -2501,16 +2501,6 @@
     {
       "workspace": "apps/extension",
       "workspacePackage": "qbit-extension",
-      "package": "react-app-polyfill",
-      "section": "dependencies",
-      "requested": "^3.0.0",
-      "resolved": "3.0.0",
-      "delivery": "shipped-runtime",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
       "package": "react-dom",
       "section": "dependencies",
       "requested": "^18.1.0",
@@ -2553,8 +2543,8 @@
       "workspacePackage": "qbit-extension",
       "package": "react-router-dom",
       "section": "dependencies",
-      "requested": "^6.3.0",
-      "resolved": "6.3.0(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
+      "requested": "^7.18.7",
+      "resolved": "7.18.7(@types/react@18.2.17)(react-dom@18.2.0(react@18.2.0))(react@18.2.0)",
       "delivery": "shipped-runtime",
       "securityAdjacency": []
     },
@@ -3477,56 +3467,6 @@
       "securityAdjacency": []
     },
     {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "@types/jest",
-      "section": "dependencies",
-      "requested": "^27.5.1",
-      "resolved": "27.5.1",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "babel-jest",
-      "section": "dependencies",
-      "requested": "^27.4.2",
-      "resolved": "27.4.2(@babel/core@7.20.2(supports-color@8.1.1))(supports-color@8.1.1)",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "jest-resolve",
-      "section": "dependencies",
-      "requested": "^27.4.2",
-      "resolved": "27.4.2",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "jest-watch-typeahead",
-      "section": "dependencies",
-      "requested": "^1.0.0",
-      "resolved": "1.0.0(jest@27.4.3(supports-color@8.1.1))",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "apps/extension",
-      "workspacePackage": "qbit-extension",
-      "package": "jest",
-      "section": "dependencies",
-      "requested": "^27.4.3",
-      "resolved": "27.4.3(supports-color@8.1.1)",
-      "delivery": "test-only-tooling",
-      "securityAdjacency": []
-    },
-    {
       "workspace": "packages/approval-service",
       "workspacePackage": "@qbit/approval-service",
       "package": "vitest",
@@ -3969,16 +3909,6 @@
     {
       "workspace": "packages/wallet-state",
       "workspacePackage": "@qbit/wallet-state",
-      "package": "react-router-dom",
-      "section": "peerDependencies",
-      "requested": "^6.3.0",
-      "resolved": null,
-      "delivery": "workspace-contract",
-      "securityAdjacency": []
-    },
-    {
-      "workspace": "packages/wallet-state",
-      "workspacePackage": "@qbit/wallet-state",
       "package": "react",
       "section": "peerDependencies",
       "requested": "18.2.0",
@@ -3998,19 +3928,6 @@
     }
   ],
   "securityAdjacentResolved": [
-    {
-      "package": "@babel/plugin-syntax-json-strings",
-      "version": "7.8.3",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 2,
-      "integrity": "sha512-lY6kdGpWHvjoe2vk4WrAapEuBR69EMxZl+RoGRhrFGNYVK8mOPAW8VfbT/ZgrFbXlDNiiaxQnAtgVCZ6jv30EA==",
-      "directDeclarations": []
-    },
     {
       "package": "@babel/plugin-transform-json-strings",
       "version": "7.27.1",
@@ -4069,19 +3986,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-tqsQiBQDQdmPWE1xkkBq4rlSW5QZpLOUJ5RJh2/9fug+q9tnUhuZoVLk7s0scUIKTOzEtR72DFBXI4WiZcMpvw==",
-      "directDeclarations": []
-    },
-    {
-      "package": "@inquirer/password",
-      "version": "4.0.23",
-      "categories": [
-        "crypto"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-zREJHjhT5vJBMZX/IUbyI9zVtVfOLiTO66MrF/3GFZYZ7T4YILW5MSkEYHceSii/KtRk+4i3RE7E1CUXA2jHcA==",
       "directDeclarations": []
     },
     {
@@ -4201,19 +4105,6 @@
           "resolved": "1.7.2"
         }
       ]
-    },
-    {
-      "package": "@npmcli/package-json",
-      "version": "7.0.2",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-0ylN3U5htO1SJTmy2YI78PZZjLkKUGg7EKgukb2CRi0kzyoDr0cfjHAzi7kozVhj2V3SxN1oyKqZ2NSo40z00g==",
-      "directDeclarations": []
     },
     {
       "package": "@polka/url",
@@ -4360,98 +4251,6 @@
       "directDeclarations": []
     },
     {
-      "package": "@sigstore/bundle",
-      "version": "4.0.0",
-      "categories": [
-        "crypto"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-NwCl5Y0V6Di0NexvkTqdoVfmjTaQwoLM236r89KEojGmq/jMls8S+zb7yOwAPdXvbwfKDlP+lmXgAL4vKSQT+A==",
-      "directDeclarations": []
-    },
-    {
-      "package": "@sigstore/core",
-      "version": "3.2.1",
-      "categories": [
-        "crypto"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-qRsxPnCrbC/puegGxKuynfnxgLiHqWStrSjxkoB4YKqq3Z3s4cyZyj42ZdWFAEblNP65C+rBH8EuREHIXoi83g==",
-      "directDeclarations": []
-    },
-    {
-      "package": "@sigstore/protobuf-specs",
-      "version": "0.5.0",
-      "categories": [
-        "crypto",
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-MM8XIwUjN2bwvCg1QvrMtbBmpcSHrkhFSCu1D11NyPvDQ25HEc4oG5/OcQfd/Tlf/OxmKWERDj0zGE23jQaMwA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "@sigstore/sign",
-      "version": "4.1.1",
-      "categories": [
-        "crypto"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-Hf4xglukg0XXQ2RiD5vSoLjdPe8OBUPA8XeVjUObheuDcWdYWrnH/BNmxZCzkAy68MzmNCxXLeurJvs6hcP2OQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "@sigstore/tuf",
-      "version": "4.0.2",
-      "categories": [
-        "crypto"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-TCAzTy0xzdP79EnxSjq9KQ3eaR7+FmudLC6eRKknVKZbV7ZNlGLClAAQb/HMNJ5n2OBNk2GT1tEmU0xuPr+SLQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "@sigstore/verify",
-      "version": "3.1.1",
-      "categories": [
-        "crypto"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-qv7+G3J2cc6wwFj3yKvXOamzqhMwSk1ogPGmhpS8iXllcPrJaIIBA+4HbttlHVu1pqWTdmaCH/WE7UOC51kdoA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "@tufjs/canonical-json",
-      "version": "2.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-yVtV8zsdo8qFHe+/3kw81dSLyF7D576A5cCFCi4X7B39tWT7SekaEFUnvnWJHz+9qO7qJTah1JbrDjWKqFtdWA==",
-      "directDeclarations": []
-    },
-    {
       "package": "@types/json-schema",
       "version": "7.0.15",
       "categories": [
@@ -4530,19 +4329,6 @@
       "directDeclarations": []
     },
     {
-      "package": "@zkochan/js-yaml",
-      "version": "0.0.7",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-nrUSn7hzt7J6JWgWGz78ZYI8wj+gdIJdk0Ynjpp8l+trkn58Uqsf6RYrYkEK+3X18EX+TNdtJI0WxAtc+L84SQ==",
-      "directDeclarations": []
-    },
-    {
       "package": "array-buffer-byte-length",
       "version": "1.0.2",
       "categories": [
@@ -4566,19 +4352,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-BNoCY6SXXPQ7gF2opIP4GBE+Xw7U+pHMYKuzjgCN3GwiaIR09UUeKfheyIry77QtrCBlC0KK0q5/TER/tYh3PQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "axios",
-      "version": "1.20.0",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg==",
       "directDeclarations": []
     },
     {
@@ -4936,11 +4709,19 @@
         "serialization"
       ],
       "closures": [
-        "development-only"
+        "production-closure"
       ],
       "peerVariants": 1,
       "integrity": "sha512-EHcyIPBQ4BSGlvjB16k5KgAJ27CIsHY/2JBmCRReo48y9rQ3MaUzWX3KVlBa4U7MyX02HdVj0K7C3WaB3ju7FQ==",
-      "directDeclarations": []
+      "directDeclarations": [
+        {
+          "workspace": ".",
+          "section": "dependencies",
+          "delivery": "shipped-runtime",
+          "requested": "5.7.1",
+          "resolved": "5.7.1"
+        }
+      ]
     },
     {
       "package": "buffer",
@@ -4994,6 +4775,19 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-KLLTJWrvwIP+OPfMn0x2PheDEP20RPUcGXj/ERegTgdmPEZylALQldygiqrPPu8P45uNuPs7ckmReLY6v/iA5g==",
+      "directDeclarations": []
+    },
+    {
+      "package": "cookie",
+      "version": "1.1.1",
+      "categories": [
+        "networking"
+      ],
+      "closures": [
+        "production-closure"
+      ],
+      "peerVariants": 1,
+      "integrity": "sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==",
       "directDeclarations": []
     },
     {
@@ -5078,7 +4872,7 @@
     },
     {
       "package": "dom-serializer",
-      "version": "1.4.1",
+      "version": "3.2.0",
       "categories": [
         "serialization"
       ],
@@ -5086,20 +4880,7 @@
         "production-closure"
       ],
       "peerVariants": 1,
-      "integrity": "sha512-VHwB3KfrcOOkelEG2ZOfxqLZdfkil8PtJi4P8N2MMXucZq2yLp75ClViUlOVwyoHEDjYU433Aq+5zWP61+RGag==",
-      "directDeclarations": []
-    },
-    {
-      "package": "dom-serializer",
-      "version": "2.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg==",
+      "integrity": "sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg==",
       "directDeclarations": []
     },
     {
@@ -5330,32 +5111,6 @@
       "directDeclarations": []
     },
     {
-      "package": "http-cache-semantics",
-      "version": "4.3.0",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-M5t5LlJpS1UHMjvwRQVdFHvPISGeLAxNcrWuJkeGh0KxsqCHZ1O3NXZU/8x7cD0BDcGW8kapxMKTvwlqrNkHkA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "http-proxy-agent",
-      "version": "4.0.1",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-k0zdNgqWTGA6aeIRVpvfVob4fL52dTfaehylg0Y4UvSySvOq/Y+BOyPrgpUrA7HylqvU8vIZGsRuXmspskV0Tg==",
-      "directDeclarations": []
-    },
-    {
       "package": "http-proxy-agent",
       "version": "7.0.2",
       "categories": [
@@ -5383,20 +5138,6 @@
     },
     {
       "package": "https-proxy-agent",
-      "version": "5.0.1",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only",
-        "production-closure"
-      ],
-      "peerVariants": 2,
-      "integrity": "sha512-dFcAjpTQFgoLMzC2VwU+C/CbS7uRL0lWmxDITmqm7C+7F0Odmj6s9l6alZc6AELXhrnggM2CeWSXHGOdX2YtwA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "https-proxy-agent",
       "version": "7.0.6",
       "categories": [
         "networking"
@@ -5409,27 +5150,6 @@
       "directDeclarations": []
     },
     {
-      "package": "identity-obj-proxy",
-      "version": "3.0.0",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-00n6YnVHKrinT9t0d9+5yZC6UBNJANpYEQvL2LlX6Ab9lnmxzIRcEmTPuyGScvl1+jKuCICX1Z0Ab1pPKKdikA==",
-      "directDeclarations": [
-        {
-          "workspace": "apps/extension",
-          "section": "dependencies",
-          "delivery": "shipped-runtime",
-          "requested": "^3.0.0",
-          "resolved": "3.0.0"
-        }
-      ]
-    },
-    {
       "package": "imurmurhash",
       "version": "0.1.4",
       "categories": [
@@ -5440,19 +5160,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-JmXMZ6wuvDmLiHEml9ykzqO6lwFbof0GG4IkcGaENdCRDDmMVnny7s5HsIgHCbaq0w2MyPhDqkhTUgS2LU2PHA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "init-package-json",
-      "version": "8.2.2",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-pXVMn67Jdw2hPKLCuJZj62NC9B2OIDd1R3JwZXTHXuEnfN3Uq5kJbKOSld6YEU+KOGfMD82EzxFTYz5o0SSJoA==",
       "directDeclarations": []
     },
     {
@@ -5496,19 +5203,6 @@
       "directDeclarations": []
     },
     {
-      "package": "jest-serializer",
-      "version": "27.5.1",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-jZCyo6iIxO1aqUxpuBlwTDMkzOAJS4a3eYz3YzgxxVQFwLeSA7Jfq5cbqCY+JLvTDrWirgusI/0KwxKMgrdf7w==",
-      "directDeclarations": []
-    },
-    {
       "package": "js-sha256",
       "version": "0.9.0",
       "categories": [
@@ -5528,7 +5222,7 @@
         "serialization"
       ],
       "closures": [
-        "production-closure"
+        "development-only"
       ],
       "peerVariants": 1,
       "integrity": "sha512-6EuL879VkRA+1Cz578mKMiKvjPNEuk6+r1JaFzoSWejZmtf7xWbIyw1e3KkxlkzTIt9Taw6JBhEppG7utc1P+w==",
@@ -5561,19 +5255,6 @@
       "directDeclarations": []
     },
     {
-      "package": "json-parse-better-errors",
-      "version": "1.0.2",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-mrqyZKfX5EhL7hvqcV6WG1yYjnjeuYDzDhhcAAUrq8Po85NBQBJP+ZDUT75qZQ98IkUoBqdkExkukOU7Ts2wrw==",
-      "directDeclarations": []
-    },
-    {
       "package": "json-parse-even-better-errors",
       "version": "2.3.1",
       "categories": [
@@ -5584,32 +5265,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-xyFwyhro/JEof6Ghe2iz2NcXoj2sloNsWr/XsERDK/oiPCfaNhl5ONfp+jQdAZRQQ0IJWNzH9zIZF7li91kh2w==",
-      "directDeclarations": []
-    },
-    {
-      "package": "json-parse-even-better-errors",
-      "version": "4.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-lR4MXjGNgkJc7tkQ97kb2nuEMnNCyU//XYVH0MKTGcXEiSudQ5MKGKen3C5QubYy0vmq+JGitUg92uuywGEwIA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "json-parse-even-better-errors",
-      "version": "5.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-ZF1nxZ28VhQouRWhUcVlUIN3qwSgPuswK05s/HIaoetAoE/9tngVmCHjSxmSQPav1nd+lPtTL0YZ/2AFdR/iYQ==",
       "directDeclarations": []
     },
     {
@@ -5652,32 +5307,6 @@
       "directDeclarations": []
     },
     {
-      "package": "json-stringify-nice",
-      "version": "1.1.4",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-5Z5RFW63yxReJ7vANgW6eZFGWaQvnPE3WNmZoOJrSkGju2etKA2L5rrOa1sm877TVTFt57A80BH1bArcmlLfPw==",
-      "directDeclarations": []
-    },
-    {
-      "package": "json-stringify-safe",
-      "version": "5.0.1",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-ZClg6AaYvamvYEE82d3Iyd3vSSIjQ+odgjaTzRuO3s7toCdFKczob2i0zCh7JE8kWn17yvAWhUVxvqGwUalsRA==",
-      "directDeclarations": []
-    },
-    {
       "package": "json5",
       "version": "1.0.2",
       "categories": [
@@ -5701,19 +5330,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-XmOWe7eyHYH14cLdVPoyg+GOH3rYX++KpzrylJwSW98t3Nk+U8XOl8FWKOgwtzdb8lXGf6zYwDUzeHMWfxasyg==",
-      "directDeclarations": []
-    },
-    {
-      "package": "jsonc-parser",
-      "version": "3.2.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-gfFQZrcTc8CnKXp6Y4/CBT3fTc0OVuDofpre4aEeEpSBPV5X5v4+Vmx+8snU7RLPrNHPKSgLxGo9YuQzz20o+w==",
       "directDeclarations": []
     },
     {
@@ -5769,58 +5385,6 @@
       "directDeclarations": []
     },
     {
-      "package": "load-json-file",
-      "version": "4.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-Kx8hMakjX03tiGTLAIdJ+lL0htKnXjEZN6hk/tozf/WOuYGdZBJrZ+rCJRbVCugsjB3jMLn9746NsQIf5VjBMw==",
-      "directDeclarations": []
-    },
-    {
-      "package": "load-json-file",
-      "version": "6.2.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-gUD/epcRms75Cw8RT1pUdHugZYM5ce64ucs2GEISABwkRsOQr0q2wm/MV2TKThycIe5e0ytRweW2RZxclogCdQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "make-fetch-happen",
-      "version": "15.0.2",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-sI1NY4lWlXBAfjmCtVWIIpBypbBdhHtcjnwnv+gtCnsaOffyFil3aidszGC8hgzJe+fT1qix05sWxmD/Bmf/oQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "make-fetch-happen",
-      "version": "15.0.6",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-Je0fLJ0F5atA7F+eIlLzk+Wkcl57JDf4kf+EW8xiP5E31xOQxkIxTbgf1Oi1Lw9tRI9UEMRdI5Vz2xTzoNU1Jw==",
-      "directDeclarations": []
-    },
-    {
       "package": "md5.js",
       "version": "1.3.5",
       "categories": [
@@ -5847,45 +5411,6 @@
       "directDeclarations": []
     },
     {
-      "package": "minipass-fetch",
-      "version": "4.0.1",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-j7U11C5HXigVuutxebFadoYBbd7VSdZWggSe64NVdvWNBqGAiXPL2QVCehjmw7lY1oF9gOllYbORh+hiNgfPgQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "minipass-fetch",
-      "version": "5.0.2",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-2d0q2a8eCi2IRg/IGubCNRJoYbA1+YPXAzQVRFmB45gdGZafyivnZ5YSEfo3JikbjGxOdntGFvBQGqaSMXlAFQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "minizlib",
-      "version": "3.1.0",
-      "categories": [
-        "archive"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==",
-      "directDeclarations": []
-    },
-    {
       "package": "modern-tar",
       "version": "0.7.7",
       "categories": [
@@ -5896,19 +5421,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-t9VmxaqrmANnEOBhpSDI6HD192Ge48k8vmWqQQL7hSFEqHEYwZbbsu49+aKLWZeRvFs3j1pMhXOqqF4kPlvjkQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "npm-registry-fetch",
-      "version": "19.1.0",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-xyZLfs7TxPu/WKjHUs0jZOPinzBAI32kEUel6za0vH+JUTnFZ5zbHI1ZoGZRDm6oMjADtrli6FxtMlk/5ABPNw==",
       "directDeclarations": []
     },
     {
@@ -5938,32 +5450,6 @@
       "directDeclarations": []
     },
     {
-      "package": "parse-conflict-json",
-      "version": "4.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-37CN2VtcuvKgHUs8+0b1uJeEsbGn61GRHz469C94P5xiOoqpDYJYwjg4RY9Vmz39WyZAVkR5++nbJwLMIgOCnQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "parse-json",
-      "version": "4.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-aOIos8bujGN93/8Ox/jPLh7RwVnPEysynVFE+fQZyg6jKELEHwzgKdLRFHUgXJL6kylijVSBC4BvN9OmsB48Rw==",
-      "directDeclarations": []
-    },
-    {
       "package": "parse-json",
       "version": "5.2.0",
       "categories": [
@@ -5987,32 +5473,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-wfRLBZ0feWRhCIkoMB6ete7czJcnNnqRpcoWQBLqatqXXmelSRqfdDK4F3u9T2s2cXas/hQJcryI/4lAL+XTlA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "protocols",
-      "version": "2.0.2",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-hHVTzba3wboROl0/aWRRG9dMytgH6ow//STBZh43l/wQgmMhYhOFi0EHWAPtoCz9IAUymsyP0TSBHkhgMEGNnQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "proxy-from-env",
-      "version": "2.1.0",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-cJ+oHTW1VAEa8cJslgmUZrc+sjRKgAKl3Zyse6+PV38hZe/V6Z14TbCuXcan9F9ghlz4QrFr2c92TNF82UkYHA==",
       "directDeclarations": []
     },
     {
@@ -6052,19 +5512,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-X/xY82scca2tau62i9mDyU9K+I+djTMUsvwf7xnUX5GLvVzgJybOJf4Y6o9Zx3oJK/LSXg5tTZBjwzqVPaPO2g==",
-      "directDeclarations": []
-    },
-    {
-      "package": "querystringify",
-      "version": "2.2.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-FIqgj2EUvTa7R50u0rGsyTftzjYmv/a3hO345bZNrqabNqjtgiDMgmo4mkUjd+nzU5oF3dClKqFIPUKybUyqoQ==",
       "directDeclarations": []
     },
     {
@@ -6185,6 +5632,19 @@
       "directDeclarations": []
     },
     {
+      "package": "set-cookie-parser",
+      "version": "2.7.3",
+      "categories": [
+        "networking"
+      ],
+      "closures": [
+        "production-closure"
+      ],
+      "peerVariants": 1,
+      "integrity": "sha512-irZHtTqurLna57KQG/s+fzOwv/J6XSH4cs8M/vsrY3uCaQ3S6+QJguAH0WdN47SXlk82voMZ4naWMQf8fdEoIg==",
+      "directDeclarations": []
+    },
+    {
       "package": "sha.js",
       "version": "2.4.12",
       "categories": [
@@ -6224,45 +5684,6 @@
       "directDeclarations": []
     },
     {
-      "package": "sigstore",
-      "version": "4.1.1",
-      "categories": [
-        "crypto"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-endqECJkfhozrXMK5ngu/UAA0xVcVEFdnHJCElGaExypjW+HK5i6zu3NteLoaX/iFbRUbC3+DjttQs0GARr+5w==",
-      "directDeclarations": []
-    },
-    {
-      "package": "smart-buffer",
-      "version": "4.2.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-94hK0Hh8rPqQl2xXc3HsaBoOXKV20MToPkcXvwbISWLEs+64sBq5kFgn2kJDHb1Pry9yrP0dxrCI9RRci7RXKg==",
-      "directDeclarations": []
-    },
-    {
-      "package": "socks-proxy-agent",
-      "version": "8.0.5",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-HehCEsotFqbPW9sJ8WVYB6UbmIMv7kUUORIF2Nncq4VQvBfNBLibW9YZR5dlYCSUhwcD628pRllm7n+E+YTzJw==",
-      "directDeclarations": []
-    },
-    {
       "package": "stream-http",
       "version": "3.2.0",
       "categories": [
@@ -6286,32 +5707,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-6fPc+R4ihwqP6N/aIv2f1gMH8lOVtWQHoqC4yK6oSDVVocumAsfCqjkXnqiYMhmMwS/mEHLp7Vehlt3ql6lEig==",
-      "directDeclarations": []
-    },
-    {
-      "package": "tar-stream",
-      "version": "2.2.0",
-      "categories": [
-        "archive"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-ujeqbceABgwMZxEJnk2HDY2DlnUZ+9oEcb1KzTVfYHio0UE6dG71n60d8D2I4qNvleWrrXpmjpt7vZeF1LnMZQ==",
-      "directDeclarations": []
-    },
-    {
-      "package": "tar",
-      "version": "7.5.22",
-      "categories": [
-        "archive"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==",
       "directDeclarations": []
     },
     {
@@ -6357,19 +5752,6 @@
     },
     {
       "package": "tough-cookie",
-      "version": "4.1.4",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-Loo5UUvLD9ScZ6jh8beX1T6sO1w2/MpCRpEP7V280GKMVUQ0Jzar2U3UJPsrdbziLEMMhu3Ujnq//rhiFuIeag==",
-      "directDeclarations": []
-    },
-    {
-      "package": "tough-cookie",
       "version": "6.0.0",
       "categories": [
         "networking"
@@ -6392,19 +5774,6 @@
       ],
       "peerVariants": 1,
       "integrity": "sha512-nAYYwfY3qnzX30IkA6AQZjVbtK6duGontcQm1WSG1MD94YLqK0515GNApXkoxKOWMusVssAHWLh9SeaoefYFGw==",
-      "directDeclarations": []
-    },
-    {
-      "package": "typedarray-to-buffer",
-      "version": "3.1.5",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-zdu8XMNEDepKKR+XYOXAVPtWui0ly0NtohUscw+UmaHiAWT8hrV1rr//H6V+0DvJ3OQ19S979M0laLfX8rm82Q==",
       "directDeclarations": []
     },
     {
@@ -6459,19 +5828,6 @@
     },
     {
       "package": "w3c-xmlserializer",
-      "version": "2.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-4tzD0mF8iSiMiNs30BiLO3EpfGLZUT2MSX/G+o7ZywDzliWQ3OPtTZ0PTC3B3ca1UAf4cJMHB+2Bf56EriJuRA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "w3c-xmlserializer",
       "version": "5.0.0",
       "categories": [
         "serialization"
@@ -6484,34 +5840,8 @@
       "directDeclarations": []
     },
     {
-      "package": "whatwg-fetch",
-      "version": "3.6.20",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-EqhiFU6daOA8kpjOWTL0olhVOF3i7OrFzSYiGsEMB8GcXS+RrzauAERX65xMeNWVqxA6HXH2m69Z9LaKKdisfg==",
-      "directDeclarations": []
-    },
-    {
       "package": "ws",
-      "version": "7.5.13",
-      "categories": [
-        "networking"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-rsKI6xDBFVf4r/x8XyChGK04QR/XHroxs/jUcoWvtEZM8TPU/X/uIY9B1CsSzYws9ZJb/6bbBu7dPhFW00CAoA==",
-      "directDeclarations": []
-    },
-    {
-      "package": "ws",
-      "version": "8.21.1",
+      "version": "8.23.1",
       "categories": [
         "networking"
       ],
@@ -6519,20 +5849,7 @@
         "development-only"
       ],
       "peerVariants": 1,
-      "integrity": "sha512-+0NTnW77fFN/DjQi6k/Sq/Yvk4Sgajw7urW8V+asjXnRgDs9gyGkdb7EzgfhA4goXsRIZKE28fzIXBHEzhuiWw==",
-      "directDeclarations": []
-    },
-    {
-      "package": "xml-name-validator",
-      "version": "3.0.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "production-closure"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-A5CUptxDsvxKJEU3yO6DuWBSJz/qizqzJKOMIfUJHETbBw/sFaDxgd6fxm1ewUaM0jZ444Fc5vC5ROYurg/4Pw==",
+      "integrity": "sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==",
       "directDeclarations": []
     },
     {
@@ -6555,7 +5872,7 @@
         "serialization"
       ],
       "closures": [
-        "production-closure"
+        "development-only"
       ],
       "peerVariants": 1,
       "integrity": "sha512-JZnDKK8B0RCDw84FNdDAIpZK+JuJw+s7Lz8nksI7SIuU3UXJJslUthsi+uWBUYOwPFwW7W7PRLRfUKpxjtjFCw==",
@@ -6596,19 +5913,6 @@
       ]
     },
     {
-      "package": "yaml",
-      "version": "2.9.0",
-      "categories": [
-        "serialization"
-      ],
-      "closures": [
-        "development-only"
-      ],
-      "peerVariants": 1,
-      "integrity": "sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA==",
-      "directDeclarations": []
-    },
-    {
       "package": "yazl",
       "version": "2.5.1",
       "categories": [
@@ -6639,8 +5943,7 @@
       "reachability": [
         "development-tooling-path",
         "extension-build-path",
-        "reachable",
-        "test-only-path"
+        "reachable"
       ],
       "productionClosure": [
         {
@@ -6661,7 +5964,7 @@
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 228,
+      "findingPathCount": 210,
       "pathContexts": [
         {
           "workspace": ".",
@@ -6698,15 +6001,6 @@
           "directDelivery": "extension-build-packaging",
           "reachability": "extension-build-path",
           "pathCount": 4
-        },
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "7.20.2",
-          "directPackage": "babel-jest",
-          "directVersion": "27.4.2",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 18
         },
         {
           "workspace": "apps/extension",
@@ -6752,49 +6046,6 @@
           "directDelivery": "extension-build-packaging",
           "reachability": "extension-build-path",
           "pathCount": 99
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-vpq2-c234-7xj6",
-      "package": "@tootallnate/once",
-      "title": "@tootallnate/once vulnerable to Incorrect Control Flow Scoping",
-      "severity": "low",
-      "url": "https://github.com/advisories/GHSA-vpq2-c234-7xj6",
-      "vulnerableVersions": [
-        "1.1.2"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "reachable",
-        "test-only-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "1.1.2",
-          "path": "apps/extension > jest@27.4.3 > @jest/core@27.5.1 > jest-config@27.5.1 > jest-environment-jsdom@27.5.1 > jsdom@16.7.0 > http-proxy-agent@4.0.1 > @tootallnate/once@1.1.2"
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 16,
-      "pathContexts": [
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "1.1.2",
-          "directPackage": "jest-watch-typeahead",
-          "directVersion": "1.0.0",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 8
-        },
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "1.1.2",
-          "directPackage": "jest",
-          "directVersion": "27.4.3",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 8
         }
       ]
     },
@@ -8653,6 +7904,7 @@
       "directness": "transitive",
       "reachability": [
         "development-tooling-path",
+        "extension-build-path",
         "reachable",
         "test-only-path"
       ],
@@ -8663,7 +7915,7 @@
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 117,
+      "findingPathCount": 116,
       "pathContexts": [
         {
           "workspace": ".",
@@ -8731,19 +7983,82 @@
         {
           "workspace": ".",
           "vulnerableVersion": "5.0.11",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
+          "directPackage": "rimraf",
+          "directVersion": "5.0.0",
           "directDelivery": "development-quality-tooling",
           "reachability": "development-tooling-path",
-          "pathCount": 47
+          "pathCount": 1
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "5.0.11",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "5.0.11",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 3
         },
         {
           "workspace": "apps/extension",
           "vulnerableVersion": "5.0.11",
-          "directPackage": "babel-jest",
-          "directVersion": "27.4.2",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "5.59.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 28
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.0.11",
+          "directPackage": "browserify",
+          "directVersion": "17.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.0.11",
+          "directPackage": "eslint-webpack-plugin",
+          "directVersion": "3.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 4
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.0.11",
+          "directPackage": "react-dev-utils",
+          "directVersion": "12.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 7
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.0.11",
+          "directPackage": "style-resources-loader",
+          "directVersion": "1.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.0.11",
+          "directPackage": "typescript-transform-paths",
+          "directVersion": "3.3.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
           "pathCount": 1
         },
         {
@@ -8888,6 +8203,744 @@
           "directVersion": "6.7.0",
           "directDelivery": "development-quality-tooling",
           "reachability": "development-tooling-path",
+          "pathCount": 1
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-2xp8-p559-r942",
+      "package": "css-what",
+      "title": "css-what: Deeply nested selectors overflow the parser call stack",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-2xp8-p559-r942",
+      "vulnerableVersions": [
+        "6.2.2",
+        "7.0.0"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "extension-build-path",
+        "reachable"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "6.2.2",
+          "path": "apps/extension > @svgr/webpack@8.1.0 > @svgr/plugin-svgo@8.1.0 > svgo@3.3.5 > css-what@6.2.2"
+        },
+        {
+          "vulnerableVersion": "7.0.0",
+          "path": "apps/extension > css-minimizer-webpack-plugin@8.0.0 > cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-svgo@7.1.3 > svgo@4.1.0 > css-what@7.0.0"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 28,
+      "pathContexts": [
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.2.2",
+          "directPackage": "@svgr/webpack",
+          "directVersion": "8.1.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "@pmmmwh/react-refresh-webpack-plugin",
+          "directVersion": "0.5.3",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "babel-loader",
+          "directVersion": "8.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "copy-webpack-plugin",
+          "directVersion": "13.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "css-loader",
+          "directVersion": "6.7.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "css-minimizer-webpack-plugin",
+          "directVersion": "8.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "eslint-webpack-plugin",
+          "directVersion": "3.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "file-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "html-webpack-plugin",
+          "directVersion": "5.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "less-loader",
+          "directVersion": "11.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "mini-css-extract-plugin",
+          "directVersion": "2.4.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "postcss-loader",
+          "directVersion": "6.2.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "react-dev-utils",
+          "directVersion": "12.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "sass-loader",
+          "directVersion": "12.6.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "source-map-loader",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "style-loader",
+          "directVersion": "3.3.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "style-resources-loader",
+          "directVersion": "1.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "stylus-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "terser-webpack-plugin",
+          "directVersion": "5.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "ts-loader",
+          "directVersion": "9.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "wasm-module-webpack-plugin",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack-cli",
+          "directVersion": "4.9.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack-manifest-plugin",
+          "directVersion": "4.0.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack",
+          "directVersion": "5.109.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-4x64-245j-54h4",
+      "package": "css-what",
+      "title": "css-what accepts and re-emits raw CSS structural delimiters in selectors (scope-escape / CSS injection in consumers)",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-4x64-245j-54h4",
+      "vulnerableVersions": [
+        "6.2.2",
+        "7.0.0"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "extension-build-path",
+        "reachable"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "6.2.2",
+          "path": "apps/extension > @svgr/webpack@8.1.0 > @svgr/plugin-svgo@8.1.0 > svgo@3.3.5 > css-what@6.2.2"
+        },
+        {
+          "vulnerableVersion": "7.0.0",
+          "path": "apps/extension > css-minimizer-webpack-plugin@8.0.0 > cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-svgo@7.1.3 > svgo@4.1.0 > css-what@7.0.0"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 28,
+      "pathContexts": [
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.2.2",
+          "directPackage": "@svgr/webpack",
+          "directVersion": "8.1.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "@pmmmwh/react-refresh-webpack-plugin",
+          "directVersion": "0.5.3",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "babel-loader",
+          "directVersion": "8.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "copy-webpack-plugin",
+          "directVersion": "13.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "css-loader",
+          "directVersion": "6.7.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "css-minimizer-webpack-plugin",
+          "directVersion": "8.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "eslint-webpack-plugin",
+          "directVersion": "3.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "file-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "html-webpack-plugin",
+          "directVersion": "5.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "less-loader",
+          "directVersion": "11.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "mini-css-extract-plugin",
+          "directVersion": "2.4.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "postcss-loader",
+          "directVersion": "6.2.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "react-dev-utils",
+          "directVersion": "12.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "sass-loader",
+          "directVersion": "12.6.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "source-map-loader",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "style-loader",
+          "directVersion": "3.3.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "style-resources-loader",
+          "directVersion": "1.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "stylus-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "terser-webpack-plugin",
+          "directVersion": "5.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "ts-loader",
+          "directVersion": "9.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "wasm-module-webpack-plugin",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack-cli",
+          "directVersion": "4.9.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack-manifest-plugin",
+          "directVersion": "4.0.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack",
+          "directVersion": "5.109.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-9j36-46c5-8qff",
+      "package": "css-what",
+      "title": "css-what: Serializing deeply nested selector ASTs exhausts the call stack",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-9j36-46c5-8qff",
+      "vulnerableVersions": [
+        "6.2.2",
+        "7.0.0"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "extension-build-path",
+        "reachable"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "6.2.2",
+          "path": "apps/extension > @svgr/webpack@8.1.0 > @svgr/plugin-svgo@8.1.0 > svgo@3.3.5 > css-what@6.2.2"
+        },
+        {
+          "vulnerableVersion": "7.0.0",
+          "path": "apps/extension > css-minimizer-webpack-plugin@8.0.0 > cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-svgo@7.1.3 > svgo@4.1.0 > css-what@7.0.0"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 28,
+      "pathContexts": [
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.2.2",
+          "directPackage": "@svgr/webpack",
+          "directVersion": "8.1.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "@pmmmwh/react-refresh-webpack-plugin",
+          "directVersion": "0.5.3",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "babel-loader",
+          "directVersion": "8.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "copy-webpack-plugin",
+          "directVersion": "13.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "css-loader",
+          "directVersion": "6.7.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "css-minimizer-webpack-plugin",
+          "directVersion": "8.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "eslint-webpack-plugin",
+          "directVersion": "3.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "file-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "html-webpack-plugin",
+          "directVersion": "5.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "less-loader",
+          "directVersion": "11.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "mini-css-extract-plugin",
+          "directVersion": "2.4.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "postcss-loader",
+          "directVersion": "6.2.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "react-dev-utils",
+          "directVersion": "12.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "sass-loader",
+          "directVersion": "12.6.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "source-map-loader",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "style-loader",
+          "directVersion": "3.3.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "style-resources-loader",
+          "directVersion": "1.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "stylus-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "terser-webpack-plugin",
+          "directVersion": "5.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "ts-loader",
+          "directVersion": "9.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "wasm-module-webpack-plugin",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack-cli",
+          "directVersion": "4.9.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack-manifest-plugin",
+          "directVersion": "4.0.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.0.0",
+          "directPackage": "webpack",
+          "directVersion": "5.109.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
           "pathCount": 1
         }
       ]
@@ -9787,9 +9840,7 @@
       "severity": "moderate",
       "url": "https://github.com/advisories/GHSA-3g3m-2fjr-6pw4",
       "vulnerableVersions": [
-        "10.5.0",
-        "11.1.0",
-        "13.0.6"
+        "10.5.0"
       ],
       "directness": "transitive",
       "reachability": [
@@ -9801,18 +9852,10 @@
         {
           "vulnerableVersion": "10.5.0",
           "path": null
-        },
-        {
-          "vulnerableVersion": "11.1.0",
-          "path": null
-        },
-        {
-          "vulnerableVersion": "13.0.6",
-          "path": null
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 144,
+      "findingPathCount": 104,
       "pathContexts": [
         {
           "workspace": ".",
@@ -9840,24 +9883,6 @@
           "directDelivery": "test-only-tooling",
           "reachability": "test-only-path",
           "pathCount": 3
-        },
-        {
-          "workspace": ".",
-          "vulnerableVersion": "11.1.0",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 13
-        },
-        {
-          "workspace": ".",
-          "vulnerableVersion": "13.0.6",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 27
         },
         {
           "workspace": "apps/extension",
@@ -10146,39 +10171,6 @@
           "directDelivery": "test-only-tooling",
           "reachability": "test-only-path",
           "pathCount": 1
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-qxr8-q827-836c",
-      "package": "glob",
-      "title": "Glob : `ignore` patterns lack the braceExpandMax limit applied to `pattern`",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-qxr8-q827-836c",
-      "vulnerableVersions": [
-        "13.0.6"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "development-tooling-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "13.0.6",
-          "path": null
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 27,
-      "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "13.0.6",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 27
         }
       ]
     },
@@ -10243,176 +10235,11 @@
       ]
     },
     {
-      "advisory": "GHSA-2vr4-cq9g-pvrc",
-      "package": "ip-address",
-      "title": "ip-address: no classifier recognizes the NAT64 local-use range 64:ff9b:1::/48, allowing SSRF and trust-boundary bypass",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-2vr4-cq9g-pvrc",
-      "vulnerableVersions": [
-        "10.3.1"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "development-tooling-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "10.3.1",
-          "path": null
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 21,
-      "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "10.3.1",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 21
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-h3mg-xc3c-68pw",
-      "package": "ip-address",
-      "title": "ip-address: Address6 builds a parse diagnostic proportional to the input with no length bound, allowing a single long string to stall or crash the process",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-h3mg-xc3c-68pw",
-      "vulnerableVersions": [
-        "10.3.1"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "development-tooling-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "10.3.1",
-          "path": null
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 21,
-      "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "10.3.1",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 21
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-j6r3-76f7-8jcv",
-      "package": "ip-address",
-      "title": "ip-address: isInSubnet() and isHostInSubnet() compare addresses of different families as if they shared an address space, allowing an allowlist check to admit an address outside its range",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-j6r3-76f7-8jcv",
-      "vulnerableVersions": [
-        "10.3.1"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "development-tooling-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "10.3.1",
-          "path": null
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 21,
-      "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "10.3.1",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 21
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-rpw4-54j3-4h4q",
-      "package": "ip-address",
-      "title": "ip-address: Address6.isLinkLocal() recognizes fe80::/64 rather than fe80::/10, allowing SSRF and trust-boundary bypass to on-link hosts",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-rpw4-54j3-4h4q",
-      "vulnerableVersions": [
-        "10.3.1"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "development-tooling-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "10.3.1",
-          "path": null
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 21,
-      "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "10.3.1",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 21
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-rxp7-6hxx-x8q5",
-      "package": "ip-address",
-      "title": "ip-address: Address6 matches a zone identifier in quadratic time ahead of its length limit, allowing a single long string to stall the process",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-rxp7-6hxx-x8q5",
-      "vulnerableVersions": [
-        "10.3.1"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "development-tooling-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "10.3.1",
-          "path": null
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 21,
-      "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "10.3.1",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 21
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-g3hv-75wg-m249",
+      "advisory": "GHSA-c859-jr93-m5j4",
       "package": "minimatch",
-      "title": "minimatch has potential denial of service via globparts amplification",
+      "title": "minimatch: minimatch.escape() output matches more or less than the literal input",
       "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
+      "url": "https://github.com/advisories/GHSA-c859-jr93-m5j4",
       "vulnerableVersions": [
         "10.2.6",
         "9.0.9"
@@ -10434,17 +10261,8 @@
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 160,
+      "findingPathCount": 107,
       "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "10.2.6",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 53
-        },
         {
           "workspace": ".",
           "vulnerableVersion": "9.0.9",
@@ -10790,35 +10608,375 @@
       ]
     },
     {
-      "advisory": "GHSA-hrvq-x7jp-36xv",
-      "package": "nx",
-      "title": "Nx: Path traversal in nx migrate package-migrations extraction",
+      "advisory": "GHSA-g3hv-75wg-m249",
+      "package": "minimatch",
+      "title": "minimatch has potential denial of service via globparts amplification",
       "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-hrvq-x7jp-36xv",
+      "url": "https://github.com/advisories/GHSA-g3hv-75wg-m249",
       "vulnerableVersions": [
-        "22.7.9"
+        "10.2.6",
+        "9.0.9"
       ],
       "directness": "transitive",
       "reachability": [
-        "development-tooling-path"
+        "development-tooling-path",
+        "extension-build-path",
+        "test-only-path"
       ],
       "productionClosure": [
         {
-          "vulnerableVersion": "22.7.9",
+          "vulnerableVersion": "10.2.6",
+          "path": null
+        },
+        {
+          "vulnerableVersion": "9.0.9",
           "path": null
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 2,
+      "findingPathCount": 107,
       "pathContexts": [
         {
           "workspace": ".",
-          "vulnerableVersion": "22.7.9",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "rimraf",
+          "directVersion": "5.0.0",
           "directDelivery": "development-quality-tooling",
           "reachability": "development-tooling-path",
-          "pathCount": 2
+          "pathCount": 1
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "stylus-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "stylus",
+          "directVersion": "0.64.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/approval-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/approval-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/contact-book",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/contact-book",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/permission-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/permission-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/phishing-detect",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/phishing-detect",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/preference-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/preference-service",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-background",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-background",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "10.2.6",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 7
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "@vitest/ui",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 5
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "10.2.6",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-state",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-storage",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "tsup",
+          "directVersion": "7.2.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "10.2.6",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "9.0.9",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
         }
       ]
     },
@@ -10876,61 +11034,17 @@
       ]
     },
     {
-      "advisory": "GHSA-rj75-hqrm-r3gf",
+      "advisory": "GHSA-67xj-gfww-g738",
       "package": "postcss-selector-parser",
-      "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+      "title": "postcss-selector-parser: Quadratic complexity in selector parsing allows CPU exhaustion",
       "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-rj75-hqrm-r3gf",
-      "vulnerableVersions": [
-        "6.1.2"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "extension-build-path",
-        "reachable"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "6.1.2",
-          "path": "apps/extension > tailwindcss@3.0.2 > postcss-selector-parser@6.1.2"
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 11,
-      "pathContexts": [
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "6.1.2",
-          "directPackage": "postcss-preset-env",
-          "directVersion": "7.0.1",
-          "directDelivery": "extension-build-packaging",
-          "reachability": "extension-build-path",
-          "pathCount": 9
-        },
-        {
-          "workspace": "apps/extension",
-          "vulnerableVersion": "6.1.2",
-          "directPackage": "tailwindcss",
-          "directVersion": "3.0.2",
-          "directDelivery": "extension-build-packaging",
-          "reachability": "extension-build-path",
-          "pathCount": 2
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-rj75-hqrm-r3gf",
-      "package": "postcss-selector-parser",
-      "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-rj75-hqrm-r3gf",
+      "url": "https://github.com/advisories/GHSA-67xj-gfww-g738",
       "vulnerableVersions": [
         "7.1.0",
         "7.1.4"
       ],
       "directness": "transitive",
       "reachability": [
-        "development-tooling-path",
         "extension-build-path",
         "reachable"
       ],
@@ -10947,15 +11061,6 @@
       "acceptedException": null,
       "findingPathCount": 102,
       "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "7.1.4",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 1
-        },
         {
           "workspace": "apps/extension",
           "vulnerableVersion": "7.1.0",
@@ -11098,91 +11203,748 @@
           "directVersion": "9.1.1",
           "directDelivery": "extension-build-packaging",
           "reachability": "extension-build-path",
-          "pathCount": 3
+          "pathCount": 4
         }
       ]
     },
     {
-      "advisory": "GHSA-9jcx-v3wj-wh4m",
-      "package": "react-router",
-      "title": "React Router has unexpected external redirect via untrusted paths",
+      "advisory": "GHSA-67xj-gfww-g738",
+      "package": "postcss-selector-parser",
+      "title": "postcss-selector-parser: Quadratic complexity in selector parsing allows CPU exhaustion",
       "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-9jcx-v3wj-wh4m",
+      "url": "https://github.com/advisories/GHSA-67xj-gfww-g738",
       "vulnerableVersions": [
-        "6.3.0"
+        "6.1.2"
       ],
       "directness": "transitive",
       "reachability": [
+        "extension-build-path",
         "reachable"
       ],
       "productionClosure": [
         {
-          "vulnerableVersion": "6.3.0",
-          "path": "apps/extension > react-router-dom@6.3.0 > react-router@6.3.0"
+          "vulnerableVersion": "6.1.2",
+          "path": "apps/extension > tailwindcss@3.0.2 > postcss-selector-parser@6.1.2"
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 2,
+      "findingPathCount": 11,
       "pathContexts": [
         {
           "workspace": "apps/extension",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
+          "vulnerableVersion": "6.1.2",
+          "directPackage": "postcss-preset-env",
+          "directVersion": "7.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 9
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.1.2",
+          "directPackage": "tailwindcss",
+          "directVersion": "3.0.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-rj75-hqrm-r3gf",
+      "package": "postcss-selector-parser",
+      "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-rj75-hqrm-r3gf",
+      "vulnerableVersions": [
+        "6.1.2"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "extension-build-path",
+        "reachable"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "6.1.2",
+          "path": "apps/extension > tailwindcss@3.0.2 > postcss-selector-parser@6.1.2"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 11,
+      "pathContexts": [
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.1.2",
+          "directPackage": "postcss-preset-env",
+          "directVersion": "7.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 9
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.1.2",
+          "directPackage": "tailwindcss",
+          "directVersion": "3.0.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-rj75-hqrm-r3gf",
+      "package": "postcss-selector-parser",
+      "title": "PostCSS: Quadratic complexity in flat selector parsing allows CPU exhaustion",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-rj75-hqrm-r3gf",
+      "vulnerableVersions": [
+        "7.1.0",
+        "7.1.4"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "extension-build-path",
+        "reachable"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.1.0",
+          "path": "apps/extension > css-loader@6.7.1 > postcss-modules-local-by-default@4.2.0 > postcss-selector-parser@7.1.0"
+        },
+        {
+          "vulnerableVersion": "7.1.4",
+          "path": "apps/extension > css-minimizer-webpack-plugin@8.0.0 > cssnano@7.1.9 > cssnano-preset-default@7.0.17 > postcss-calc@10.1.1 > postcss-selector-parser@7.1.4"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 102,
+      "pathContexts": [
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.0",
+          "directPackage": "css-loader",
+          "directVersion": "6.7.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "@pmmmwh/react-refresh-webpack-plugin",
+          "directVersion": "0.5.3",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "babel-loader",
+          "directVersion": "8.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "css-loader",
+          "directVersion": "6.7.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "css-minimizer-webpack-plugin",
+          "directVersion": "8.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 12
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "eslint-webpack-plugin",
+          "directVersion": "3.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "file-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "html-webpack-plugin",
+          "directVersion": "5.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "mini-css-extract-plugin",
+          "directVersion": "2.4.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "postcss-loader",
+          "directVersion": "6.2.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "react-dev-utils",
+          "directVersion": "12.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 12
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "source-map-loader",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "style-loader",
+          "directVersion": "3.3.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "style-resources-loader",
+          "directVersion": "1.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "terser-webpack-plugin",
+          "directVersion": "5.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.1.4",
+          "directPackage": "ts-loader",
+          "directVersion": "9.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 4
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-rfgr-cjwv-66j6",
+      "package": "semver",
+      "title": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+      "vulnerableVersions": [
+        "7.7.2",
+        "7.7.4"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path",
+        "extension-build-path",
+        "reachable",
+        "test-only-path"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "7.7.2",
+          "path": "apps/extension > css-loader@6.7.1 > semver@7.7.2"
+        },
+        {
+          "vulnerableVersion": "7.7.4",
+          "path": "apps/extension > react-dev-utils@12.0.1 > fork-ts-checker-webpack-plugin@6.5.3 > semver@7.7.4"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 121,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@changesets/cli",
+          "directVersion": "2.29.6",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@changesets/cli",
+          "directVersion": "2.29.6",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": ".",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@metamask/browser-passworder",
+          "directVersion": "6.0.0",
           "directDelivery": "shipped-runtime",
           "reachability": "reachable",
           "pathCount": 1
         },
         {
-          "workspace": "packages/wallet-state",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
-          "directDelivery": "workspace-contract",
-          "reachability": "reachable",
-          "pathCount": 1
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-wrjc-x8rr-h8h6",
-      "package": "react-router",
-      "title": "React Router: Open redirect via backslash in <Link> and useNavigate (CVE-2025-68470 bypass)",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-wrjc-x8rr-h8h6",
-      "vulnerableVersions": [
-        "6.3.0"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "reachable"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "6.3.0",
-          "path": "apps/extension > react-router-dom@6.3.0 > react-router@6.3.0"
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 2,
-      "pathContexts": [
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "5.59.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 7
+        },
         {
           "workspace": "apps/extension",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "5.59.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "css-loader",
+          "directVersion": "6.7.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "eslint-plugin-import",
+          "directVersion": "2.27.5",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "eslint-plugin-unused-imports",
+          "directVersion": "2.0.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 7
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "postcss-loader",
+          "directVersion": "6.2.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "ts-loader",
+          "directVersion": "9.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "react-dev-utils",
+          "directVersion": "12.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/contact-book",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@changesets/cli",
+          "directVersion": "2.29.6",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/contact-book",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@changesets/cli",
+          "directVersion": "2.29.6",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 9
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@metamask/browser-passworder",
+          "directVersion": "6.0.0",
           "directDelivery": "shipped-runtime",
           "reachability": "reachable",
           "pathCount": 1
         },
         {
-          "workspace": "packages/wallet-state",
-          "vulnerableVersion": "6.3.0",
-          "directPackage": "react-router-dom",
-          "directVersion": "6.3.0",
-          "directDelivery": "workspace-contract",
-          "reachability": "reachable",
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
           "pathCount": 1
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "7.7.2",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/eslint-plugin",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@typescript-eslint/parser",
+          "directVersion": "6.7.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "7.7.4",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 2
+        }
+      ]
+    },
+    {
+      "advisory": "GHSA-rfgr-cjwv-66j6",
+      "package": "semver",
+      "title": "node-semver has Regular Expression Denial of Service (ReDoS) in range parsing",
+      "severity": "moderate",
+      "url": "https://github.com/advisories/GHSA-rfgr-cjwv-66j6",
+      "vulnerableVersions": [
+        "6.3.1"
+      ],
+      "directness": "transitive",
+      "reachability": [
+        "development-tooling-path",
+        "extension-build-path",
+        "reachable"
+      ],
+      "productionClosure": [
+        {
+          "vulnerableVersion": "6.3.1",
+          "path": "apps/extension > @babel/core@7.20.2 > semver@6.3.1"
+        }
+      ],
+      "acceptedException": null,
+      "findingPathCount": 100,
+      "pathContexts": [
+        {
+          "workspace": ".",
+          "vulnerableVersion": "6.3.1",
+          "directPackage": "@babel/core",
+          "directVersion": "7.29.0",
+          "directDelivery": "development-quality-tooling",
+          "reachability": "development-tooling-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.3.1",
+          "directPackage": "@babel/core",
+          "directVersion": "7.20.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "6.3.1",
+          "directPackage": "@svgr/webpack",
+          "directVersion": "8.1.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 96
         }
       ]
     },
@@ -11239,35 +12001,388 @@
       ]
     },
     {
-      "advisory": "GHSA-r4xh-jqrq-34v2",
-      "package": "smol-toml",
-      "title": "smol-toml: Quadratic-time parse() from parseKey rescanning to end of document on each key line",
+      "advisory": "GHSA-6jpm-p5cq-9q44",
+      "package": "terser",
+      "title": "Terser: Input sourcemap sourcesContent leaks, revealing input source code",
       "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-r4xh-jqrq-34v2",
+      "url": "https://github.com/advisories/GHSA-6jpm-p5cq-9q44",
       "vulnerableVersions": [
-        "1.7.1"
+        "5.44.0"
       ],
       "directness": "transitive",
       "reachability": [
-        "development-tooling-path"
+        "extension-build-path",
+        "reachable",
+        "test-only-path"
       ],
       "productionClosure": [
         {
-          "vulnerableVersion": "1.7.1",
-          "path": null
+          "vulnerableVersion": "5.44.0",
+          "path": "apps/extension > terser-webpack-plugin@5.2.5 > terser@5.44.0"
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 2,
+      "findingPathCount": 108,
       "pathContexts": [
         {
           "workspace": ".",
-          "vulnerableVersion": "1.7.1",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "@pmmmwh/react-refresh-webpack-plugin",
+          "directVersion": "0.5.3",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
           "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "babel-loader",
+          "directVersion": "8.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "copy-webpack-plugin",
+          "directVersion": "13.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "css-loader",
+          "directVersion": "6.7.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "css-minimizer-webpack-plugin",
+          "directVersion": "8.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "eslint-webpack-plugin",
+          "directVersion": "3.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "file-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "html-webpack-plugin",
+          "directVersion": "5.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "less-loader",
+          "directVersion": "11.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "mini-css-extract-plugin",
+          "directVersion": "2.4.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "postcss-loader",
+          "directVersion": "6.2.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "react-dev-utils",
+          "directVersion": "12.0.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 4
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "sass-loader",
+          "directVersion": "12.6.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "source-map-loader",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "style-loader",
+          "directVersion": "3.3.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "style-resources-loader",
+          "directVersion": "1.5.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "stylus-loader",
+          "directVersion": "6.2.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "terser-webpack-plugin",
+          "directVersion": "5.2.5",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 3
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "ts-loader",
+          "directVersion": "9.1.1",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "wasm-module-webpack-plugin",
+          "directVersion": "3.0.0",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 4
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "webpack-cli",
+          "directVersion": "4.9.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 4
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "webpack-manifest-plugin",
+          "directVersion": "4.0.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "apps/extension",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "webpack",
+          "directVersion": "5.109.2",
+          "directDelivery": "extension-build-packaging",
+          "reachability": "extension-build-path",
+          "pathCount": 2
+        },
+        {
+          "workspace": "packages/approval-service",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/base-utils",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/contact-book",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/keyring-service",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/permission-service",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/phishing-detect",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/preference-service",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 6
+        },
+        {
+          "workspace": "packages/tx-helpers",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-background",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect-react",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-connect",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-core",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-shared",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-state",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-storage",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "vitest",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
+        },
+        {
+          "workspace": "packages/wallet-types",
+          "vulnerableVersion": "5.44.0",
+          "directPackage": "@vitest/coverage-v8",
+          "directVersion": "3.2.6",
+          "directDelivery": "test-only-tooling",
+          "reachability": "test-only-path",
+          "pathCount": 1
         }
       ]
     },
@@ -11352,219 +12467,6 @@
           "directVersion": "6.0.0",
           "directDelivery": "shipped-runtime",
           "reachability": "reachable",
-          "pathCount": 1
-        }
-      ]
-    },
-    {
-      "advisory": "GHSA-8g5g-mxqh-grgj",
-      "package": "vite",
-      "title": "Vite: `server.fs.deny` bypassed with queries",
-      "severity": "moderate",
-      "url": "https://github.com/advisories/GHSA-8g5g-mxqh-grgj",
-      "vulnerableVersions": [
-        "6.4.4"
-      ],
-      "directness": "transitive",
-      "reachability": [
-        "test-only-path"
-      ],
-      "productionClosure": [
-        {
-          "vulnerableVersion": "6.4.4",
-          "path": null
-        }
-      ],
-      "acceptedException": null,
-      "findingPathCount": 102,
-      "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 3
-        },
-        {
-          "workspace": "packages/approval-service",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/base-utils",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/contact-book",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/keyring-service",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/permission-service",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/phishing-detect",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/preference-service",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/tx-helpers",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/wallet-background",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/wallet-connect-react",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/wallet-connect",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/wallet-core",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "@vitest/coverage-v8",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/wallet-core",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "@vitest/ui",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 3
-        },
-        {
-          "workspace": "packages/wallet-core",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/wallet-shared",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "@vitest/coverage-v8",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/wallet-shared",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "@vitest/ui",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 3
-        },
-        {
-          "workspace": "packages/wallet-shared",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 6
-        },
-        {
-          "workspace": "packages/wallet-state",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 1
-        },
-        {
-          "workspace": "packages/wallet-storage",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "vitest",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
-          "pathCount": 1
-        },
-        {
-          "workspace": "packages/wallet-types",
-          "vulnerableVersion": "6.4.4",
-          "directPackage": "@vitest/coverage-v8",
-          "directVersion": "3.2.6",
-          "directDelivery": "test-only-tooling",
-          "reachability": "test-only-path",
           "pathCount": 1
         }
       ]
@@ -11811,7 +12713,6 @@
       ],
       "directness": "transitive",
       "reachability": [
-        "development-tooling-path",
         "extension-build-path",
         "reachable"
       ],
@@ -11822,17 +12723,8 @@
         }
       ],
       "acceptedException": null,
-      "findingPathCount": 6,
+      "findingPathCount": 5,
       "pathContexts": [
-        {
-          "workspace": ".",
-          "vulnerableVersion": "1.10.2",
-          "directPackage": "lerna",
-          "directVersion": "9.0.7",
-          "directDelivery": "development-quality-tooling",
-          "reachability": "development-tooling-path",
-          "pathCount": 1
-        },
         {
           "workspace": "apps/extension",
           "vulnerableVersion": "1.10.2",

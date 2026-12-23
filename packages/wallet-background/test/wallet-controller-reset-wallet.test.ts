@@ -1178,8 +1178,9 @@ describe('a reset that fails after the keys are erased', () => {
     ])
     expect(uiMethods().filter(method => method === BUS_METHODS.WALLET_RESET)).toHaveLength(1)
     expect(uiMethods()).not.toContain(BUS_METHODS.LOCKED)
-    // A biometric record whose clear failed is not reported as cleared.
-    expect(await biometricUnlockService.getStatus()).toEqual({ enrolled: true })
+    // The failed clear remains on disk, but cannot unlock a wallet whose keys are gone.
+    expect(disk.read('biometricUnlock')).toEqual(BIOMETRIC_RECORD)
+    expect(await biometricUnlockService.getStatus()).toEqual({ enrolled: false })
     expect(preferenceService.getWalletResetPending()).toBe(true)
     expect(disk.read('preference').walletResetPending).toBe(true)
   })
@@ -1226,7 +1227,7 @@ describe('a reset that fails after the keys are erased', () => {
     await createWallet()
 
     const [created] = (await wallet.getKeyrings()) as any[]
-    expect(created.alianName).toBe('Wallet 1')
+    expect(created.alianName).toBe('Main Wallet')
     expect(created.accounts[0].alianName).toBe('Account 1')
     expect(preferenceService.getCurrentAccount()?.pubkey).toBe(created.accounts[0].pubkey)
     expect(permissionService.getConnectedSites()).toEqual([])
@@ -3716,5 +3717,149 @@ describe('the send plans of the wallets a reset erases', () => {
     await expectNoPlanForTheNextWallet()
     await confirmAndTick()
     expect(pushed).not.toContain(paymentTxid)
+  })
+})
+
+
+describe('unfinished onboarding ownership', () => {
+  it('refuses the old page after another page chooses a password, including after completion', async () => {
+    await viaPort('setup:a', 'boot', PASSWORD)
+    await viaPort('setup:b', 'boot', NEW_PASSWORD)
+    const add = (port: string, mnemonic = MNEMONIC) =>
+      viaPort(port, 'createKeyringWithMnemonics', mnemonic, HD_PATH, '', AddressType.P2WPKH, 1)
+    await expect(add('setup:a')).rejects.toMatchObject({ code: ErrorCodes.WALLET_PAGE_OUT_OF_DATE })
+    await add('setup:b')
+    await expect(add('setup:a', OTHER_MNEMONIC)).rejects.toMatchObject({ code: ErrorCodes.WALLET_PAGE_OUT_OF_DATE })
+    await expect(keyringService.verifyPassword(NEW_PASSWORD)).resolves.toBe(true)
+    await expect(keyringService.verifyPassword(PASSWORD)).resolves.toBe(false)
+    // A legitimate new page can still add a wallet to the completed vault.
+    await expect(add('wallet:c', OTHER_MNEMONIC)).resolves.toBeUndefined()
+  })
+
+  it('refuses a stale restore when it reaches the queue after a replacement boot', async () => {
+    await viaPort('setup:a', 'boot', PASSWORD)
+    const restore = vi.spyOn(wallet as any, 'performRestoreQbitKeyringWithFloors').mockResolvedValue({})
+    const replacement = viaPort('setup:b', 'boot', NEW_PASSWORD)
+    const stale = viaPort('setup:a', 'restoreQbitKeyringWithFloors', MNEMONIC, HD_PATH, '', AddressType.P2MR)
+      .catch(error => error)
+    await replacement
+    expect(await stale).toMatchObject({ code: ErrorCodes.WALLET_PAGE_OUT_OF_DATE })
+    expect(restore).not.toHaveBeenCalled()
+  })
+
+  it('does not give a replacement page the old password when its new encryption fails', async () => {
+    await viaPort('setup:a', 'boot', PASSWORD)
+    vi.spyOn(encryptor, 'encrypt').mockRejectedValueOnce(new Error('encryption failed'))
+    await expect(viaPort('setup:b', 'boot', NEW_PASSWORD)).rejects.toThrow('encryption failed')
+    expect(keyringService.password).toBeNull()
+    expect(keyringService.isBooted()).toBe(false)
+    expect(await diskHoldsAWallet()).toBe(false)
+    await expect(viaPort('setup:b', 'boot', NEW_PASSWORD)).resolves.toBeUndefined()
+  })
+
+  it("discards the owning page's incomplete setup on disconnect", async () => {
+    await viaPort('setup:a', 'boot', PASSWORD)
+    await viaPort('setup:a', 'saveBiometricUnlockRecord', BIOMETRIC_RECORD, PASSWORD)
+    await wallet.onUiPortDisconnected('setup:a')
+    await vi.waitFor(() => expect(keyringService.password).toBeNull())
+    expect(keyringService.isBooted()).toBe(false)
+    expect(await diskHoldsAWallet()).toBe(false)
+    await vi.waitFor(async () => expect((await biometricUnlockService.getStatus()).enrolled).toBe(false))
+    await expect(viaPort('setup:b', 'boot', NEW_PASSWORD)).resolves.toBeUndefined()
+  })
+
+  it('does not discard the replacement session when the old page disconnects', async () => {
+    await viaPort('setup:a', 'boot', PASSWORD)
+    await viaPort('setup:b', 'boot', NEW_PASSWORD)
+    await wallet.onUiPortDisconnected('setup:a')
+    await expect(keyringService.verifyPassword(NEW_PASSWORD)).resolves.toBe(true)
+    expect(keyringService.password).toBe(NEW_PASSWORD)
+  })
+
+  it('refuses a boot request from a page that already closed', async () => {
+    await wallet.onUiPortDisconnected('setup:closed')
+    await expect(viaPort('setup:closed', 'boot', NEW_PASSWORD)).rejects.toThrow()
+  })
+
+  describe("what it tells a page of the page's setup", () => {
+    const setupOf = (port: string) => viaPort(port, 'getOnboardingState')
+    const add = (port: string) =>
+      viaPort(port, 'createKeyringWithMnemonics', MNEMONIC, HD_PATH, '', AddressType.P2WPKH, 1)
+
+    it('goes on for the page that began it, until its wallet is saved', async () => {
+      await expect(setupOf('setup:a')).resolves.toBe('gone')
+      await viaPort('setup:a', 'boot', PASSWORD)
+      await expect(setupOf('setup:a')).resolves.toBe('active')
+      await expect(setupOf('other:b')).resolves.toBe('gone')
+      await add('setup:a')
+      await expect(setupOf('setup:a')).resolves.toBe('saved')
+    })
+
+    it('is gone for the page whose port dropped, asked at once or once it is discarded', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      const released = wallet.onUiPortDisconnected('setup:a')
+      // The page reconnects while the discard is still queued.
+      const racing = setupOf('setup:a2')
+      await expect(racing).resolves.toBe('gone')
+      expect(keyringService.password).toBeNull()
+      await released
+      await expect(setupOf('setup:a2')).resolves.toBe('gone')
+      // Set again on the new port, it goes on there.
+      await viaPort('setup:a2', 'boot', PASSWORD)
+      await expect(setupOf('setup:a2')).resolves.toBe('active')
+      await expect(add('setup:a2')).resolves.toBeUndefined()
+    })
+
+    it('is saved, not gone, when the wallet the page sent before its port dropped is still being saved', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      const encrypt = encryptor.encrypt.bind(encryptor)
+      let finish!: () => void
+      const held = new Promise<void>(resolve => (finish = resolve))
+      const encrypting = vi.spyOn(encryptor, 'encrypt').mockImplementation(async (...args) => {
+        await held
+        return encrypt(...args)
+      })
+      const adding = add('setup:a')
+      await vi.waitFor(() => expect(encrypting).toHaveBeenCalled())
+      void wallet.onUiPortDisconnected('setup:a')
+      let answer: unknown
+      const asked = setupOf('setup:a2').then(state => (answer = state))
+      await new Promise(resolve => setTimeout(resolve, 20))
+      expect(answer).toBeUndefined()
+      finish()
+      await adding
+      await expect(asked).resolves.toBe('saved')
+      await expect(keyringService.verifyPassword(PASSWORD)).resolves.toBe(true)
+    })
+
+    it('is gone for the first of two pages once the second chooses a password', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      await viaPort('setup:b', 'boot', NEW_PASSWORD)
+      await expect(setupOf('setup:a')).resolves.toBe('gone')
+      await expect(setupOf('setup:b')).resolves.toBe('active')
+    })
+
+    it('is gone, or saved, for a page that outlives the background, as storage then has it', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      await startServices()
+      wallet = newController()
+      await expect(setupOf('setup:a2')).resolves.toBe('gone')
+      await viaPort('setup:a2', 'boot', PASSWORD)
+      await add('setup:a2')
+      await startServices()
+      wallet = newController()
+      await expect(setupOf('setup:a3')).resolves.toBe('saved')
+    })
+
+    it('is gone once the wallet locks, as at the end of its ten minutes, and can be set again', async () => {
+      await viaPort('setup:a', 'boot', PASSWORD)
+      await viaPort('setup:a', 'lockWallet')
+      await expect(setupOf('setup:a')).resolves.toBe('gone')
+      await expect(add('setup:a')).rejects.toThrow()
+      await viaPort('setup:a', 'boot', NEW_PASSWORD)
+      await expect(setupOf('setup:a')).resolves.toBe('active')
+      await expect(add('setup:a')).resolves.toBeUndefined()
+      await expect(keyringService.verifyPassword(NEW_PASSWORD)).resolves.toBe(true)
+    })
   })
 })

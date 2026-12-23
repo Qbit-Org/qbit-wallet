@@ -7,7 +7,9 @@ import { Step1_Create } from '@/ui/pages/Account/createHDWalletComponents/Step1_
 import { Step1_Confirm } from '@/ui/pages/Account/createHDWalletComponents/Step1_Confirm';
 import { Step1_Import } from '@/ui/pages/Account/createHDWalletComponents/Step1_Import';
 import { Step2 } from '@/ui/pages/Account/createHDWalletComponents/Step2';
+import { SetupConfirmation } from './createHDWalletComponents/SetupConfirmation';
 import { ContextData, TabType, UpdateContextDataParams } from '@/ui/pages/Account/createHDWalletComponents/types';
+import { useFirstRunSetup } from '@/ui/utils/firstRunSetup';
 import { useWalletKeepalive } from '@/ui/utils/hooks';
 import { WordsType } from '@qbit/wallet-shared';
 import { useI18n, useWallet } from '@qbit/wallet-state';
@@ -36,7 +38,8 @@ export default function CreateHDWalletScreen() {
     customHdPath: '',
     addressTypeIndex: 0,
     wordsType: WordsType.WORDS_24,
-    restoreScanning: false
+    restoreScanning: false,
+    restoreFinished: false
   });
 
   // Functional update: callers include deferred closures (the TabBar snap-back
@@ -46,9 +49,15 @@ export default function CreateHDWalletScreen() {
     setContextData((previous) => ({ ...previous, ...params }));
   }, []);
 
+  const [showExitConfirmation, setShowExitConfirmation] = useState(false);
   const wallet = useWallet();
-  // Keep the wallet active during onboarding for at most ten minutes.
+  // Keep the wallet active during onboarding for at most ten minutes. The lock
+  // that ends them clears the password of a first-run setup too, which then
+  // starts over from the password, as after any other loss of it.
   useWalletKeepalive(wallet);
+  useFirstRunSetup(fromUnlock, () => {
+    navigate('CreatePasswordScreen', { isNewAccount: !isImport, setupInterrupted: true }, undefined, { replace: true });
+  });
 
   const items = useMemo(() => {
     if (contextData.isRestore) {
@@ -69,7 +78,7 @@ export default function CreateHDWalletScreen() {
         {
           key: TabType.CREATE_WORDS,
           label: t('step_1'),
-          children: <Step1_Create contextData={contextData} updateContextData={updateContextData} />
+          children: <Step1_Create hideTitle contextData={contextData} updateContextData={updateContextData} />
         },
         {
           key: TabType.VERIFY_WORDS,
@@ -90,33 +99,35 @@ export default function CreateHDWalletScreen() {
     return item?.children;
   }, [items, contextData.tabType]);
 
-  const activeTabIndex = useMemo(() => {
-    const index = items.findIndex((v) => v.key === contextData.tabType);
-    if (index === -1) {
-      return 0;
-    } else {
-      return index;
-    }
-  }, [items, contextData.tabType]);
+  // The chain scan cannot be cancelled, and once the restore is done the
+  // wallet exists: leaving for the seed form would run the restore again.
+  const restoreLocked = contextData.restoreScanning === true || contextData.restoreFinished === true;
   return (
     <Layout>
-      <Header
-        onBack={() => {
-          if (fromUnlock) {
-            navigate('WelcomeScreen');
-          } else {
-            window.history.go(-1);
-          }
-        }}
-        backDisabled={contextData.restoreScanning}
-        title={contextData.isRestore ? t('restore_from_mnemonics') : t('create_a_new_hd_wallet')}
-      />
-      <Content>
-        <Row
-          justifyCenter
-          style={contextData.restoreScanning ? { pointerEvents: 'none' } : undefined}
-          data-testid="hd-wallet-tabbar"
-        >
+      <div style={{ flexShrink: 0 }} data-testid={!contextData.isRestore ? 'mnemonic-title' : undefined}>
+        <Header
+          onBack={() => {
+            if (contextData.restoreBack) {
+              contextData.restoreBack();
+              return;
+            }
+            if (contextData.tabType === TabType.VERIFY_WORDS) {
+              updateContextData({ tabType: TabType.CREATE_WORDS });
+            } else if (contextData.tabType === TabType.CHOOSE_ADDRESS_TYPE) {
+              updateContextData({ tabType: contextData.isRestore ? TabType.IMPORT_WORDS : TabType.VERIFY_WORDS });
+            } else {
+              setShowExitConfirmation(true);
+            }
+          }}
+          backDisabled={contextData.restoreScanning || (contextData.restoreFinished && !contextData.restoreBack)}
+          title={contextData.isRestore ? t('restore_from_mnemonics') : t(
+            contextData.tabType === TabType.CHOOSE_ADDRESS_TYPE ? 'confirm_wallet_details' : 'seed_phrase'
+          )}
+          centerTitle={!contextData.isRestore}
+        />
+      </div>
+      <Content style={{ paddingBottom: 24, minHeight: 0 }} data-testid="hd-wallet-content">
+        {contextData.isRestore && <Row justifyCenter style={restoreLocked ? { pointerEvents: 'none' } : undefined} data-testid="hd-wallet-tabbar">
           <TabBar
             progressEnabled
             defaultActiveKey={contextData.tabType}
@@ -128,8 +139,9 @@ export default function CreateHDWalletScreen() {
             onTabClick={(key) => {
               const toTabType = key as TabType;
               // The chain scan cannot be cancelled; leaving this step would
-              // orphan it and lose the restore report.
-              if (contextData.restoreScanning) {
+              // orphan it and lose the restore report. After it, the seed
+              // form would run the restore again.
+              if (restoreLocked) {
                 return;
               }
               if (toTabType === TabType.CHOOSE_ADDRESS_TYPE) {
@@ -143,10 +155,25 @@ export default function CreateHDWalletScreen() {
               updateContextData({ tabType: toTabType });
             }}
           />
-        </Row>
+        </Row>}
 
         {currentChildren}
       </Content>
+      {showExitConfirmation && (
+        <SetupConfirmation
+          title={t('exit_wallet_setup_title')}
+          description={t('exit_wallet_setup_description')}
+          cancelText={t('continue_wallet_setup')}
+          confirmText={t('exit_wallet_setup')}
+          testId="exit-wallet-setup"
+          onCancel={() => setShowExitConfirmation(false)}
+          onConfirm={() => {
+            setShowExitConfirmation(false);
+            if (fromUnlock) navigate('WelcomeScreen');
+            else window.history.go(-1);
+          }}
+        />
+      )}
     </Layout>
   );
 }

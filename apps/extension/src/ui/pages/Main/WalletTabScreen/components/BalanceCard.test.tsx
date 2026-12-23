@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { colors } from '@/ui/theme/colors';
 import { QBIT_BALANCE_READ_PROGRESS } from '@qbit/wallet-shared';
-import { useBalanceCardLogic } from '@qbit/wallet-state';
+import { useBalanceCardLogic, useIsUnlocked } from '@qbit/wallet-state';
 import type { BalanceCardShown, BalanceCardStatus } from '@qbit/wallet-state';
 import { Provider } from 'react-redux';
 
@@ -17,11 +17,12 @@ import zhTW from '../../../../../_locales/zh_TW/messages.json';
 import { BalanceCard } from './BalanceCard';
 import {
   BALANCE_SPLIT_DIMMED_OPACITY,
-  BALANCE_SPLIT_LINE_HEIGHT,
+  BALANCE_MAIN_LINE_HEIGHT,
   BALANCE_TOTAL_DIMMED_OPACITY,
-  BALANCE_TOTAL_LINE_HEIGHT
+  BALANCE_COMPACT_LINE_HEIGHT
 } from './balanceCardLayout';
 import { BALANCE_REFRESH_CONTROL_SIZE } from './BalanceRefreshControl';
+import { BalanceRefreshDelay, BalanceRefreshVisible } from './BalanceRefreshDelay';
 import { textFitsWhole } from './BalanceStatusText';
 
 vi.mock('@/ui/components', async () => {
@@ -55,16 +56,33 @@ vi.mock('@/ui/components', async () => {
   };
   const Spin = ({ size }: { size?: string }) =>
     React.createElement('span', { 'data-testid': 'spin', 'data-size': size });
-  return { Column: Container, Icon, Row: Container, Spin, Text, Tooltip };
+  const Button = ({ text, onClick }: { text: string; onClick: MouseEventHandler }) =>
+    React.createElement('button', { onClick }, text);
+  return { Button, Column: Container, Icon, Row: Container, Spin, Text, Tooltip };
 });
 vi.mock('./QbitDisplay', async () => {
   const React = await import('react');
   return {
     // A hidden balance shows no amount, as the real one shows `****`.
-    QbitDisplay: ({ balance, preset, hideBalance }: { balance: string; preset?: string; hideBalance?: boolean }) =>
+    QbitDisplay: ({
+      balance,
+      'data-testid': id,
+      hideBalance
+    }: {
+      balance: string;
+      'data-testid'?: string;
+      hideBalance?: boolean;
+    }) =>
       React.createElement(
         'span',
-        { 'data-testid': preset === 'sub' ? 'balance-split-amount' : 'balance-amount' },
+        {
+          'data-testid':
+            id === 'wallet-balance-figure'
+              ? 'balance-amount'
+              : id === 'balance-sheet-figure'
+                ? id
+                : 'balance-split-amount'
+        },
         hideBalance ? '****' : balance
       )
   };
@@ -73,7 +91,8 @@ vi.mock('./QbitDisplay', async () => {
 // the tests that put the real logic, store and reducer behind the card.
 vi.mock('@qbit/wallet-state', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@qbit/wallet-state')>()),
-  useBalanceCardLogic: vi.fn()
+  useBalanceCardLogic: vi.fn(),
+  useIsUnlocked: vi.fn()
 }));
 
 const known: BalanceCardShown = {
@@ -130,13 +149,26 @@ const amountsOf = (status: BalanceCardStatus) => {
   };
 };
 
-function renderCard(state: Partial<ReturnType<typeof useBalanceCardLogic>> & { status?: BalanceCardStatus }) {
+const props = { accountKey: 'fixture', walletName: 'Wallet', accountName: 'Account' };
+const openSheet = (name = 'total') => fireEvent.click(screen.getByTestId(`balance-${name}-button`));
+
+// Existing control and progress cases exercise a window past the initial delay.
+function AfterDelay({ children }: { children: ReactNode }) {
+  return <BalanceRefreshVisible.Provider value>{children}</BalanceRefreshVisible.Provider>;
+}
+
+function renderCard(
+  state: Partial<ReturnType<typeof useBalanceCardLogic>> & { status?: BalanceCardStatus },
+  wrapper = AfterDelay
+) {
   const status = state.status ?? ready;
   const shown = status.kind === 'loading' || status.kind === 'failed-empty' ? undefined : status.shown;
   // As the logic derives them from the status.
   const outputsUnread = status.kind === 'failed' && status.shown.split.kind === 'loading';
   const logic = {
     status,
+    chain: { enum: 1 },
+    qbitUnit: 'QBT',
     statusText: undefined,
     statusShortText: state.statusShortText ?? state.statusText,
     liveText: undefined,
@@ -161,11 +193,11 @@ function renderCard(state: Partial<ReturnType<typeof useBalanceCardLogic>> & { s
     ...state
   };
   vi.mocked(useBalanceCardLogic).mockReturnValue(logic as unknown as ReturnType<typeof useBalanceCardLogic>);
-  lastView = render(<BalanceCard />);
+  lastView = render(<BalanceCard {...props} />, { wrapper });
   return logic;
 }
 // The card renderCard rendered last, to render it again with other logic.
-let lastView: ReturnType<typeof render> | undefined;
+let lastView: ReturnType<typeof render>;
 
 const card = () => screen.getByTestId('wallet-balance-card');
 const opacityOf = (testId: string) => screen.getByTestId(testId).style.opacity;
@@ -178,6 +210,43 @@ const loaderHeights = () =>
   ]);
 
 describe('BalanceCard', () => {
+  it.each(['unavailable', 'total'])(
+    'opens the same named sheet from %s with one total and two live amounts',
+    (name) => {
+      const logic = renderCard({
+        status: { ...ready, shown: { ...known, split: { kind: 'known', available: 4000, unavailable: 1000 } } }
+      });
+      expect(splitTexts()).toEqual(['0.00004000', '0.00001000']);
+      expect(
+        Array.from(card().querySelectorAll<HTMLElement>('.balance-bar span')).map((el) => el.style.flexGrow)
+      ).toEqual(['4000', '1000']);
+      expect(screen.getByTestId('balance-amount').textContent).toBe(logic.balanceValue);
+      openSheet(name);
+      const dialog = screen.getByRole('dialog', { name: 'wallet_balance' });
+      expect(dialog.textContent).toContain('Wallet · Account');
+      expect(Array.from(dialog.querySelectorAll('dd')).map((el) => el.textContent)).toEqual([
+        '0.00004000 QBT',
+        '0.00001000 QBT'
+      ]);
+      expect(dialog.querySelector('dl')?.nextElementSibling).toBe(screen.getByTestId('balance-unavailable-reason'));
+      expect(card().dataset.detailOpen).toBe('true');
+      expect(screen.getByTestId('balance-sheet-figure').textContent).toBe('0.00005000');
+      expect(dialog.textContent).not.toContain('balance_total_description');
+      expect(screen.queryByRole('button', { name: 'view_activity' })).toBeNull();
+      expect(logic.handleExpandToggle).not.toHaveBeenCalled();
+      expect(logic.refreshBalance).not.toHaveBeenCalled();
+    }
+  );
+
+  it('keeps the bar and sheet private, including exact amounts and proportions', () => {
+    renderCard({ isBalanceHidden: true });
+    openSheet();
+    expect(card().querySelector('.balance-bar')?.children).toHaveLength(0);
+    expect(document.body.textContent).not.toMatch(/0\.000/);
+    expect(screen.getByRole('dialog').querySelectorAll('dd')).toHaveLength(2);
+    for (const value of document.querySelectorAll('dd')) expect(value.textContent).toBe('**** QBT');
+  });
+
   afterEach(() => {
     cleanup();
   });
@@ -186,10 +255,11 @@ describe('BalanceCard', () => {
     renderCard({ status: { ...ready, shown: overLimitShown }, isDetailExpanded: true });
 
     expect(card().textContent).toContain('0.91000000');
-    expect(card().textContent).toContain('available--');
-    expect(card().textContent).toContain('unavailable--');
+    expect(splitTexts()).toEqual(['--', '--']);
+    expect(card().querySelector('.balance-bar')?.children).toHaveLength(0);
     expect(card().textContent).not.toContain('0.00000000');
     expect(screen.getByTestId('balance-utxo-limit-note').textContent).toBe('utxo_limit_exceeded_balance');
+    openSheet();
     expect(screen.getByTestId('balance-split-unknown-note').textContent).toBe('utxo_limit_exceeded_balance_detail');
     // The tooltip explaining a measured Unavailable is not offered for an unknown one.
     expect(screen.queryByTestId('tooltip:rich')).toBeNull();
@@ -202,6 +272,93 @@ describe('BalanceCard', () => {
 
     expect(screen.getByTestId('balance-utxo-limit-note')).toBeTruthy();
     expect(screen.queryByTestId('balance-split-unknown-note')).toBeNull();
+  });
+
+  it('closes on Escape, restores focus and never carries a sheet to another account or network', () => {
+    vi.useFakeTimers();
+    try {
+      const logic = renderCard({ isDetailExpanded: true });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      const trigger = screen.getByTestId('balance-total-button');
+      trigger.focus();
+      fireEvent.click(trigger);
+      fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+      act(() => {
+        vi.advanceTimersByTime(350);
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(document.activeElement).toBe(trigger);
+      openSheet();
+      vi.mocked(useBalanceCardLogic).mockReturnValue({
+        ...logic,
+        chain: { ...logic.chain, enum: 2 }
+      } as unknown as ReturnType<typeof useBalanceCardLogic>);
+      lastView.rerender(<BalanceCard {...props} />);
+      expect(screen.queryByRole('dialog')).toBeNull();
+      openSheet();
+      lastView.rerender(<BalanceCard {...props} accountKey="other" />);
+      expect(screen.queryByRole('dialog')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('reveals refresh after 30 seconds unlocked across navigation and resets the delay on lock', () => {
+    vi.useFakeTimers();
+    try {
+      vi.mocked(useIsUnlocked).mockReturnValue(true);
+      const logic = renderCard({ status: refreshing, statusText: 'balance_updating' }, BalanceRefreshDelay);
+      const refresh = () => screen.queryByTestId('balance-refresh');
+      expect(refresh()).toBeNull();
+      expect(screen.getByTestId('balance-visibility-toggle')).toBeTruthy();
+      expect(screen.getByTestId('balance-status-text').textContent).toBe('balance_updating');
+      act(() => vi.advanceTimersByTime(20_000));
+      lastView.rerender(<div />);
+      act(() => vi.advanceTimersByTime(9_999));
+      lastView.rerender(<BalanceCard {...props} accountKey="other" />);
+      expect(refresh()).toBeNull();
+      act(() => vi.advanceTimersByTime(1));
+      expect(refresh()?.classList.contains('prism-icon')).toBe(true);
+      expect(logic.refreshBalance).not.toHaveBeenCalled();
+
+      vi.mocked(useIsUnlocked).mockReturnValue(false);
+      lastView.rerender(<div />);
+      act(() => vi.advanceTimersByTime(60_000));
+      vi.mocked(useIsUnlocked).mockReturnValue(true);
+      lastView.rerender(<BalanceCard {...props} />);
+      expect(refresh()).toBeNull();
+      act(() => vi.advanceTimersByTime(30_000));
+      expect(refresh()).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it.each([
+    ['nothing could be loaded', failedEmpty, 'balance_load_error'],
+    ['the balance could not be updated', failedOverShown, 'balance_refresh_error'],
+    ['the outputs could not be read', failedOverTotal, 'balance_outputs_incomplete']
+  ])('shows the refresh control at once when it asks for a refresh: %s', (_name, status, message) => {
+    vi.mocked(useIsUnlocked).mockReturnValue(true);
+    const logic = renderCard(
+      { status, balanceErrorText: status === failedOverTotal ? undefined : message },
+      BalanceRefreshDelay
+    );
+    expect(screen.getByRole('alert').textContent).toBe(message);
+    // What each of the three says.
+    expect(en[message as keyof typeof en].message).toContain('Try refreshing the balance.');
+    fireEvent.click(screen.getByTestId('balance-refresh'));
+    expect(logic.refreshBalance).toHaveBeenCalledTimes(1);
+
+    // The delay stands once the failure is over.
+    vi.mocked(useBalanceCardLogic).mockReturnValue({
+      ...logic,
+      status: ready,
+      balanceErrorText: undefined,
+      outputsUnreadText: undefined
+    } as unknown as ReturnType<typeof useBalanceCardLogic>);
+    lastView.rerender(<BalanceCard {...props} />);
+    expect(screen.queryByTestId('balance-refresh')).toBeNull();
   });
 
   it('labels the balance visibility toggle and the refresh control', () => {
@@ -242,8 +399,8 @@ describe('BalanceCard', () => {
   it('shows measured amounts and no unknown line for an ordinary balance', () => {
     renderCard({ isDetailExpanded: true, unavailableTipText: 'Locked due to:\n• Protected assets\n• Unconfirmed' });
 
-    expect(card().textContent).toContain('available0.00005000');
-    expect(card().textContent).toContain('unavailable0.00000000');
+    expect(splitTexts()).toEqual(['0.00005000', '0.00000000']);
+    openSheet('unavailable');
     const tip = screen.getByTestId('tooltip-title:rich');
     expect(tip.firstElementChild?.firstElementChild?.textContent).toBe('Locked due to:');
     expect(Array.from(tip.querySelectorAll('li')).map((li) => li.textContent)).toEqual([
@@ -292,7 +449,7 @@ describe('BalanceCard', () => {
     expect(screen.queryByTestId('balance-split-amount')).toBeNull();
     expect(screen.queryAllByRole('status')).toEqual([]);
     expectQuietBox('balance_load_error');
-    expect(card().style.backgroundColor).toBe(colors.neutralFill);
+    expect(card().style.backgroundColor).toBe(colors.surfaceMuted);
 
     fireEvent.click(screen.getByTestId('balance-error'));
     expect(logic.handleExpandToggle).not.toHaveBeenCalled();
@@ -309,7 +466,7 @@ describe('BalanceCard', () => {
     expect(opacityOf('balance-total-line')).toBe(String(BALANCE_TOTAL_DIMMED_OPACITY));
     expect(opacityOf('balance-available-line')).toBe(String(BALANCE_SPLIT_DIMMED_OPACITY));
     expectQuietBox('balance_refresh_error');
-    expect(card().style.backgroundColor).toBe(colors.accent);
+    expect(card().dataset.status).not.toBe('failed-empty');
     expect(screen.queryByTestId('balance-outputs-note')).toBeNull();
     // One message: no status line, no loader, no other note.
     expect(screen.queryByTestId('balance-status-text')).toBeNull();
@@ -328,13 +485,14 @@ describe('BalanceCard', () => {
     expect(screen.getByTestId('balance-amount').textContent).toBe('0.91000000');
     expect(screen.getByTestId('balance-error-note').textContent).toBe('balance_refresh_error');
     expect(screen.getByTestId('balance-utxo-limit-note')).toBeTruthy();
+    openSheet();
     expect(screen.getByTestId('balance-split-unknown-note')).toBeTruthy();
-    expect(card().textContent).toContain('available--');
+    expect(splitTexts()).toEqual(['--', '--']);
   });
 
   it('says whether the breakdown is open on the card itself, a card with nothing to break down included (round 3, item 9)', () => {
     renderCard({ status: failedEmpty, balanceErrorText: 'balance_load_error', isDetailExpanded: true });
-    expect(card().dataset.detailOpen).toBe('true');
+    expect(card().dataset.detailOpen).toBe('false');
     expect(screen.queryByTestId('balance-available-line')).toBeNull();
     cleanup();
     renderCard({ status: ready, isDetailExpanded: false });
@@ -371,7 +529,7 @@ describe('BalanceCard', () => {
         totalDimmed: true,
         splitDimmed: true
       } as unknown as ReturnType<typeof useBalanceCardLogic>);
-      lastView!.rerender(<BalanceCard />);
+      lastView.rerender(<BalanceCard {...props} />);
       expect(screen.getByTestId('balance-refresh')).toBe(control);
       expect(control.getAttribute('aria-disabled')).toBe('false');
       fireEvent.click(control);
@@ -382,30 +540,26 @@ describe('BalanceCard', () => {
   });
 
   it.each([true, false])(
-    'shows loaders as tall as each line in place of every number on first load, the detail open: %s',
+    'shows loaders as tall as each line in place of every number on first load, saved inline detail preference: %s',
     (expanded) => {
       renderCard({ status: loading, isDetailExpanded: expanded });
 
       expect(screen.getAllByRole('status', { name: 'balance_loading' })[0]?.dataset.testid).toBe('balance-loading');
       expect(loaderHeights()).toEqual([
-        ['balance-loading', BALANCE_TOTAL_LINE_HEIGHT],
-        ...(expanded
-          ? [
-              ['balance-available-loading', BALANCE_SPLIT_LINE_HEIGHT],
-              ['balance-unavailable-loading', BALANCE_SPLIT_LINE_HEIGHT]
-            ]
-          : [])
+        ['balance-loading', BALANCE_MAIN_LINE_HEIGHT],
+        ['balance-available-loading', BALANCE_COMPACT_LINE_HEIGHT],
+        ['balance-unavailable-loading', BALANCE_COMPACT_LINE_HEIGHT]
       ]);
       expect(screen.queryByTestId('balance-amount')).toBeNull();
       expect(screen.queryByTestId('balance-split-amount')).toBeNull();
       // No message, no error, on the brand fill, and busy.
       expect(screen.queryByTestId('balance-error')).toBeNull();
       expect(screen.queryByTestId('balance-status-text')).toBeNull();
-      expect(card().style.backgroundColor).toBe(colors.accent);
+      expect(card().dataset.status).not.toBe('failed-empty');
       expect(card().getAttribute('aria-busy')).toBe('true');
       expect(screen.getByTestId('balance-refresh').dataset.spinning).toBe('true');
-      // The chevron keeps its place.
-      expect(document.querySelector('[data-icon="down"], [data-icon="up"]')).not.toBeNull();
+      // The summary remains one control.
+      expect(card().querySelectorAll('[aria-haspopup=dialog]')).toHaveLength(1);
     }
   );
 
@@ -415,8 +569,8 @@ describe('BalanceCard', () => {
     expect(screen.getByTestId('balance-amount').textContent).toBe('0.91000000');
     expect(opacityOf('balance-total-line')).toBe('1');
     expect(loaderHeights()).toEqual([
-      ['balance-available-loading', BALANCE_SPLIT_LINE_HEIGHT],
-      ['balance-unavailable-loading', BALANCE_SPLIT_LINE_HEIGHT]
+      ['balance-available-loading', BALANCE_COMPACT_LINE_HEIGHT],
+      ['balance-unavailable-loading', BALANCE_COMPACT_LINE_HEIGHT]
     ]);
     expect(card().textContent).not.toContain('--');
     expect(screen.queryByTestId('balance-split-amount')).toBeNull();
@@ -471,11 +625,15 @@ describe('BalanceCard', () => {
     expect(screen.getByTestId('tooltip:Reading 2,888 of 3,346 outputs').contains(control)).toBe(true);
   });
 
-  it('keeps "Wallet Balance" on one line, never shrunk (A)', () => {
+  it('keeps privacy beside the unit label above a single interactive summary', () => {
     renderCard({ status: refreshing, statusText: 'balance_updating' });
     const label = screen.getByTestId('balance-label');
-    expect(label.style.whiteSpace).toBe('nowrap');
-    expect(label.style.flexShrink).toBe('0');
+    expect(label.textContent).toBe('total_balance');
+    expect(label.closest('.balance-caption')?.contains(screen.getByTestId('balance-visibility-toggle'))).toBe(true);
+    const summary = screen.getByTestId('balance-total-button');
+    expect(summary.querySelector('.balance-figure')?.contains(screen.getByTestId('balance-total-line'))).toBe(true);
+    expect(screen.getByTestId('balance-unavailable-button').closest('button')).toBe(summary);
+    expect(screen.getByTestId('balance-available-line').closest('button')).toBe(summary);
   });
 
   it('shows the short line only where it fits whole, and the ring alone where it does not (A)', () => {
@@ -505,36 +663,37 @@ describe('BalanceCard', () => {
     expect(textFitsWhole(180, 153)).toBe(false);
   });
 
-  it('dims each figure as far as its size and background allow: the total to 3:1, the split to 4.5:1 (item 6)', () => {
-    // The card's text in both themes (styles/global.less), #101412, on the
-    // brand green #1ab453; Available and Unavailable on the detail box,
-    // rgba(0, 0, 0, 0.08) over the green, #18a64c once composited (8-bit).
+  it('keeps stale amounts and units legible on the tinted card and sheet in both themes', () => {
     const channel = (value: number) => {
       const c = value / 255;
       return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
     };
     const luminance = ([r, g, b]: number[]) => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-    const text = [0x10, 0x14, 0x12];
-    const green = [0x1a, 0xb4, 0x53];
-    const box = green.map((value) => Math.round(value * 0.92));
-    expect(box).toEqual([0x18, 0xa6, 0x4c]);
-    const contrast = (fill: number[], opacity: number, round = false) => {
-      const shown = text.map((value, index) => {
-        const mixed = opacity * value + (1 - opacity) * fill[index];
-        return round ? Math.round(mixed) : mixed;
-      });
-      return (luminance(fill) + 0.05) / (luminance(shown) + 0.05);
-    };
-    expect(contrast(green, 1)).toBeCloseTo(6.81, 2);
-    // The 28 px total: 3.30:1, enough for text of 24 px and more, and plainly dimmer.
-    expect(contrast(green, BALANCE_TOTAL_DIMMED_OPACITY)).toBeCloseTo(3.3, 2);
-    expect(contrast(green, BALANCE_TOTAL_DIMMED_OPACITY)).toBeGreaterThanOrEqual(3);
-    // The 12 px split: 4.59:1 (4.61:1 with the dimmed text rounded to 8 bits),
-    // at the least opacity that reaches 4.5:1 both ways; 0.81 does not once rounded.
-    expect(contrast(box, 1)).toBeCloseTo(5.83, 2);
-    expect(contrast(box, BALANCE_SPLIT_DIMMED_OPACITY)).toBeCloseTo(4.59, 2);
-    expect(contrast(box, BALANCE_SPLIT_DIMMED_OPACITY, true)).toBeCloseTo(4.61, 2);
-    expect(contrast(box, BALANCE_SPLIT_DIMMED_OPACITY - 0.01, true)).toBeLessThan(4.5);
+    for (const [ink, canvas] of [
+      [
+        [0x10, 0x14, 0x12],
+        [0xe8, 0xf7, 0xed]
+      ],
+      [
+        [0x10, 0x14, 0x12],
+        [0xff, 0xff, 0xff]
+      ],
+      [
+        [0xf4, 0xfb, 0xf7],
+        [0x0d, 0x26, 0x1a]
+      ],
+      [
+        [0xf4, 0xfb, 0xf7],
+        [0x13, 0x20, 0x1c]
+      ]
+    ]) {
+      for (const opacity of [BALANCE_TOTAL_DIMMED_OPACITY, BALANCE_SPLIT_DIMMED_OPACITY]) {
+        const shown = ink.map((value, index) => Math.round(opacity * value + (1 - opacity) * canvas[index]));
+        const ratio = (luminance(canvas) + 0.05) / (luminance(shown) + 0.05);
+        expect(Math.max(ratio, 1 / ratio)).toBeGreaterThanOrEqual(4.5);
+        expect(opacity).toBeLessThan(1);
+      }
+    }
   });
 
   it('shows the total, a note on the card, `--` for the split and a note under it, and no box, when the outputs could not be read (O4)', () => {
@@ -545,13 +704,14 @@ describe('BalanceCard', () => {
     expect(screen.getByTestId('balance-outputs-note').textContent).toBe('balance_outputs_incomplete');
     expect(screen.getByRole('alert').textContent).toBe('balance_outputs_incomplete');
     expect(splitTexts()).toEqual(['--', '--']);
+    openSheet();
     expect(screen.getByTestId('balance-outputs-detail-note').textContent).toBe('balance_outputs_incomplete_detail');
     expect(screen.queryByTestId('balance-error')).toBeNull();
     // Nothing spins under it, and the lines keep their heights.
     expect(loaderHeights()).toEqual([]);
     expect(screen.queryAllByTestId('spin')).toEqual([]);
     for (const name of ['available', 'unavailable']) {
-      expect(screen.getByTestId(`balance-${name}-line`).style.height).toBe(`${BALANCE_SPLIT_LINE_HEIGHT}px`);
+      expect(screen.getByTestId(`balance-${name}-line`).style.height).toBe(`${BALANCE_COMPACT_LINE_HEIGHT}px`);
     }
     cleanup();
 
@@ -633,15 +793,11 @@ describe('BalanceCard', () => {
       });
       const expected = {
         lines: [
-          ['balance-total-line', `${BALANCE_TOTAL_LINE_HEIGHT}px`],
-          ...(expanded
-            ? [
-                ['balance-available-line', `${BALANCE_SPLIT_LINE_HEIGHT}px`],
-                ['balance-unavailable-line', `${BALANCE_SPLIT_LINE_HEIGHT}px`]
-              ]
-            : [])
+          ['balance-total-line', `${BALANCE_MAIN_LINE_HEIGHT}px`],
+          ['balance-available-line', `${BALANCE_COMPACT_LINE_HEIGHT}px`],
+          ['balance-unavailable-line', `${BALANCE_COMPACT_LINE_HEIGHT}px`]
         ],
-        rows: ['balance-total-line', ...(expanded ? ['balance-available-line', 'balance-unavailable-line'] : [])]
+        rows: ['balance-total-line', 'balance-available-line', 'balance-unavailable-line']
       };
       for (const layout of layouts) expect(layout).toEqual(expected);
     }
@@ -705,8 +861,8 @@ describe('BalanceCard', () => {
     const text = card().textContent ?? '';
     expect(text).not.toMatch(/0\.0000|0\.91/);
     // The total's and the split's lines keep their heights.
-    expect(screen.getByTestId('balance-total-line').style.height).toBe(`${BALANCE_TOTAL_LINE_HEIGHT}px`);
-    expect(screen.getByTestId('balance-available-line').style.height).toBe(`${BALANCE_SPLIT_LINE_HEIGHT}px`);
+    expect(screen.getByTestId('balance-total-line').style.height).toBe(`${BALANCE_MAIN_LINE_HEIGHT}px`);
+    expect(screen.getByTestId('balance-available-line').style.height).toBe(`${BALANCE_COMPACT_LINE_HEIGHT}px`);
   });
 });
 
@@ -817,7 +973,9 @@ describe('BalanceCard with the real logic behind it', () => {
         <Provider store={store}>
           <walletState.I18nContext.Provider value={{ ...defaultI18n, t } as never}>
             <walletState.WalletProvider wallet={wallet as never}>
-              <BalanceCard />
+              <AfterDelay>
+                <BalanceCard {...props} />
+              </AfterDelay>
             </walletState.WalletProvider>
           </walletState.I18nContext.Provider>
         </Provider>
@@ -897,8 +1055,8 @@ describe('BalanceCard with the real logic behind it', () => {
     expect(card().dataset.status).toBe('total');
     expect(screen.getByTestId('balance-amount').textContent).toBe('0.92000000');
     expect(loaderHeights()).toEqual([
-      ['balance-available-loading', BALANCE_SPLIT_LINE_HEIGHT],
-      ['balance-unavailable-loading', BALANCE_SPLIT_LINE_HEIGHT]
+      ['balance-available-loading', BALANCE_COMPACT_LINE_HEIGHT],
+      ['balance-unavailable-loading', BALANCE_COMPACT_LINE_HEIGHT]
     ]);
     expect(screen.queryByTestId('balance-error')).toBeNull();
     expectNoStackedState();
@@ -995,6 +1153,7 @@ describe('BalanceCard with the real logic behind it', () => {
       expect(screen.getByTestId('balance-amount').textContent).toBe('0.92000000');
       expect(opacityOf('balance-total-line')).toBe(String(BALANCE_TOTAL_DIMMED_OPACITY));
       expect(splitAmounts()).toEqual(['--', '--']);
+      openSheet();
       expect(screen.getByTestId('balance-outputs-detail-note')).toBeTruthy();
       expect(loaderHeights()).toEqual([]);
       expect(screen.queryAllByRole('status')).toEqual([]);
